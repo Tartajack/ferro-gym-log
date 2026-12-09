@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="claude:search" content="App per registrare gli allenamenti in palestra e la corsa: serie, chili e ripetizioni, timer di recupero, record personali, grafici, mappa dei muscoli, peso corporeo, livelli e streak. Grafica fluida da app mobile, simile ad Arrow, Hevy o Strong.">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Layout: una colonna da telefono, dock in basso con indicatore scorrevole */
 :root{--bg:#eef0f7;--card:#fff;--ink:#141728;--mute:#666c85;--line:#dfe2ee;--acc:#4b4ef5;--acc2:#00a88f;--hot:#ff6a3d;--fd:Outfit,system-ui,sans-serif;--fb:Manrope,system-ui,sans-serif;--ease:cubic-bezier(.22,1.2,.36,1)}
@@ -190,6 +190,34 @@ body.sheet{overflow:hidden}
 .switch[aria-checked="true"] i{background:var(--acc)}.switch[aria-checked="true"] i::after{transform:translateX(22px)}
 .figure{max-width:330px}
 .player .emblem{width:180px;height:180px;margin:8px auto 4px}.crest{width:68px;height:68px}.player::before{top:-10px}
+:root[data-skin="ios"]{color-scheme:light;--bg:#f2f2f7;--card:#fff;--ink:#000;--mute:#6c6c70;--line:#e3e3e8;--acc:#007aff;--acc2:#34c759;--on:#fff;--g1:#0a84ff;--g2:#5e5ce6}
+:root[data-skin="iosdark"]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#fff;--mute:#98989f;--line:#38383a;--acc:#0a84ff;--acc2:#30d158;--on:#fff;--g1:#0a5ad6;--g2:#4b49c8}
+:root[data-skin^="ios"]{--fd:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;--fb:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif}
+:root[data-skin^="ios"] body{background:var(--bg)}
+:root[data-skin^="ios"] h1,:root[data-skin^="ios"] h2,:root[data-skin^="ios"] h3,:root[data-skin^="ios"] .ranks b{text-transform:none;letter-spacing:-.02em}
+:root[data-skin^="ios"] h1{font-size:34px}
+:root[data-skin^="ios"] .card,:root[data-skin^="ios"] .tip,:root[data-skin^="ios"] .tiles button,:root[data-skin^="ios"] .themes button,:root[data-skin^="ios"] .item,:root[data-skin^="ios"] .crests,:root[data-skin^="ios"] .ranks button,:root[data-skin^="ios"] .today-card{clip-path:none;border-radius:16px;background:var(--card);box-shadow:none}
+:root[data-skin^="ios"] #sheet .item,:root[data-skin^="ios"] #sheet .tiles button,:root[data-skin^="ios"] .switch{background:var(--bg)}
+:root[data-skin^="ios"] button{clip-path:none;border-radius:12px}
+:root[data-skin^="ios"] button.pri{background:var(--acc);text-transform:none;letter-spacing:0;font:600 17px var(--fb);border-radius:14px}
+:root[data-skin^="ios"] button.ghost{color:var(--acc)}
+:root[data-skin^="ios"] .week button{border-radius:30px;background:var(--card)}:root[data-skin^="ios"] .week button.did{background:var(--acc2);color:#fff}
+:root[data-skin^="ios"] .xpwrap{-webkit-mask:none;mask:none;height:8px;border-radius:8px;overflow:hidden}:root[data-skin^="ios"] .xpwrap i{background:var(--acc);border-radius:8px}
+:root[data-skin^="ios"] .bar,:root[data-skin^="ios"] .bar i{border-radius:8px}
+:root[data-skin^="ios"] .seg{border-radius:10px;padding:2px;background:var(--line)}:root[data-skin^="ios"] .seg button{border-radius:8px;min-height:34px}:root[data-skin^="ios"] .seg button.on{background:var(--card);box-shadow:0 1px 4px #0003}
+:root[data-skin^="ios"] .player::before{display:none}
+:root[data-skin^="ios"] .ex.open{box-shadow:none}
+:root[data-skin^="ios"] nav{border-top:.5px solid var(--line);background:color-mix(in srgb,var(--card) 80%,transparent);box-shadow:none}
+:root[data-skin^="ios"] nav button.on:not(.go),:root[data-skin^="ios"] nav button.on:not(.go) svg{text-shadow:none;filter:none}
+:root[data-skin^="ios"] nav button.go{clip-path:none;border-radius:50%;width:60px;height:60px;margin-top:-22px;background:var(--acc);box-shadow:0 6px 16px -6px var(--acc)}
+:root[data-skin^="ios"] #sheet{border-top:0;border-radius:14px 14px 0 0;background:var(--card)}
+:root[data-skin^="ios"] #sheet.full{background:var(--bg);border-radius:0}:root[data-skin^="ios"] #sheet.full .tiles button{background:var(--card)}
+:root[data-skin^="ios"] #rest{background:linear-gradient(90deg,var(--acc) var(--p,100%),#5a7fae var(--p,100%))}
+.skins{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+.skins button{background:none;padding:0;clip-path:none!important;font-weight:600;color:var(--ink);display:grid;gap:8px;justify-items:center}
+.mini{display:grid;gap:7px;align-content:start;width:100%;height:170px;padding:12px;border-radius:18px;border:2px solid var(--line)}
+.skins button.on .mini{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.mini i{display:block;height:12px}
 </style>
 </head>
 <body>
@@ -457,11 +485,15 @@ async function demo(on){
   else for(const id of demoIds())await write(id,null);
   demoBusy=false;render();toast(on?'Dati di prova pronti':'Dati di prova cancellati');
 }
-const SKINS={arena:['Arena','#3a1d78','#2ee6ff'],studio:['Studio','#171920','#8b7cff'],aurora:['Aurora','#5b3fe0','#b04ad8'],notte:['Mezzanotte','#151a2c','#5a6ae0'],neon:['Neon','#7a12a8','#22e4ee'],lava:['Lava','#a3231b','#ffb627'],oceano:['Oceano','#005f86','#35c4b5'],oro:['Nero e oro','#181716','#e8b93c']};
-function applySkin(){const k=goals().skin??'arena';if(SKINS[k])document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin}
+const SKINS={ios:['iPhone chiaro','#f2f2f7','#007aff'],iosdark:['iPhone scuro','#000000','#0a84ff'],arena:['Arena','#3a1d78','#2ee6ff'],studio:['Studio','#171920','#8b7cff'],aurora:['Aurora','#5b3fe0','#b04ad8'],notte:['Mezzanotte','#151a2c','#5a6ae0'],neon:['Neon','#7a12a8','#22e4ee'],lava:['Lava','#a3231b','#ffb627'],oceano:['Oceano','#005f86','#35c4b5'],oro:['Nero e oro','#181716','#e8b93c']};
+function applySkin(){const k=goals().skin??'arena';if(SKINS[k])document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())}
+const PREV={ios:['#f2f2f7','#ffffff','#007aff',14],iosdark:['#000000','#1c1c1e','#0a84ff',14],arena:['#070a14','#101628','#2ee6ff',0],studio:['#0e0f14','#171920','#8b7cff',10],aurora:['#f1effb','#ffffff','#6246ea',10],notte:['#0b0e1a','#151a2c','#7c8cff',10],neon:['#07060d','#121020','#22e4ee',2],lava:['#120b0a','#1f1412','#ff6b35',6],oceano:['#e8f4f6','#ffffff','#006f8e',12],oro:['#0c0c0c','#181716','#e8b93c',4]};
 function themes(){
+  sheet(`<div class="row sp"><h3>Impostazioni</h3><button class="ghost" data-a="close">Chiudi</button></div><button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button><button class="switch" data-a="skinPage"><span>Tema<br><span class="sub">${SKINS[goals().skin??'arena']?.[0]||'Come il telefono'}</span></span><b>›</b></button>`);
+}
+function skinPage(){
   const k=goals().skin??'arena';
-  sheet(`<div class="row sp"><h3>Impostazioni</h3><button class="ghost" data-a="close">Chiudi</button></div><button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button><h3 style="margin-top:20px">Tema</h3><div class="themes">${Object.entries(SKINS).map(([id,[n,a,b]])=>`<button class="${k===id?'on':''}" data-a="skin" data-v="${id}"><i style="background:linear-gradient(135deg,${a},${b})"></i>${n}</button>`).join('')}</div><button class="ghost wide" data-a="skin" data-v="">Segui il tema del telefono</button>`);
+  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Temi</h1><p class="sub">Tocca un’anteprima per applicarla.</p><div class="skins">${Object.entries(PREV).map(([id,[bg,card,acc,r]])=>`<button class="${k===id?'on':''}" data-a="skin" data-v="${id}" aria-pressed="${k===id}"><span class="mini" style="background:${bg}"><i style="width:55%;background:${acc};border-radius:${r}px"></i><i style="height:48px;background:${card};border-radius:${r}px"></i><i style="height:26px;background:${card};border-radius:${r}px"></i><i style="height:22px;background:${acc};border-radius:${r}px"></i></span>${SKINS[id][0]}</button>`).join('')}</div><button class="ghost wide" data-a="skin" data-v="">Segui il tema del telefono</button>`,'skins');
 }
 function muscles(count){
   const up=mapMode==='up',rk=mapMode==='rank',t=trend();
@@ -519,7 +551,7 @@ function known(){
   return Object.entries(k);
 }
 let sheetKind='';
-function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome');el.innerHTML=html;document.body.classList.add('sheet')}
+function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome'||kind==='skins');el.innerHTML=html;document.body.classList.add('sheet')}
 const closeSheet=()=>{sheetKind='';document.body.classList.remove('sheet')};
 function picker(){
   sheet(`<div class="row sp"><h3>Aggiungi esercizio</h3><button class="ghost" data-a="${pickFor==='plan'?'back':'close'}">Chiudi</button></div><input id="search" placeholder="Cerca" aria-label="Cerca esercizio" style="margin-top:8px"><div class="chips">${['Tutti',...MUS].map((m,i)=>`<button class="${i?'':'on'}" data-a="chip" data-v="${i-1}">${m}</button>`).join('')}</div>
@@ -581,7 +613,8 @@ const A={
   begin:d=>{closeSheet();if(PLANS[d.v])A.start(d);else A.mine(d);keep();go(1);return false},
   demoOn:()=>{demo(true);return false},
   demoOff:()=>{demo(false);return false},
-  skin:d=>{write('settings',{...goals(),skin:d.v});applySkin();themes();return false},
+  skin:d=>{write('settings',{...goals(),skin:d.v});applySkin();const y=$('#sheet').scrollTop;skinPage();$('#sheet').scrollTop=y;return false},
+  skinPage:()=>{skinPage();$('#sheet').scrollTop=0;return false},
   start:d=>{open=0;draft={name:d.v,start:Date.now(),ex:PLANS[d.v].map(n=>exercise(n))};scrollTo(0,0)},
   mine:d=>{const p=items[d.v];open=0;draft={name:p.name,start:Date.now(),ex:p.ex.map(e=>exercise(e.name,e.m,e.n))};scrollTo(0,0)},
   open:d=>{open=open===+d.i?-1:+d.i;document.querySelectorAll('.ex').forEach((c,i)=>c.classList.toggle('open',i===open));return false},
