@@ -817,7 +817,8 @@ function themes(){
 let calc={n:'Panca piana',kg:'',reps:''};
 const CALC_NO=new Set(['Trazioni','Chin-up','Dip','Piegamenti','Leg raise']);
 const calcList=()=>Object.keys(EX).filter(n=>EX[n]!==6&&!CALC_NO.has(n)&&!/secondi|assist/i.test(n));
-function calcOut(){
+const calcOut=()=>dbBox(calc.n)+calcOut0();
+function calcOut0(){
   const kg=+String(calc.kg).replace(',','.'),reps=Math.round(+calc.reps);
   if(!(kg>0)||!(reps>0)||reps>30)return `<p class="sub" style="margin-top:16px;text-align:center">Inserisci il peso e le ripetizioni di una serie fatta al massimo sforzo (da 1 a 30).</p>`;
   const bw=bodyKg(),est=e1rm({kg,reps});
@@ -886,6 +887,9 @@ async function importData(file){
   }catch{toast('File non valido: scegli un backup di Ferro')}
 }
 // progressione: doppia progressione sull'ultimo allenamento
+const dbMode=n=>/goblet|pullover manubrio|concentrazione|kickback tricipiti|rematore manubrio/i.test(n)?'one':/manubri|alzate (laterali|frontali|posteriori)|curl panca inclinata|bulgarian|step-up|affondi/i.test(n)?'pair':null;
+const dbShort=n=>({one:' · peso del manubrio',pair:' · kg per manubrio'})[dbMode(n)]||'';
+const dbBox=n=>{const m=dbMode(n);return m?`<div class="goalhint"><span>🏋</span><div><b>${m==='pair'?'Peso di un manubrio':'Peso del manubrio'}</b><div class="sub">${m==='pair'?'Inserisci i kg di un solo manubrio, non la somma dei due.':'Usi un solo manubrio: inserisci i suoi kg.'}</div></div></div>`:''};
 function nextTarget(e){
   if(muscle(e)===6||timed(e))return null;
   const prev=all('workout').filter(w=>w.date>=(goals().plansFrom||0)).reverse().flatMap(w=>w.ex).find(x=>x.name===e.name);
@@ -893,8 +897,8 @@ function nextTarget(e){
   const sets=prev.sets.filter(s=>s.reps>0&&s.kg>0);if(!sets.length)return null;
   const W=Math.max(...sets.map(s=>s.kg)),at=sets.filter(s=>s.kg===W),low=Math.min(...at.map(s=>s.reps));
   const heavy=HEAVY.includes(e.name),top=heavy?8:12,inc=muscle(e)===5||heavy?5:2.5;
-  if(low>=top)return {kg:W+inc,reps:heavy?5:8,txt:`${fmt(W+inc)} kg × ${heavy?5:8} (+${fmt(inc)} kg)`,up:true};
-  return {kg:W,reps:low+1,txt:`${fmt(W)} kg × ${low+1} su ogni serie`,up:false};
+  if(low>=top)return {kg:W+inc,reps:heavy?5:8,txt:`${fmt(W+inc)} kg × ${heavy?5:8} (+${fmt(inc)} kg)${dbMode(e.name)==='pair'?' per manubrio':''}`,up:true};
+  return {kg:W,reps:low+1,txt:`${fmt(W)} kg × ${low+1} su ogni serie${dbMode(e.name)==='pair'?', per manubrio':''}`,up:false};
 }
 function deload(){
   const g=goals(),w=all('workout'),now=+monday(Date.now());
@@ -1156,7 +1160,7 @@ function train(){
   return `<div class="row sp"><h1>${esc(draft.name)}</h1><button class="ghost" data-a="cancel">${armed==='cancel'?'Tocca per annullare':'Annulla'}</button></div>
   <div class="sessbar"><div class="row sp sub"><span>Avanzamento</span><b class="num" id="sessn">${draft.ex.reduce((a,e)=>a+done(e),0)} / ${draft.ex.reduce((a,e)=>a+e.sets.length,0)} serie</b></div><div class="xpwrap"><i id="sessbar" style="width:${draft.ex.reduce((a,e)=>a+done(e),0)/(draft.ex.reduce((a,e)=>a+e.sets.length,0)||1)*100}%"></i></div></div>
   ${draft.ex.map((e,i)=>{const c=muscle(e)===6,n=done(e);return `<div class="card ex ${i===open?'open':''}" id="ex${i}"><button data-a="open" data-i="${i}"><span><h3>${esc(e.name)}</h3><span class="sub">${MUS[muscle(e)]}</span></span><span class="count ${n===e.sets.length?'full':''}">${n}/${e.sets.length}</span></button>
-  <div class="fold"><div>${(()=>{const t=nextTarget(e);return t?`<div class="goalhint"><span>${t.up?'▲':'●'}</span><div><b>Obiettivo oggi</b><div class="sub">${t.txt}</div></div></div>`:''})()}${c||goals().restbar===false?'':`<div class="restset"><span>Recupero tra le serie</span><span><button data-a="restSet" data-i="${i}" data-v="-15" aria-label="Meno recupero">−</button> <b class="num">${clock(restFor(e))}</b> <button data-a="restSet" data-i="${i}" data-v="15" aria-label="Più recupero">+</button></span></div>`}${timed(e)?'<div class="set timed head"><span>#</span><span style="text-align:center">secondi</span><span></span></div>':`<div class="set head"><span>#</span><span>${c?'km':'kg'}</span><span>${c?'minuti':'ripetizioni'}</span><span></span></div>`}
+  <div class="fold"><div>${(()=>{const t=nextTarget(e);return t?`<div class="goalhint"><span>${t.up?'▲':'●'}</span><div><b>Obiettivo oggi</b><div class="sub">${t.txt}</div></div></div>`:''})()}${dbBox(e.name)}${c||goals().restbar===false?'':`<div class="restset"><span>Recupero tra le serie</span><span><button data-a="restSet" data-i="${i}" data-v="-15" aria-label="Meno recupero">−</button> <b class="num">${clock(restFor(e))}</b> <button data-a="restSet" data-i="${i}" data-v="15" aria-label="Più recupero">+</button></span></div>`}${timed(e)?'<div class="set timed head"><span>#</span><span style="text-align:center">secondi</span><span></span></div>':`<div class="set head"><span>#</span><span>${c?'km':'kg'}</span><span>${c?'minuti':'ripetizioni'}</span><span></span></div>`}
   ${e.sets.map((s,j)=>timed(e)?`<div class="set timed ${s.done?'done':''}"><b class="num">${j+1}</b><div class="step"><button data-a="sec" data-i="${i}" data-j="${j}" data-v="-5" aria-label="Meno 5 secondi">−5</button><input id="s${i}-${j}-reps" type="number" inputmode="numeric" min="0" value="${esc(s.reps)}" data-i="${i}" data-j="${j}" data-k="reps" aria-label="Secondi"><button data-a="sec" data-i="${i}" data-j="${j}" data-v="5" aria-label="Più 5 secondi">+5</button></div><button data-a="done" data-i="${i}" data-j="${j}" aria-label="Serie fatta">✓</button></div>`:`<div class="set ${s.done?'done':''}"><b class="num">${j+1}</b>${['kg','reps'].map(k=>`<input id="s${i}-${j}-${k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(s[k])}" data-i="${i}" data-j="${j}" data-k="${k}" aria-label="${k}">`).join('')}<button data-a="done" data-i="${i}" data-j="${j}" aria-label="Serie fatta">✓</button></div>`).join('')}
   <div class="row"><button class="ghost" data-a="addSet" data-i="${i}">+ Serie</button>${e.sets.length>1?`<button class="ghost" data-a="delSet" data-i="${i}">− Serie</button>`:''}<button class="ghost" data-a="mvEx" data-i="${i}" data-v="-1" aria-label="Sposta su">▲</button><button class="ghost" data-a="mvEx" data-i="${i}" data-v="1" aria-label="Sposta giù">▼</button><button class="ghost" data-a="delEx" data-i="${i}" style="margin-left:auto">Rimuovi</button></div></div></div></div>`}).join('')}
   <button class="wide" data-a="pickDraft">+ Aggiungi esercizio</button><button class="wide snap" data-a="snap">📷 Fotografa un macchinario</button><button class="pri wide" data-a="finish">Termina e salva</button>`;
@@ -1198,7 +1202,7 @@ const endDrag=e=>{
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 function editor(){
   sheet(`<div class="row sp"><h3>${builder.id?'Modifica scheda':'La tua scheda'}</h3><button class="ghost" data-a="close">Chiudi</button></div><input id="pname" placeholder="Nome, es. Giorno A" aria-label="Nome scheda" value="${esc(builder.name)}" style="margin-top:8px">
-  ${builder.id||builder.ex.length?'':`<p class="sub" style="margin-top:12px">Parti da una scheda pronta:</p><div class="tplrow">${Object.entries(PLANS).filter(([,l])=>l.length).map(([n])=>`<button data-a="tpl" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`}${builder.ex.map((e,i)=>`<div class="item row" data-item style="padding:10px;border-radius:14px;gap:6px"><span class="grip" data-i="${i}" data-scope="plan" aria-label="Trascina per spostare">≡</span><span class="arrows"><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="-1" aria-label="Sposta su">▲</button><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="1" aria-label="Sposta giù">▼</button></span><span style="flex:1;min-width:0"><b>${esc(e.name)}</b><br><span class="sub">${e.n} serie</span></span><button data-a="sets" data-i="${i}" data-v="-1" aria-label="Meno serie">−</button><button data-a="sets" data-i="${i}" data-v="1" aria-label="Più serie">+</button><button class="ghost" data-a="drop" data-i="${i}" aria-label="Rimuovi">✕</button></div>`).join('')}
+  ${builder.id||builder.ex.length?'':`<p class="sub" style="margin-top:12px">Parti da una scheda pronta:</p><div class="tplrow">${Object.entries(PLANS).filter(([,l])=>l.length).map(([n])=>`<button data-a="tpl" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`}${builder.ex.map((e,i)=>`<div class="item row" data-item style="padding:10px;border-radius:14px;gap:6px"><span class="grip" data-i="${i}" data-scope="plan" aria-label="Trascina per spostare">≡</span><span class="arrows"><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="-1" aria-label="Sposta su">▲</button><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="1" aria-label="Sposta giù">▼</button></span><span style="flex:1;min-width:0"><b>${esc(e.name)}</b><br><span class="sub">${e.n} serie${dbShort(e.name)}</span></span><button data-a="sets" data-i="${i}" data-v="-1" aria-label="Meno serie">−</button><button data-a="sets" data-i="${i}" data-v="1" aria-label="Più serie">+</button><button class="ghost" data-a="drop" data-i="${i}" aria-label="Rimuovi">✕</button></div>`).join('')}
   <button class="wide" data-a="pickPlan">+ Aggiungi esercizio</button><button class="pri wide" data-a="savePlan">Salva scheda</button>${builder.id?`<button class="ghost wide" data-a="delPlan">${armed==='plan'?'Tocca per eliminare':'Elimina scheda'}</button>`:''}`,'edit')
 }
 function addExercise(name,m){
