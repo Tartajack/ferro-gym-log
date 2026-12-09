@@ -417,6 +417,19 @@ let open=0,mapMode='rank',builder=null,pickFor='draft';
 
 const all=t=>Object.values(items).filter(x=>x.type===t).sort((a,b)=>a.date-b.date);
 const goals=()=>items.settings||{type:'settings',goal:75,weekly:4};
+const PN=n=>(goals().planNames||{})[n]||n;
+let ren=null;
+function renameSheet(){
+  const cur=ren.plan?items[ren.key].name:PN(ren.key);
+  sheet(`<div class="row sp"><h3>Rinomina scheda</h3><button class="ghost" data-a="close">Chiudi</button></div><p class="sub">Lo storico degli allenamenti con il vecchio nome passa al nuovo.</p><input id="rnm" maxlength="30" placeholder="Nuovo nome" aria-label="Nuovo nome" value="${esc(cur)}" style="margin-top:8px"><button class="pri wide" data-a="renameSave">Salva nome</button>${!ren.plan&&goals().planNames?.[ren.key]?'<button class="ghost wide" data-a="renameReset">Ripristina il nome originale</button>':''}`,'rename');
+  setTimeout(()=>{const i=$('#rnm');if(i){i.focus();i.select()}},60);
+}
+function renameTo(old,nw){
+  if(old===nw)return;
+  all('workout').filter(w=>w.name===old).forEach(w=>write(w.id,{...w,name:nw}));
+  if(draft&&draft.name===old)draft.name=nw;
+}
+
 const timed=e=>/\(secondi\)/i.test(e.name||'');
 const muscle=e=>e.m??EX[e.name]??4;
 const e1rm=s=>s.kg>0?s.kg*(1+(s.reps-1)/30):0;
@@ -677,7 +690,7 @@ const ago=d=>{const a=new Date(d),b=new Date();a.setHours(12,0,0,0);b.setHours(1
 const when=n=>n===0?'oggi':n===1?'ieri':n+' giorni fa';
 function suggest(){
   const w=all('workout'),mine=all('plan').map(p=>({key:p.id,name:p.name,m:p.ex.map(e=>e.m)}));
-  const ready=Object.entries(PLANS).filter(([,e])=>e.length).map(([n,e])=>({key:n,name:n,m:e.map(x=>EX[x])}));
+  const ready=Object.entries(PLANS).filter(([,e])=>e.length).map(([n,e])=>({key:n,name:PN(n),m:e.map(x=>EX[x])}));
   let pool=[...mine,...ready.filter(p=>w.some(x=>x.name===p.name))];
   if(pool.length<2)pool=[...mine,...ready.filter(p=>['Push','Pull','Gambe','Corsa'].includes(p.name))];
   if(!w.length){const p=mine[0]||ready.find(x=>x.name==='Total body');return {...p,why:'È il primo allenamento: parti da qui.'}}
@@ -697,7 +710,7 @@ function welcome(){
   const w=all('workout'),prev=w.at(-1),p=draft?null:suggest();
   const line=prev?`L'ultima volta hai fatto ${esc(prev.name)}, ${when(ago(prev.date))}.`:'Bello averti qui.';
   const idea=draft?`Hai lasciato a metà <b>${esc(draft.name)}</b>.`:prev&&ago(prev.date)===0?`Oggi ti sei già allenato. Se hai ancora voglia, ci starebbe <b>${esc(p.name)}</b>.`:`Quando ti va, oggi ci starebbe bene <b>${esc(p.name)}</b>.`;
-  const list=[...all('plan').map(x=>[x.id,x.name]),...Object.keys(PLANS).map(n=>[n,n])];
+  const list=[...all('plan').map(x=>[x.id,x.name]),...Object.keys(PLANS).map(n=>[n,PN(n)])];
   sheet(`<div class="hello ${greeted?'still':''}"><h1 class="soft d1">${hi} 👋</h1><p class="sub soft d1">${line}</p>
   <p class="soft d2" style="font-size:18px;margin-top:14px">${idea}</p>
   <div class="soft d3">${choosing&&!draft?`<div class="tiles">${list.map(([k,n])=>`<button data-a="begin" data-v="${esc(k)}"><b>${esc(n)}</b></button>`).join('')}</div>`:`<button class="pri wide" data-a="${draft?'resume':'begin'}" data-v="${draft?'':esc(p.key)}">${draft?'Riprendi':'Mi piace, iniziamo'}</button>${draft?'':'<button class="wide" data-a="choose">Preferisco scegliere</button>'}`}
@@ -1214,8 +1227,8 @@ const done=e=>e.sets.filter(s=>s.done).length;
 function train(){
   if(!draft){
     const mine=all('plan');
-    return `<h1>Allena</h1><h2>Le tue schede</h2>${mine.map(p=>`<div class="card row sp"><div style="min-width:0"><h3>${esc(p.name)}</h3><div class="sub">${p.ex.map(e=>esc(e.name)).join(', ')}</div></div><div class="row"><button class="ghost" data-a="edit" data-v="${esc(p.id)}">Modifica</button><button class="pri" data-a="mine" data-v="${esc(p.id)}">Inizia</button></div></div>`).join('')}<button class="pri wide" data-a="edit">+ Crea la tua scheda</button>
-    <button class="wide snap" data-a="snap" style="margin-top:10px">📷 Fotografa un macchinario</button><h2>Schede pronte</h2><div class="tiles">${Object.entries(PLANS).map(([n,e])=>`<button data-a="start" data-v="${n}"><b>${n}</b><span>${e.length?e.length+(e.length>1?' esercizi':' esercizio'):'Parti da zero'}</span></button>`).join('')}</div>`;
+    return `<h1>Allena</h1><h2>Le tue schede</h2>${mine.map(p=>`<div class="card row sp"><div style="min-width:0"><h3>${esc(p.name)} <span role="button" tabindex="0" data-a="rename" data-v="${esc(p.id)}" aria-label="Rinomina ${esc(p.name)}" style="padding:2px 6px;font-size:15px;opacity:.7">✎</span></h3><div class="sub">${p.ex.map(e=>esc(e.name)).join(', ')}</div></div><div class="row"><button class="ghost" data-a="edit" data-v="${esc(p.id)}">Modifica</button><button class="pri" data-a="mine" data-v="${esc(p.id)}">Inizia</button></div></div>`).join('')}<button class="pri wide" data-a="edit">+ Crea la tua scheda</button>
+    <button class="wide snap" data-a="snap" style="margin-top:10px">📷 Fotografa un macchinario</button><h2>Schede pronte</h2><div class="tiles">${Object.entries(PLANS).map(([n,e])=>`<button data-a="start" data-v="${n}" style="position:relative"><b>${esc(PN(n))}</b><span>${e.length?e.length+(e.length>1?' esercizi':' esercizio'):'Parti da zero'}</span>${e.length?`<span role="button" tabindex="0" data-a="rename" data-v="${esc(n)}" aria-label="Rinomina ${esc(PN(n))}" style="position:absolute;top:8px;right:8px;padding:4px 8px;font-size:15px;opacity:.7">✎</span>`:''}</button>`).join('')}</div>`;
   }
   return `<div class="row sp"><h1>${esc(draft.name)}</h1><button class="ghost" data-a="cancel">${armed==='cancel'?'Tocca per annullare':'Annulla'}</button></div>
   <div class="sessbar"><div class="row sp sub"><span>Avanzamento</span><b class="num" id="sessn">${draft.ex.reduce((a,e)=>a+done(e),0)} / ${draft.ex.reduce((a,e)=>a+e.sets.length,0)} serie</b></div><div class="xpwrap"><i id="sessbar" style="width:${draft.ex.reduce((a,e)=>a+done(e),0)/(draft.ex.reduce((a,e)=>a+e.sets.length,0)||1)*100}%"></i></div></div>
@@ -1379,10 +1392,17 @@ const A={
   skinPage:()=>{skinPage();$('#sheet').scrollTop=0;return false},
   skinTab:d=>{skinTab=+d.v;skinPage();$('#sheet').scrollTop=0;return false},
   emb:d=>{write('settings',{...goals(),emb:d.v});render();const y=$('#sheet').scrollTop;skinPage();$('#sheet').scrollTop=y;return false},
-  start:d=>{open=0;draft={name:d.v,start:Date.now(),ex:fromLast(d.v,()=>PLANS[d.v].map(n=>exercise(n)))};scrollTo(0,0)},
+  start:d=>{open=0;draft={name:PN(d.v),start:Date.now(),ex:fromLast(PN(d.v),()=>PLANS[d.v].map(n=>exercise(n)))};scrollTo(0,0)},
   mine:d=>{const p=items[d.v];open=0;draft={name:p.name,start:Date.now(),ex:fromLast(p.name,()=>p.ex.map(e=>exercise(e.name,e.m,e.n)))};scrollTo(0,0)},
   open:d=>{open=open===+d.i?-1:+d.i;document.querySelectorAll('.ex').forEach((c,i)=>c.classList.toggle('open',i===open));return false},
   map:d=>{mapMode=d.v},
+  rename:d=>{ren={key:d.v,plan:!PLANS[d.v]&&!!items[d.v]};renameSheet();return false},
+  renameSave:()=>{const nw=($('#rnm')?.value||'').trim().slice(0,30);if(!nw){toast('Scrivi un nome');return false}
+    const old=ren.plan?items[ren.key].name:PN(ren.key);
+    if(ren.plan){write(ren.key,{...items[ren.key],name:nw})}
+    else{const pn={...(goals().planNames||{})};if(nw===ren.key)delete pn[ren.key];else pn[ren.key]=nw;write('settings',{...goals(),planNames:pn})}
+    renameTo(old,nw);closeSheet();toast('Scheda rinominata');return false},
+  renameReset:()=>{const old=PN(ren.key),pn={...(goals().planNames||{})};delete pn[ren.key];write('settings',{...goals(),planNames:pn});renameTo(old,ren.key);closeSheet();toast('Nome ripristinato');return false},
   edit:d=>{const p=d.v&&items[d.v];builder=p?JSON.parse(JSON.stringify(p)):{name:'',ex:[]};editor();return false},
   pickDraft:()=>{pickFor='draft';picker();return false},
   pickPlan:()=>{pickFor='plan';picker();return false},
@@ -1392,9 +1412,9 @@ const A={
   sets:d=>{const e=builder.ex[d.i];e.n=Math.min(10,Math.max(1,e.n+ +d.v));editor();return false},
   mvPlan:d=>{moveIn(builder.ex,+d.i,+d.i+ +d.v);editor();return false},
   mvEx:d=>{const i=+d.i,j=i+ +d.v;if(j<0||j>=draft.ex.length)return false;moveIn(draft.ex,i,j);open=open===i?j:open===j?i:open;keep();return true},
-  tpl:d=>{builder.ex=PLANS[d.v].map(n=>{const m=EX[n]??4;return {name:n,m,n:m===6?1:3}});if(!builder.name.trim())builder.name=d.v;editor();return false},
+  tpl:d=>{builder.ex=PLANS[d.v].map(n=>{const m=EX[n]??4;return {name:n,m,n:m===6?1:3}});if(!builder.name.trim())builder.name=PN(d.v);editor();return false},
   drop:d=>{builder.ex.splice(d.i,1);editor();return false},
-  savePlan:()=>{const name=builder.name.trim();if(!name){toast('Dai un nome alla scheda');return false}if(!builder.ex.length){toast('Aggiungi almeno un esercizio');return false}const id=builder.id||'p'+Date.now();write(id,{id,type:'plan',name,date:builder.date||Date.now(),ex:builder.ex});closeSheet();toast('Scheda salvata')},
+  savePlan:()=>{const name=builder.name.trim();if(!name){toast('Dai un nome alla scheda');return false}if(!builder.ex.length){toast('Aggiungi almeno un esercizio');return false}const id=builder.id||'p'+Date.now();if(builder.id&&items[id]&&items[id].name!==name)renameTo(items[id].name,name);write(id,{id,type:'plan',name,date:builder.date||Date.now(),ex:builder.ex});closeSheet();toast('Scheda salvata')},
   delPlan:()=>{if(armed!=='plan'){armed='plan';editor();return false}write(builder.id,null);armed=null;closeSheet()},
   cancel:()=>{if(armed!=='cancel'){armed='cancel';return}draft=null;armed=null;stopRest()},
   addSet:d=>{const s=draft.ex[d.i].sets;s.push({...s[s.length-1],done:false})},
