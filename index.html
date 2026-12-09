@@ -260,9 +260,13 @@ html,body{overscroll-behavior-x:none}
 .xr .you{position:absolute;left:42px;font-size:11px;font-weight:700;background:var(--acc);color:var(--on);padding:3px 9px;border-radius:99px;transform:translateY(-50%);z-index:2;white-space:nowrap}
 .xr .you::before{content:"";position:absolute;left:-5px;top:50%;margin-top:-5px;border:5px solid transparent;border-left:0;border-right-color:var(--acc)}
 .player[data-a]{cursor:pointer}
+.snap{display:flex;align-items:center;justify-content:center;gap:8px}
+.shot{width:100%;max-height:210px;object-fit:cover;border-radius:18px;margin:10px 0}
+.ocr{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0}.ocr i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
 </style>
 </head>
 <body>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
 <main>
 <section class="view on" id="v0"></section>
@@ -638,6 +642,52 @@ function xpPage(){
   <p class="sub" style="margin-top:16px">Guadagni 50 XP per ogni allenamento, 10 per ogni serie e 50 per ogni record battuto. Il rank medio dell'emblema dipende invece dalla tua forza nei muscoli.</p>`,'xp');
   $('#sheet').scrollTop=0;
 }
+// riconoscimento del macchinario da una foto: legge il testo sul dispositivo (Tesseract) e lo abbina agli esercizi
+const MACH=[
+ [/rear ?delt|reverse ?(fly|pec)|deltoidi? posteriori/,'Reverse pec deck'],[/pec ?deck|pec ?fly|butterfly|peck|pettorali|chest fly/,'Pec deck'],
+ [/incline.*(chest|press)|(chest|press).*incline/,'Chest press inclinata'],[/chest press|pectoral|pressa petto|panca piana|bench press/,'Chest press'],
+ [/shoulder press|military|lento avanti|spalle|overhead press/,'Shoulder press machine'],[/lateral raise|alzate laterali/,'Lateral raise machine'],
+ [/assist|gravitron/,'Trazioni assistite'],[/lat ?pull ?down|lat machine|pulldown|dorsali|lat pull/,'Lat machine'],[/t-? ?bar/,'T-bar row'],
+ [/seated row|low row|row machine|mid row|rematore|\brow\b|pulley/,'Row machine'],
+ [/preacher|scott/,'Curl panca Scott'],[/bicep|biceps|arm curl/,'Biceps machine',3],[/tricep|triceps|dip machine/,'Triceps machine'],
+ [/hack ?squat/,'Hack squat'],[/leg ?press|pressa|incline leg/,'Leg press'],[/leg ?extension|estensione gambe|quadricip/,'Leg extension'],
+ [/seated leg curl|leg curl seduto/,'Leg curl seduto'],[/leg ?curl|prone curl|femorali|curl gambe|hamstring/,'Leg curl'],
+ [/abductor|abduttori|outer thigh/,'Abductor machine'],[/adductor|adduttori|inner thigh/,'Adductor machine'],
+ [/seated calf|calf seduto/,'Calf seduto'],[/calf|polpacci/,'Calf raise'],[/glute kick|kickback/,'Kickback glutei'],[/hip thrust|glute bridge|glute|glutei/,'Hip thrust'],
+ [/back extension|hyper ?extension|lombari|iperestensioni|roman chair/,'Iperestensioni'],[/ab crunch|abdominal|addominali|crunch/,'Crunch'],
+ [/treadmill|tapis|running/,'Tapis roulant'],[/elliptical|cross ?trainer|ellittica/,'Ellittica'],[/rowing|vogatore|concept ?2/,'Vogatore'],
+ [/stair|stepper|climber/,'Stair climber'],[/bike|cyclette|spinning|spin\b/,'Cyclette'],[/smith|multipower/,'Squat al multipower'],[/\bsquat/,'Squat'],[/\bdip/,'Dip']];
+const MKEY=[[/chest|pec|petto|pettor/,0],[/back|lat\b|row|dors|schiena|trap/,1],[/shoulder|delt|spall/,2],[/bicep|tricep|arm|brac/,3],[/\babs?\b|core|abdom|addom/,4],[/leg|quad|ham|glut|calf|gamb|femor|polpac|thigh/,5],[/cardio|run|bike|treadmill|cycle/,6]];
+function identify(text){
+  const t=' '+text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 \n-]/g,' ').replace(/[ \t]+/g,' ')+' ',flat=t.replace(/\n/g,' ');
+  for(const [re,name,m] of MACH)if(re.test(flat))return {name,m:m??EX[name]??4,found:true};
+  const line=text.split('\n').map(x=>x.replace(/[^A-Za-zÀ-ú0-9 -]/g,' ').replace(/\s+/g,' ').trim()).filter(x=>x.replace(/[^A-Za-z]/g,'').length>=4).sort((a,b)=>b.length-a.length)[0]||'';
+  const name=line.slice(0,30).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()),k=MKEY.find(([re])=>re.test(flat));
+  return {name,m:k?k[1]:null,found:false};
+}
+async function readPhoto(file){
+  const bmp=await createImageBitmap(file),k=Math.min(1,1500/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');
+  cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);const x=cv.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(bmp,0,0,cv.width,cv.height);
+  if(!window.Tesseract)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));
+  const bar=m=>{const i=$('#ocr i');if(i&&m.progress!=null)i.style.width=Math.round(m.progress*100)+'%';const t=$('#ocrt');if(t)t.textContent=m.status==='recognizing text'?'Leggo il testo…':'Preparo il lettore (solo la prima volta)…'};
+  return (await Tesseract.recognize(blob,'eng+ita',{logger:bar})).data.text||'';
+}
+function photoForm(url,r,note){
+  sheet(`<div class="row sp"><h3>Macchinario</h3><button class="ghost" data-a="close">Chiudi</button></div>${url?`<img class="shot" src="${url}" alt="Foto del macchinario">`:''}
+  <p class="sub">${note}</p>
+  <input id="pn" placeholder="Nome dell'esercizio" aria-label="Nome esercizio" value="${esc(r.name)}"><select id="pm" aria-label="Gruppo muscolare" style="margin-top:8px">${r.m==null?'<option value="" selected disabled>Scegli il gruppo muscolare</option>':''}${MUS.map((m,i)=>`<option value="${i}" ${i===r.m?'selected':''}>${m}</option>`).join('')}</select>
+  <button class="pri wide" data-a="photoAdd">${draft?'Aggiungi come prossimo esercizio':'Inizia un allenamento con questo'}</button>`,'photo');
+}
+async function shot(file){
+  const url=URL.createObjectURL(file);
+  sheet(`<div class="row sp"><h3>Macchinario</h3><button class="ghost" data-a="close">Chiudi</button></div><img class="shot" src="${url}" alt="Foto del macchinario"><p class="sub" id="ocrt">Preparo il lettore (solo la prima volta)…</p><div class="ocr" id="ocr"><i></i></div>`,'photo');
+  let text='';
+  try{text=await readPhoto(file)}catch(err){if(sheetKind!=='photo')return;photoForm(url,{name:'',m:null},'Non sono riuscito a leggere la foto, serve la connessione la prima volta. Scrivi il nome e scegli il gruppo.');return}
+  if(sheetKind!=='photo')return;
+  const r=identify(text);
+  photoForm(url,r,r.found?'Riconosciuto dal testo sul macchinario. Controlla e conferma.':r.name?'Non lo conosco, ho letto questo nome. Controlla il nome e il gruppo.':'Non ho trovato testo leggibile. Scrivi il nome e scegli il gruppo, oppure rifai la foto più vicina all’etichetta.');
+}
 const weekSets=()=>{const c={};all('workout').filter(x=>x.date>=+monday(Date.now())).forEach(x=>x.ex.forEach(e=>c[muscle(e)]=(c[muscle(e)]||0)+e.sets.length));return c};
 function overall(){
   const st=steps().filter(v=>v>=0);if(!st.length)return null;
@@ -666,7 +716,7 @@ function train(){
   if(!draft){
     const mine=all('plan');
     return `<h1>Allena</h1><h2>Le tue schede</h2>${mine.map(p=>`<div class="card row sp"><div style="min-width:0"><h3>${esc(p.name)}</h3><div class="sub">${p.ex.map(e=>esc(e.name)).join(', ')}</div></div><div class="row"><button class="ghost" data-a="edit" data-v="${esc(p.id)}">Modifica</button><button class="pri" data-a="mine" data-v="${esc(p.id)}">Inizia</button></div></div>`).join('')}<button class="pri wide" data-a="edit">+ Crea la tua scheda</button>
-    <h2>Schede pronte</h2><div class="tiles">${Object.entries(PLANS).map(([n,e])=>`<button data-a="start" data-v="${n}"><b>${n}</b><span>${e.length?e.length+(e.length>1?' esercizi':' esercizio'):'Parti da zero'}</span></button>`).join('')}</div>`;
+    <button class="wide snap" data-a="snap" style="margin-top:10px">📷 Fotografa un macchinario</button><h2>Schede pronte</h2><div class="tiles">${Object.entries(PLANS).map(([n,e])=>`<button data-a="start" data-v="${n}"><b>${n}</b><span>${e.length?e.length+(e.length>1?' esercizi':' esercizio'):'Parti da zero'}</span></button>`).join('')}</div>`;
   }
   return `<div class="row sp"><h1>${esc(draft.name)}</h1><button class="ghost" data-a="cancel">${armed==='cancel'?'Tocca per annullare':'Annulla'}</button></div>
   <div class="sessbar"><div class="row sp sub"><span>Avanzamento</span><b class="num" id="sessn">${draft.ex.reduce((a,e)=>a+done(e),0)} / ${draft.ex.reduce((a,e)=>a+e.sets.length,0)} serie</b></div><div class="xpwrap"><i id="sessbar" style="width:${draft.ex.reduce((a,e)=>a+done(e),0)/(draft.ex.reduce((a,e)=>a+e.sets.length,0)||1)*100}%"></i></div></div>
@@ -674,7 +724,7 @@ function train(){
   <div class="fold"><div>${c||goals().restbar===false?'':`<div class="restset"><span>Recupero tra le serie</span><span><button data-a="restSet" data-i="${i}" data-v="-15" aria-label="Meno recupero">−</button> <b class="num">${clock(restFor(e))}</b> <button data-a="restSet" data-i="${i}" data-v="15" aria-label="Più recupero">+</button></span></div>`}${timed(e)?'<div class="set timed head"><span>#</span><span style="text-align:center">secondi</span><span></span></div>':`<div class="set head"><span>#</span><span>${c?'km':'kg'}</span><span>${c?'minuti':'ripetizioni'}</span><span></span></div>`}
   ${e.sets.map((s,j)=>timed(e)?`<div class="set timed ${s.done?'done':''}"><b class="num">${j+1}</b><div class="step"><button data-a="sec" data-i="${i}" data-j="${j}" data-v="-5" aria-label="Meno 5 secondi">−5</button><input id="s${i}-${j}-reps" type="number" inputmode="numeric" min="0" value="${esc(s.reps)}" data-i="${i}" data-j="${j}" data-k="reps" aria-label="Secondi"><button data-a="sec" data-i="${i}" data-j="${j}" data-v="5" aria-label="Più 5 secondi">+5</button></div><button data-a="done" data-i="${i}" data-j="${j}" aria-label="Serie fatta">✓</button></div>`:`<div class="set ${s.done?'done':''}"><b class="num">${j+1}</b>${['kg','reps'].map(k=>`<input id="s${i}-${j}-${k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(s[k])}" data-i="${i}" data-j="${j}" data-k="${k}" aria-label="${k}">`).join('')}<button data-a="done" data-i="${i}" data-j="${j}" aria-label="Serie fatta">✓</button></div>`).join('')}
   <div class="row"><button class="ghost" data-a="addSet" data-i="${i}">+ Serie</button>${e.sets.length>1?`<button class="ghost" data-a="delSet" data-i="${i}">− Serie</button>`:''}<button class="ghost" data-a="delEx" data-i="${i}" style="margin-left:auto">Rimuovi</button></div></div></div></div>`}).join('')}
-  <button class="wide" data-a="pickDraft">+ Aggiungi esercizio</button><button class="pri wide" data-a="finish">Termina e salva</button>`;
+  <button class="wide" data-a="pickDraft">+ Aggiungi esercizio</button><button class="wide snap" data-a="snap">📷 Fotografa un macchinario</button><button class="pri wide" data-a="finish">Termina e salva</button>`;
 }
 function known(){
   const k={...EX};
@@ -685,7 +735,7 @@ let sheetKind='';
 function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');queueMicrotask(syncNav)}
 const closeSheet=()=>{sheetKind='';$('#sheet').style.transform='';document.body.classList.remove('sheet');queueMicrotask(syncNav)};
 function picker(){
-  sheet(`<div class="row sp"><h3>Aggiungi esercizio</h3><button class="ghost" data-a="${pickFor==='plan'?'back':'close'}">Chiudi</button></div><input id="search" placeholder="Cerca" aria-label="Cerca esercizio" style="margin-top:8px"><div class="chips">${['Tutti',...MUS].map((m,i)=>`<button class="${i?'':'on'}" data-a="chip" data-v="${i-1}">${m}</button>`).join('')}</div>
+  sheet(`<div class="row sp"><h3>Aggiungi esercizio</h3><button class="ghost" data-a="${pickFor==='plan'?'back':'close'}">Chiudi</button></div>${pickFor==='draft'?'<button class="wide snap" data-a="snap" style="margin-top:8px">📷 Fotografa un macchinario</button>':''}<input id="search" placeholder="Cerca" aria-label="Cerca esercizio" style="margin-top:8px"><div class="chips">${['Tutti',...MUS].map((m,i)=>`<button class="${i?'':'on'}" data-a="chip" data-v="${i-1}">${m}</button>`).join('')}</div>
   ${known().sort((a,b)=>a[1]-b[1]).map(([n,m])=>`<button class="item" data-a="add" data-v="${esc(n)}" data-m="${m}"><span>${esc(n)}</span><span class="sub">${MUS[m]}</span></button>`).join('')}
   <h3 style="margin-top:18px">Non c'è? Crealo</h3><div class="row" style="margin-top:8px"><input id="cn" placeholder="Nome" aria-label="Nome esercizio"><select id="cm" aria-label="Muscolo">${MUS.map((m,i)=>`<option value="${i}">${m}</option>`).join('')}</select><button class="pri" data-a="custom">Crea</button></div><label class="check"><input type="checkbox" id="ct">Si misura in secondi</label>`,'pick')
 }
@@ -742,6 +792,13 @@ const A={
   tab:d=>go(+d.v),
   themes:()=>{themes();return false},
   xp:()=>{xpPage();return false},
+  snap:()=>{$('#cam').value='';$('#cam').click();return false},
+  photoAdd:()=>{
+    const name=$('#pn').value.trim(),m=$('#pm').value;
+    if(!name)return toast('Scrivi il nome dell’esercizio'),false;if(m==='')return toast('Scegli il gruppo muscolare'),false;
+    if(draft){const at=open>=0&&open<draft.ex.length?open+1:draft.ex.length;draft.ex.splice(at,0,exercise(name,+m));open=at;closeSheet();go(1);toast('Aggiunto: '+name)}
+    else{open=0;draft={name:'Libero',start:Date.now(),ex:[exercise(name,+m)]};closeSheet();go(1)}
+    return false},
   muscle:d=>{musclePage(+d.v);return false},
   tint:()=>{write('settings',{...goals(),tint:goals().tint===false});render();themes();return false},
   sec:d=>{const x=draft.ex[d.i].sets[d.j];x.reps=Math.max(0,(+x.reps||0)+ +d.v);$(`#s${d.i}-${d.j}-reps`).value=x.reps;return false},
@@ -820,6 +877,7 @@ document.addEventListener('input',e=>{
   const d=e.target.dataset;if(d.k&&draft){draft.ex[d.i].sets[d.j][d.k]=e.target.value;keep()}});
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='cam'&&t.files[0])shot(t.files[0]);
   if(t.id==='chartEx'){chartEx=t.value;t.blur();render()}
   if((t.id==='goal'||t.id==='weekly')&&+t.value>0){write('settings',{...goals(),[t.id]:+t.value});t.blur();render()}
 });
