@@ -762,11 +762,8 @@ function tint(){
 function applySkin(){const k=goals().skin??'arena';if(SKINS[k])document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;tint();document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())}
 const PREV={partenonescuro:['#1d1840','#2c2640','#e8bf62',22],partenone:['#f7f3ea','#ffffff','#c79a3a',22],ios:['#f2f2f7','#ffffff','#007aff',14],iosdark:['#000000','#1c1c1e','#0a84ff',14],arena:['#070a14','#101628','#2ee6ff',12],studio:['#0e0f14','#171920','#8b7cff',10],aurora:['#f1effb','#ffffff','#6246ea',10],notte:['#0b0e1a','#151a2c','#7c8cff',10],neon:['#07060d','#121020','#22e4ee',2],lava:['#120b0a','#1f1412','#ff6b35',6],oceano:['#e8f4f6','#ffffff','#006f8e',12],oro:['#0c0c0c','#181716','#e8b93c',4]};
 function themes(){
-  const y=$('#sheet').scrollTop,[th,em]=skinParts(),sec=t=>`<h2 style="margin-top:30px">${t}</h2>`;
-  sheet(`<div class="row sp"><span></span><button class="ghost" data-a="close">Chiudi</button></div><h1>Impostazioni</h1><button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().restbar!==false}" data-a="restbar"><span>Timer di recupero<br><span class="sub">Barra con il tempo tra le serie</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().tint!==false}" data-a="tint"><span>Colori del rank<br><span class="sub">${overall()?'Ora: '+overall().name:'Si attivano col primo rank'}</span></span><i></i></button><button class="switch" data-a="resetPlans"><span>${armed==='resetPlans'?'Tocca ancora per confermare':'Ripristina le schede'}<br><span class="sub">Riparti dalle schede standard. Lo storico resta</span></span><b>↺</b></button>${sec('Tema')}${th}${sec('Stemmi')}${em}${sec('Prova i massimali')}${calcForm()}<div style="height:60px"></div>`,'settings');
-  $('#sheet').scrollTop=y;
+  sheet(`<div class="row sp"><h3>Impostazioni</h3><button class="ghost" data-a="close">Chiudi</button></div><button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().restbar!==false}" data-a="restbar"><span>Timer di recupero<br><span class="sub">Barra con il tempo tra le serie</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().tint!==false}" data-a="tint"><span>Colori del rank<br><span class="sub">${overall()?'Ora: '+overall().name:'Si attivano col primo rank'}</span></span><i></i></button><button class="switch" data-a="resetPlans"><span>${armed==='resetPlans'?'Tocca ancora per confermare':'Ripristina le schede'}<br><span class="sub">Riparti dalle schede standard. Lo storico resta</span></span><b>↺</b></button><button class="switch" data-a="calcPage"><span>Prova i massimali<br><span class="sub">Simula una serie e vedi 1RM e rank</span></span><b>›</b></button><button class="switch" data-a="skinPage"><span>Tema<br><span class="sub">${SKINS[goals().skin??'arena']?.[0]||'Come il telefono'}</span></span><b>›</b></button>`);
 }
-const skinPage=()=>themes(),calcPage=()=>themes();
 let calc={n:'Panca piana',kg:'',reps:''};
 const CALC_NO=new Set(['Trazioni','Chin-up','Dip','Piegamenti','Leg raise']);
 const calcList=()=>Object.keys(EX).filter(n=>EX[n]!==6&&!CALC_NO.has(n)&&!/secondi|assist/i.test(n));
@@ -790,16 +787,17 @@ function calcOut(){
   const rows=[1,.95,.9,.85,.8,.75,.7,.65,.6].map(p=>`<tr><td style="padding:5px 8px">${Math.round(p*100)}%</td><td style="padding:5px 8px"><b>${fmt(Math.round(est*p*2)/2)} kg</b></td><td style="padding:5px 8px;color:var(--mute)">~${Math.max(1,Math.round((1/p-1)*30+1))} rip.</td></tr>`).join('');
   return `<div class="card" style="margin-top:16px;text-align:center"><div class="sub">1RM stimato</div><h1 style="font-size:46px;margin:2px 0">${fmt(est)} <span style="font-size:20px">kg</span></h1><div class="sub">${alt}</div>${ok?'':'<div class="sub" style="margin-top:6px">Stima poco affidabile sopra le 12 ripetizioni</div>'}</div><div class="card">${rank||'<p class="sub">Per questo esercizio non c’è un rank, ma la stima vale per i carichi.</p>'}${cmp}</div><div class="card"><h3>Carichi in percentuale</h3><table style="border-collapse:collapse;font-size:14px;width:100%;margin-top:6px">${rows}</table></div>`;
 }
-function calcForm(){
+function calcPage(){
   const rk=Object.keys(STD).filter(n=>n!=='Trazioni'),others=calcList().filter(n=>!rk.includes(n)),opt=n=>`<option ${n===calc.n?'selected':''}>${esc(n)}</option>`;
-  return `<p class="sub">Simula una serie e vedi il massimale stimato, il rank e i carichi. Non salva nulla.</p><label class="sub" for="cEx" style="display:block;margin-top:14px">Esercizio</label><select id="cEx" style="margin-top:6px"><optgroup label="Con rank">${rk.map(opt).join('')}</optgroup><optgroup label="Altri">${others.map(opt).join('')}</optgroup></select><div class="row" style="gap:10px;margin-top:12px"><div style="flex:1"><label class="sub" for="cKg">Peso (kg)</label><input id="cKg" inputmode="decimal" placeholder="80" value="${esc(calc.kg)}" style="margin-top:6px"></div><div style="flex:1"><label class="sub" for="cReps">Ripetizioni</label><input id="cReps" inputmode="numeric" placeholder="5" value="${esc(calc.reps)}" style="margin-top:6px"></div></div><div id="calcOut">${calcOut()}</div>`;
+  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Prova i massimali</h1><p class="sub">Simula una serie e vedi il massimale stimato, il rank e i carichi. Non salva nulla.</p><label class="sub" for="cEx" style="display:block;margin-top:14px">Esercizio</label><select id="cEx" style="margin-top:6px"><optgroup label="Con rank">${rk.map(opt).join('')}</optgroup><optgroup label="Altri">${others.map(opt).join('')}</optgroup></select><div class="row" style="gap:10px;margin-top:12px"><div style="flex:1"><label class="sub" for="cKg">Peso (kg)</label><input id="cKg" inputmode="decimal" placeholder="80" value="${esc(calc.kg)}" style="margin-top:6px"></div><div style="flex:1"><label class="sub" for="cReps">Ripetizioni</label><input id="cReps" inputmode="numeric" placeholder="5" value="${esc(calc.reps)}" style="margin-top:6px"></div></div><div id="calcOut">${calcOut()}</div>`,'calc');
 }
 let skinTab=0;
-function skinParts(){
+function skinPage(){
   const k=goals().skin??'arena',e=goals().emb||'rombo';
+  const tabs=`<div class="seg" role="tablist"><button class="${skinTab?'':'on'}" data-a="skinTab" data-v="0" role="tab">Temi</button><button class="${skinTab?'on':''}" data-a="skinTab" data-v="1" role="tab">Stemmi</button></div>`;
   const themesHtml=`<p class="sub">Tocca un’anteprima per applicarla.</p><div class="skins">${Object.entries(PREV).map(([id,[bg,card,acc,r]])=>`<button class="${k===id?'on':''}" data-a="skin" data-v="${id}" aria-pressed="${k===id}"><span class="mini" style="background:${bg}"><i style="width:55%;background:${acc};border-radius:${r}px"></i><i style="height:48px;background:${card};border-radius:${r}px"></i><i style="height:26px;background:${card};border-radius:${r}px"></i><i style="height:22px;background:${acc};border-radius:${r}px"></i></span>${SKINS[id][0]}</button>`).join('')}</div><button class="ghost wide" data-a="skin" data-v="">Segui il tema del telefono</button>`;
   const embHtml=`<p class="sub">Scegli lo stile degli stemmi. Vale per tutti i rank.</p><div class="embs">${Object.entries(EMB).map(([id,nm])=>`<button class="emb ${e===id?'on':''}" data-a="emb" data-v="${id}" aria-pressed="${e===id}"><b>${nm}</b><div class="rk4">${[1,3,5,7].map(i=>crest({i,div:i>5?'':'II'},'crest',id)).join('')}</div></button>`).join('')}</div>`;
-  return [themesHtml,embHtml];
+  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>${skinTab?'Stemmi':'Temi'}</h1>${tabs}${skinTab?embHtml:themesHtml}`,'skins');
 }
 function muscles(count){
   const up=mapMode==='up',rk=mapMode==='rank',t=trend();
@@ -916,7 +914,7 @@ function known(){
   return Object.entries(k);
 }
 let sheetKind='';
-function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome'||kind==='settings'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');queueMicrotask(syncNav)}
+function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='calc'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');queueMicrotask(syncNav)}
 const closeSheet=()=>{sheetKind='';$('#sheet').style.transform='';document.body.classList.remove('sheet');queueMicrotask(syncNav)};
 function picker(){
   sheet(`<div class="row sp"><h3>Aggiungi esercizio</h3><button class="ghost" data-a="${pickFor==='plan'?'back':'close'}">Chiudi</button></div>${pickFor==='draft'?'<button class="wide snap" data-a="snap" style="margin-top:8px">📷 Fotografa un macchinario</button>':''}<input id="search" placeholder="Cerca" aria-label="Cerca esercizio" style="margin-top:8px"><div class="chips">${['Tutti',...MUS].map((m,i)=>`<button class="${i?'':'on'}" data-a="chip" data-v="${i-1}">${m}</button>`).join('')}</div>
@@ -974,7 +972,7 @@ function fromLast(name,fallback){
 const keep=()=>LS.set('ferro.draft',draft);
 const A={
   tab:d=>go(+d.v),
-  themes:()=>{themes();$('#sheet').scrollTop=0;return false},
+  themes:()=>{themes();return false},
   xp:()=>{xpPage();return false},
   snap:()=>{$('#cam').value='';$('#cam').click();return false},
   photoAdd:()=>{
@@ -1074,7 +1072,7 @@ document.addEventListener('change',e=>{
 const ORDER=[0,2,1,3]; // ordine delle pagine come nella barra in basso
 let fromCal=false,depth=0,skipPop=false;
 const shown=()=>document.body.classList.contains('sheet')&&sheetKind!=='welcome';
-const sub=()=>(sheetKind==='pick'&&pickFor==='plan')||(sheetKind==='day'&&fromCal);
+const sub=()=>sheetKind==='skins'||sheetKind==='calc'||(sheetKind==='pick'&&pickFor==='plan')||(sheetKind==='day'&&fromCal);
 function syncNav(){
   if(skipPop)return;
   const want=(tab?1:0)+(shown()?(sub()?2:1):0);
@@ -1085,7 +1083,7 @@ function syncNav(){
 }
 function stepBack(){
   if(document.body.classList.contains('sheet')){
-    if(sheetKind==='pick'&&pickFor==='plan')editor();else if(sheetKind==='day'&&fromCal)calendar();else closeSheet();
+    if(sheetKind==='skins'||sheetKind==='calc')themes();else if(sheetKind==='pick'&&pickFor==='plan')editor();else if(sheetKind==='day'&&fromCal)calendar();else closeSheet();
   }else if(tab){go(0)}
 }
 addEventListener('popstate',e=>{
