@@ -389,6 +389,8 @@ input,select{text-align:center;text-align-last:center}
 .player .emblem{width:132px!important;height:132px!important;margin:4px auto 0!important}.player h2{font-size:24px}
 .grip{flex:none;display:grid;place-items:center;width:30px;height:38px;font-size:20px;color:var(--mute);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.item[data-item]{position:relative;transition:box-shadow .2s}.item.dragging{z-index:3;box-shadow:0 10px 30px #0008;opacity:.95}.arrows{display:grid;gap:2px}.arrows button{padding:0;width:28px;height:19px;min-height:0;font-size:10px;line-height:1;border-radius:8px}.tplrow{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:4px}.tplrow button{white-space:nowrap;padding:8px 12px}
 [data-item]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.shifty{transition:transform .22s cubic-bezier(.2,.8,.2,1)}.lifted{position:relative;z-index:5;transform-origin:50% 50%;box-shadow:0 18px 40px -8px #000c,0 0 0 2px var(--acc),0 0 26px -2px color-mix(in srgb,var(--acc) 70%,transparent)!important;opacity:.97;transition:box-shadow .2s;will-change:transform}body.dragging-now{overflow:hidden}
+.lp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#pmenu button:active{background:rgba(127,127,127,.2)}
 </style>
 </head>
 <body>
@@ -429,6 +431,37 @@ function renameTo(old,nw){
   all('workout').filter(w=>w.name===old).forEach(w=>write(w.id,{...w,name:nw}));
   if(draft&&draft.name===old)draft.name=nw;
 }
+
+// ===== Menu a pressione prolungata sulle schede =====
+let pmenuKey=null;
+function closePMenu(){const m=$('#pmenu');if(m)m.remove();pmenuKey=null}
+function openPMenu(el,key){
+  closePMenu();pmenuKey=key;
+  const r=el.getBoundingClientRect(),m=document.createElement('div');m.id='pmenu';m.setAttribute('role','menu');
+  m.innerHTML=`<button role="menuitem" data-a="planDup" data-v="${esc(key)}">Duplica</button><button role="menuitem" data-a="planRen" data-v="${esc(key)}">Rinomina</button>`;
+  m.style.cssText='position:fixed;z-index:60;min-width:150px;background:var(--card);color:var(--ink,inherit);border-radius:16px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:grid;gap:2px';
+  document.body.appendChild(m);
+  const w=m.offsetWidth,h=m.offsetHeight;
+  let top=r.bottom+6;if(top+h>innerHeight-10)top=Math.max(10,r.top-h-6);
+  m.style.top=top+'px';m.style.left=Math.max(10,Math.min(innerWidth-w-10,r.left+r.width/2-w/2))+'px';
+  m.querySelectorAll('button').forEach(b=>b.style.cssText='text-align:left;padding:12px 14px;border-radius:12px;background:transparent;font-size:15px;font-weight:600;color:inherit');
+  try{navigator.vibrate&&navigator.vibrate(12)}catch{}
+}
+(()=>{
+  let t=null,sx=0,sy=0,el=null,opened=false;
+  const stop=()=>{clearTimeout(t);t=null;el=null};
+  document.addEventListener('pointerdown',e=>{
+    const c=e.target.closest('[data-plankey]');if(!c)return;
+    if(e.target.closest('#pmenu'))return;
+    el=c;sx=e.clientX;sy=e.clientY;clearTimeout(t);
+    t=setTimeout(()=>{if(!el)return;opened=true;openPMenu(el,el.dataset.plankey);el=null},450);
+  });
+  document.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)stop()});
+  ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{if(opened){noClick=Date.now();opened=false}if(t)stop()}));
+  document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-plankey]'))e.preventDefault()});
+  document.addEventListener('pointerdown',e=>{if(pmenuKey&&!e.target.closest('#pmenu'))closePMenu()},true);
+  document.addEventListener('scroll',()=>{if(pmenuKey)closePMenu()},true);
+})();
 
 const timed=e=>/\(secondi\)/i.test(e.name||'');
 const muscle=e=>e.m??EX[e.name]??4;
@@ -1227,8 +1260,8 @@ const done=e=>e.sets.filter(s=>s.done).length;
 function train(){
   if(!draft){
     const mine=all('plan');
-    return `<h1>Allena</h1><h2>Le tue schede</h2>${mine.map(p=>`<div class="card row sp"><div style="min-width:0"><h3>${esc(p.name)} <span role="button" tabindex="0" data-a="rename" data-v="${esc(p.id)}" aria-label="Rinomina ${esc(p.name)}" style="padding:2px 6px;font-size:15px;opacity:.7">✎</span></h3><div class="sub">${p.ex.map(e=>esc(e.name)).join(', ')}</div></div><div class="row"><button class="ghost" data-a="edit" data-v="${esc(p.id)}">Modifica</button><button class="pri" data-a="mine" data-v="${esc(p.id)}">Inizia</button></div></div>`).join('')}<button class="pri wide" data-a="edit">+ Crea la tua scheda</button>
-    <button class="wide snap" data-a="snap" style="margin-top:10px">📷 Fotografa un macchinario</button><h2>Schede pronte</h2><div class="tiles">${Object.entries(PLANS).map(([n,e])=>`<button data-a="start" data-v="${n}" style="position:relative"><b>${esc(PN(n))}</b><span>${e.length?e.length+(e.length>1?' esercizi':' esercizio'):'Parti da zero'}</span>${e.length?`<span role="button" tabindex="0" data-a="rename" data-v="${esc(n)}" aria-label="Rinomina ${esc(PN(n))}" style="position:absolute;top:8px;right:8px;padding:4px 8px;font-size:15px;opacity:.7">✎</span>`:''}</button>`).join('')}</div>`;
+    return `<h1>Allena</h1><h2>Le tue schede</h2>${mine.map(p=>`<div class="card row sp lp" data-plankey="${esc(p.id)}"><div style="min-width:0"><h3>${esc(p.name)}</h3><div class="sub">${p.ex.map(e=>esc(e.name)).join(', ')}</div></div><div class="row"><button class="ghost" data-a="edit" data-v="${esc(p.id)}">Modifica</button><button class="pri" data-a="mine" data-v="${esc(p.id)}">Inizia</button></div></div>`).join('')}<button class="pri wide" data-a="edit">+ Crea la tua scheda</button>
+    <button class="wide snap" data-a="snap" style="margin-top:10px">📷 Fotografa un macchinario</button><h2>Schede pronte</h2><div class="tiles">${Object.entries(PLANS).map(([n,e])=>`<button data-a="start" data-v="${n}" ${e.length?`data-plankey="${esc(n)}" class="lp"`:''}><b>${esc(PN(n))}</b><span>${e.length?e.length+(e.length>1?' esercizi':' esercizio'):'Parti da zero'}</span></button>`).join('')}</div>`;
   }
   return `<div class="row sp"><h1>${esc(draft.name)}</h1><button class="ghost" data-a="cancel">${armed==='cancel'?'Tocca per annullare':'Annulla'}</button></div>
   <div class="sessbar"><div class="row sp sub"><span>Avanzamento</span><b class="num" id="sessn">${draft.ex.reduce((a,e)=>a+done(e),0)} / ${draft.ex.reduce((a,e)=>a+e.sets.length,0)} serie</b></div><div class="xpwrap"><i id="sessbar" style="width:${draft.ex.reduce((a,e)=>a+done(e),0)/(draft.ex.reduce((a,e)=>a+e.sets.length,0)||1)*100}%"></i></div></div>
@@ -1299,7 +1332,7 @@ document.addEventListener('pointermove',dragMove);
 document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
 document.addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(drag)e.preventDefault()});
-document.addEventListener('click',e=>{if(Date.now()-noClick<450){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('click',e=>{if(Date.now()-noClick<450&&!e.target.closest('#pmenu')){e.stopPropagation();e.preventDefault()}},true);
 function editor(){
   sheet(`<div class="row sp"><h3>${builder.id?'Modifica scheda':'La tua scheda'}</h3><button class="ghost" data-a="close">Chiudi</button></div><input id="pname" placeholder="Nome, es. Giorno A" aria-label="Nome scheda" value="${esc(builder.name)}" style="margin-top:8px">
   <p class="sub" style="margin-top:10px">Tieni premuto un esercizio per spostarlo.</p>${builder.id||builder.ex.length?'':`<p class="sub" style="margin-top:12px">Parti da una scheda pronta:</p><div class="tplrow">${Object.entries(PLANS).filter(([,l])=>l.length).map(([n])=>`<button data-a="tpl" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`}<div data-scope="plan">${builder.ex.map((e,i)=>`<div class="item row" data-item style="padding:10px;border-radius:14px;gap:6px"><span class="arrows"><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="-1" aria-label="Sposta su">▲</button><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="1" aria-label="Sposta giù">▼</button></span><span style="flex:1;min-width:0"><b>${esc(e.name)}</b><br><span class="sub">${e.n} serie${dbShort(e.name)}</span></span><button data-a="sets" data-i="${i}" data-v="-1" aria-label="Meno serie">−</button><button data-a="sets" data-i="${i}" data-v="1" aria-label="Più serie">+</button><button class="ghost" data-a="drop" data-i="${i}" aria-label="Rimuovi">✕</button></div>`).join('')}</div>
@@ -1396,6 +1429,10 @@ const A={
   mine:d=>{const p=items[d.v];open=0;draft={name:p.name,start:Date.now(),ex:fromLast(p.name,()=>p.ex.map(e=>exercise(e.name,e.m,e.n)))};scrollTo(0,0)},
   open:d=>{open=open===+d.i?-1:+d.i;document.querySelectorAll('.ex').forEach((c,i)=>c.classList.toggle('open',i===open));return false},
   map:d=>{mapMode=d.v},
+  planRen:d=>{closePMenu();return A.rename(d)},
+  planDup:d=>{closePMenu();const src=PLANS[d.v]?{name:PN(d.v),ex:PLANS[d.v].map(n=>{const m=EX[n]??4;return {name:n,m,n:m===6?1:3}})}:items[d.v];if(!src)return false;
+    const taken=new Set(all('plan').map(x=>x.name));let nm=src.name+' (copia)',k=2;while(taken.has(nm))nm=src.name+' (copia '+k++ +')';
+    const id='p'+Date.now();write(id,{id,type:'plan',name:nm.slice(0,40),date:Date.now(),ex:JSON.parse(JSON.stringify(src.ex))});toast('Scheda duplicata');return false},
   rename:d=>{ren={key:d.v,plan:!PLANS[d.v]&&!!items[d.v]};renameSheet();return false},
   renameSave:()=>{const nw=($('#rnm')?.value||'').trim().slice(0,30);if(!nw){toast('Scrivi un nome');return false}
     const old=ren.plan?items[ren.key].name:PN(ren.key);
