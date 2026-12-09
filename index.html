@@ -451,7 +451,15 @@ function crest(r,cls='crest',style){
   if(!r||st==='rombo'||!EMB[st])return crestRombo(r,cls);
   const i=r.i,[hi,mid,lo]=METAL[i],g=`url(#m${i})`,big=cls==='emblem',S=`stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"`;
   const mir=x=>`<g transform="matrix(-1 0 0 1 200 0)">${x}</g>`;
-  const wings=n=>{let o='';for(let k=0;k<n;k++){const a=-62+k*24,rd=a*Math.PI/180,L=40+(n-k)*6,cx=128+Math.cos(rd)*L*.9,cy=104+Math.sin(rd)*L*.9;o+=`<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${L}" ry="8.500" transform="rotate(${a} ${cx.toFixed(1)} ${cy.toFixed(1)})" fill="${g}" stroke="${lo}" stroke-width="2"/>`}return o+mir(o)};
+  const wings=n=>{
+    if(!n)return '';
+    const P=n+3,Lb=60+n*7,fe=(x,y,a,L,w,f)=>`<g transform="translate(${x} ${y}) rotate(${a+90})"><path d="M0 0C${w} ${-L*.2} ${w*.9} ${-L*.78} 0 ${-L}C${-w*.9} ${-L*.78} ${-w} ${-L*.2} 0 0Z" fill="${f}" stroke="${lo}" stroke-width="1.800" stroke-linejoin="round"/><path d="M0 -3L0 ${-L*.88}" stroke="${lo}" stroke-width="1.200" opacity=".55"/></g>`;
+    let o='';
+    for(let k=P-1;k>=0;k--)o+=fe(128,100,-60+k*(86/(P-1)),Lb*(1-k*.22/(P-1)),9+n*.5,g);
+    for(let k=P-2;k>=0;k--)o+=fe(126,102,-46+k*(70/(P-2)),Lb*.6*(1-k*.15/(P-2)),9+n*.4,g);
+    for(let k=n+1;k>=0;k--)o+=fe(124,100,-74+k*(84/(n+1)),28+n*1.5,8,hi);
+    o+=`<path d="M124 104C134 84 152 66 ${128+Lb*.5|0} ${100-Lb*.82|0}" fill="none" stroke="${lo}" stroke-width="6" stroke-linecap="round"/><path d="M124 104C134 84 152 66 ${128+Lb*.5|0} ${100-Lb*.82|0}" fill="none" stroke="${hi}" stroke-width="2.200" stroke-linecap="round"/>`;
+    return o+mir(o)};
   const laurel=n=>{let o='';for(let j=0;j<n;j++){const th=(100+j*15.5)*Math.PI/180,x=100+70*Math.cos(th),y=104+70*Math.sin(th),rot=th*180/Math.PI+90;o+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="12.500" ry="5" transform="rotate(${(rot+25).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${g}" stroke="${lo}" stroke-width="1.200"/><ellipse cx="${(x+1).toFixed(1)}" cy="${y.toFixed(1)}" rx="11" ry="4.500" transform="rotate(${(rot-30).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${g}" stroke="${lo}" stroke-width="1.200"/>`}return o+mir(o)};
   const crown=`<path d="M72 34L78 8L90 24L100 2L110 24L122 8L128 34Z" fill="${g}" ${S}/><circle cx="100" cy="22" r="4" fill="${lo}"/>`;
   const name=RANKS[i][0].toUpperCase(),div=r.div||'';
