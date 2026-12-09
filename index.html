@@ -252,6 +252,14 @@ html,body{overscroll-behavior-x:none}
 .view.fromR{animation:fromR .28s cubic-bezier(.32,.9,.3,1)}.view.fromL{animation:fromL .28s cubic-bezier(.32,.9,.3,1)}
 @keyframes fromR{from{transform:translateX(36px);opacity:.3}}@keyframes fromL{from{transform:translateX(-36px);opacity:.3}}
 @media (prefers-reduced-motion:reduce){.view.fromR,.view.fromL{animation:none}}
+.xt{margin-top:8px}.xr{position:relative;display:flex;gap:14px;align-items:flex-start;min-height:104px}
+.xr .mk{flex:none;width:58px;height:58px;display:grid;place-items:center;z-index:1}.xr .crest{width:58px!important;height:58px!important}
+.xr::before{content:"";position:absolute;left:27px;top:58px;bottom:0;width:5px;border-radius:3px;background:linear-gradient(to bottom,var(--acc) var(--f),var(--line) var(--f))}
+.xr:last-child::before{display:none}.xr.lock .mk{opacity:.4;filter:grayscale(.7)}
+.xr .tx{padding-top:6px;min-width:0}.xr .tx b{font:700 17px var(--fd)}.xr .xp{font-size:13px;color:var(--mute);margin-top:2px}
+.xr .you{position:absolute;left:42px;font-size:11px;font-weight:700;background:var(--acc);color:var(--on);padding:3px 9px;border-radius:99px;transform:translateY(-50%);z-index:2;white-space:nowrap}
+.xr .you::before{content:"";position:absolute;left:-5px;top:50%;margin-top:-5px;border:5px solid transparent;border-left:0;border-right-color:var(--acc)}
+.player[data-a]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -617,6 +625,19 @@ function level(){
   const lv=Math.floor(Math.sqrt(xp/150))+1,from=150*(lv-1)**2,to=150*lv**2;
   return {xp,lv,to,pct:(xp-from)/(to-from)*100};
 }
+// XP necessari per ogni grado del rank medio
+const XPT=[0,800,2500,5500,10000,16000,24000,36000];
+function xpPage(){
+  const {xp,lv}=level(),o=overall(),n=x=>x.toLocaleString('it-IT'),cur=XPT.filter(t=>xp>=t).length-1;
+  sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div>
+  <h1>Percorso dei rank</h1><p class="sub">Livello ${lv}, ${n(xp)} XP in totale</p>
+  <div class="player">${crest(o,'emblem')}<h2 style="color:${o?o.color:'var(--mute)'}">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">Rank medio attuale</div></div>
+  <div class="xt">${RANKS.map(([nm,col],i)=>{
+    const last=i===7,f=last?0:Math.max(0,Math.min(1,(xp-XPT[i])/(XPT[i+1]-XPT[i]))),got=xp>=XPT[i];
+    return `<div class="xr ${got?'':'lock'}" style="--f:${(f*100).toFixed(1)}%"><span class="mk">${crest({i,div:''})}</span><div class="tx"><b style="color:${col}">${nm}</b><div class="xp">${got?(i===cur&&last?'Livello massimo':'Raggiunto')+' a '+n(XPT[i])+' XP':n(XPT[i])+' XP, mancano '+n(XPT[i]-xp)}</div></div>${i===cur&&!last?`<span class="you" style="top:${(58+(104-58)*f).toFixed(0)}px">Tu, ${n(xp)} XP</span>`:''}</div>`}).join('')}</div>
+  <p class="sub" style="margin-top:16px">Guadagni 50 XP per ogni allenamento, 10 per ogni serie e 50 per ogni record battuto. Il rank medio dell'emblema dipende invece dalla tua forza nei muscoli.</p>`,'xp');
+  $('#sheet').scrollTop=0;
+}
 const weekSets=()=>{const c={};all('workout').filter(x=>x.date>=+monday(Date.now())).forEach(x=>x.ex.forEach(e=>c[muscle(e)]=(c[muscle(e)]||0)+e.sets.length));return c};
 function overall(){
   const st=steps().filter(v=>v>=0);if(!st.length)return null;
@@ -629,7 +650,7 @@ function home(){
   const mis=[['Allenamenti',week.length,g.weekly],['Record battuti',prs,3],['Sessione cardio',run?1:0,1]];
   return `${demoIds().length?'<div class="card row sp" style="margin:0 0 12px"><div><b>Dati di prova attivi</b><div class="sub">Numeri finti</div></div><button data-a="demoOff">Cancella</button></div>':''}
   ${/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&window.top===window?'<div class="card" style="margin:0 0 8px"><b>Usala a tutto schermo</b><div class="sub">In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.</div></div>':''}
-  <div class="player">${crest(o,'emblem')}<h2 style="color:${o?o.color:'var(--mute)'}">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`Rango medio di ${o.count} ${o.count===1?'muscolo':'muscoli'}`:'Registra un esercizio di riferimento per entrare in classifica'}</div></div>
+  <div class="player" data-a="xp" role="button" tabindex="0">${crest(o,'emblem')}<h2 style="color:${o?o.color:'var(--mute)'}">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`Rango medio di ${o.count} ${o.count===1?'muscolo':'muscoli'}`:'Registra un esercizio di riferimento per entrare in classifica'}</div></div>
   <div class="row sp" style="margin-top:18px"><b class="num">LV ${l.lv}</b><span class="sub">${l.xp} / ${l.to} XP</span></div><div class="xpwrap"><i style="width:${l.pct}%"></i></div>
   <div class="card row sp" style="margin-top:20px"><div><div class="sub">${draft?'In corso':'Se ti va, oggi'}</div><h2 style="margin:0">${esc(draft?draft.name:p.name)}</h2></div><button class="pri" data-a="${draft?'resume':'begin'}" data-v="${draft?'':esc(p.key)}">${draft?'Riprendi':'Gioca'}</button></div>
   <div class="card"><h3>Missioni della settimana</h3>${mis.map(([n,v,t])=>`<div class="mission"><span>${n}</span><b class="num">${v>=t?'Completata':v+' / '+t}</b></div><div class="bar"><i style="width:${Math.min(100,v/t*100)}%"></i></div>`).join('')}</div>
@@ -661,7 +682,7 @@ function known(){
   return Object.entries(k);
 }
 let sheetKind='';
-function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='muscle');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');queueMicrotask(syncNav)}
+function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');queueMicrotask(syncNav)}
 const closeSheet=()=>{sheetKind='';$('#sheet').style.transform='';document.body.classList.remove('sheet');queueMicrotask(syncNav)};
 function picker(){
   sheet(`<div class="row sp"><h3>Aggiungi esercizio</h3><button class="ghost" data-a="${pickFor==='plan'?'back':'close'}">Chiudi</button></div><input id="search" placeholder="Cerca" aria-label="Cerca esercizio" style="margin-top:8px"><div class="chips">${['Tutti',...MUS].map((m,i)=>`<button class="${i?'':'on'}" data-a="chip" data-v="${i-1}">${m}</button>`).join('')}</div>
@@ -720,6 +741,7 @@ const keep=()=>LS.set('ferro.draft',draft);
 const A={
   tab:d=>go(+d.v),
   themes:()=>{themes();return false},
+  xp:()=>{xpPage();return false},
   muscle:d=>{musclePage(+d.v);return false},
   tint:()=>{write('settings',{...goals(),tint:goals().tint===false});render();themes();return false},
   sec:d=>{const x=draft.ex[d.i].sets[d.j];x.reps=Math.max(0,(+x.reps||0)+ +d.v);$(`#s${d.i}-${d.j}-reps`).value=x.reps;return false},
