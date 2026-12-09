@@ -813,7 +813,7 @@ function tint(){
 function applySkin(){const k=goals().skin??'arena';if(SKINS[k])document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;tint();document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())}
 const PREV={partenonealba:['#f9e4dd','#ffffff','#c9894f',22],partenonescuro:['#1d1840','#2c2640','#e8bf62',22],partenone:['#f7f3ea','#ffffff','#c79a3a',22],ios:['#f2f2f7','#ffffff','#007aff',14],iosdark:['#000000','#1c1c1e','#0a84ff',14],arena:['#070a14','#101628','#2ee6ff',12],studio:['#0e0f14','#171920','#8b7cff',10],aurora:['#f1effb','#ffffff','#6246ea',10],notte:['#0b0e1a','#151a2c','#7c8cff',10],neon:['#07060d','#121020','#22e4ee',2],lava:['#120b0a','#1f1412','#ff6b35',6],oceano:['#e8f4f6','#ffffff','#006f8e',12],oro:['#0c0c0c','#181716','#e8b93c',4]};
 function themes(){
-  sheet(`<div class="row sp"><h3>Impostazioni</h3><button class="ghost" data-a="close">Chiudi</button></div><button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().restbar!==false}" data-a="restbar"><span>Timer di recupero<br><span class="sub">Barra con il tempo tra le serie</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().tint!==false}" data-a="tint"><span>Colori del rank<br><span class="sub">${overall()?'Ora: '+overall().name:'Si attivano col primo rank'}</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().alert!==false}" data-a="alert"><span>Suono e vibrazione<br><span class="sub">Avviso quando finisce il recupero</span></span><i></i></button><button class="switch" data-a="exportData"><span>Esporta i dati<br><span class="sub">Salva un backup di allenamenti e impostazioni</span></span><b>⇪</b></button><label class="switch" for="imp"><span>Importa i dati<br><span class="sub">Ripristina da un backup di Ferro</span></span><b>⇩</b></label><input id="imp" type="file" accept="application/json,.json" hidden><button class="switch" data-a="resetPlans"><span>${armed==='resetPlans'?'Tocca ancora per confermare':'Ripristina le schede'}<br><span class="sub">Riparti dalle schede standard. Lo storico resta</span></span><b>↺</b></button><button class="switch" data-a="calcPage"><span>Prova i massimali<br><span class="sub">Simula una serie e vedi 1RM e rank</span></span><b>›</b></button><button class="switch" data-a="skinPage"><span>Tema<br><span class="sub">${SKINS[goals().skin??'arena']?.[0]||'Come il telefono'}</span></span><b>›</b></button>`);
+  sheet(`<div class="row sp"><h3>Impostazioni</h3><button class="ghost" data-a="close">Chiudi</button></div><button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().restbar!==false}" data-a="restbar"><span>Timer di recupero<br><span class="sub">Barra con il tempo tra le serie</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().tint!==false}" data-a="tint"><span>Colori del rank<br><span class="sub">${overall()?'Ora: '+overall().name:'Si attivano col primo rank'}</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().alert!==false}" data-a="alert"><span>Suono e vibrazione<br><span class="sub">Avviso quando finisce il recupero</span></span><i></i></button><button class="switch" data-a="exportData"><span>Esporta i dati<br><span class="sub">Salva un backup di allenamenti e impostazioni</span></span><b>⇪</b></button><label class="switch" for="imp"><span>Importa i dati<br><span class="sub">Ripristina da un backup di Ferro</span></span><b>⇩</b></label><input id="imp" type="file" accept="application/json,.json" hidden><button class="switch" data-a="resetPlans"><span>${armed==='resetPlans'?'Tocca ancora per confermare':'Ripristina le schede'}<br><span class="sub">Riparti dalle schede standard. Lo storico resta</span></span><b>↺</b></button><button class="switch" data-a="aiPage"><span>Riconoscimento avanzato<br><span class="sub">${getKey()?'Foto analizzate da Claude con la tua chiave':'Più preciso: Claude legge la foto del macchinario'}</span></span><b>›</b></button><button class="switch" data-a="calcPage"><span>Prova i massimali<br><span class="sub">Simula una serie e vedi 1RM e rank</span></span><b>›</b></button><button class="switch" data-a="skinPage"><span>Tema<br><span class="sub">${SKINS[goals().skin??'arena']?.[0]||'Come il telefono'}</span></span><b>›</b></button>`);
 }
 let calc={n:'Panca piana',kg:'',reps:''};
 const CALC_NO=new Set(['Trazioni','Chin-up','Dip','Piegamenti','Leg raise']);
@@ -1104,9 +1104,52 @@ function identify(text){
   const name=line.slice(0,30).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()),k=MKEY.find(([re])=>re.test(flat));
   return {name,m:k?k[1]:null,found:false};
 }
-async function readPhoto(file){
+// ===== Riconoscimento con Claude (vision) =====
+const getKey=()=>{try{return localStorage.getItem('ferro.key')||''}catch{return ''}};
+const VPROMPT=()=>`Questa è la foto di un macchinario, un attrezzo o un'etichetta di palestra. Capisci quale esercizio ci si esegue. Se c'è un nome o un'etichetta leggibile usalo. Esercizi già noti: ${Object.keys(EX).join(', ')}. Se corrisponde a uno di questi usa esattamente quel nome. Rispondi SOLO con un oggetto JSON: {"name":"nome dell'esercizio in italiano","m":numero del gruppo (0 Petto, 1 Schiena, 2 Spalle, 3 Braccia, 4 Core, 5 Gambe, 6 Cardio),"conf":numero da 0 a 1,"note":"una frase breve su cosa vedi"}. Se la foto non mostra un macchinario o un attrezzo usa "name":"" e "conf":0.`;
+async function toJpeg(file,max=1568){
+  const bmp=await createImageBitmap(file),k=Math.min(1,max/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');
+  cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+  return new Promise(r=>cv.toBlob(r,'image/jpeg',.86));
+}
+function fixVision(j,src){
+  if(!j||typeof j!=='object')return null;
+  let name=String(j.name||'').trim().slice(0,60);
+  const known=Object.keys(EX).find(k=>k.toLowerCase()===name.toLowerCase());if(known)name=known;
+  let m=Number.isInteger(+j.m)&&+j.m>=0&&+j.m<=6&&j.m!==''&&j.m!==null?+j.m:null;
+  if(EX[name]!=null)m=EX[name];
+  const conf=Math.max(0,Math.min(1,+j.conf||0));
+  return {name,m,found:!!name&&conf>=.35,conf,note:String(j.note||'').slice(0,160),src};
+}
+async function visionIdentify(file){
+  const blob=await toJpeg(file);
+  try{
+    const sample=await window.claude?.use?.('sample');
+    if(sample){const lim=await sample.limits().catch(()=>null);
+      if(lim?.images){const j=await sample.json(VPROMPT(),{images:[blob],modelTier:'default',cache:false});const r=fixVision(j,'Claude');if(r)return r}}
+  }catch(e){}
+  const key=getKey();
+  if(key){
+    const b64=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]);f.readAsDataURL(blob)});
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:400,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:VPROMPT()}]}]})});
+    if(!res.ok){const e=new Error('api '+res.status);e.status=res.status;throw e}
+    const t=(await res.json()).content?.map(c=>c.text||'').join('')||'';
+    const m=t.match(/\{[\s\S]*\}/);if(!m)throw new Error('formato');
+    return fixVision(JSON.parse(m[0]),'Claude');
+  }
+  return null;
+}
+function aiPage(){
+  const has=!!getKey();
+  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Riconoscimento avanzato</h1>
+  <p class="sub">Con una chiave API di Anthropic la foto del macchinario viene analizzata da Claude, molto più preciso della lettura del solo testo. Se non la usi, l’app continua a leggere il testo sulla foto come prima.</p>
+  <div class="card"><h3>${has?'Chiave attiva':'Inserisci la chiave'}</h3><input id="apikey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${has?'Chiave salvata, scrivine una nuova per cambiarla':'sk-ant-…'}" style="margin-top:10px"><button class="pri wide" data-a="keySave">Salva la chiave</button>${has?'<button class="ghost wide" data-a="keyDel">Rimuovi la chiave</button>':''}</div>
+  <p class="sub" style="margin-top:12px">La chiave resta solo su questo telefono e non viene salvata con i tuoi dati. Ogni foto costa pochi centesimi sul tuo account Anthropic. Puoi crearla su console.anthropic.com, alla voce API keys. Chi ha il telefono sbloccato può usarla: tienila con limite di spesa basso.</p>
+  <p class="sub" style="margin-top:8px">Dentro l’artifact di Claude non serve: usa già il tuo account Claude.</p><div style="height:40px"></div>`,'calc');
+}
+async function readPhoto(file,invert){
   const bmp=await createImageBitmap(file),k=Math.min(1,1500/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');
-  cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);const x=cv.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(bmp,0,0,cv.width,cv.height);
+  cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);const x=cv.getContext('2d');x.filter=invert?'grayscale(1) invert(1) contrast(1.4)':'grayscale(1) contrast(1.4)';x.drawImage(bmp,0,0,cv.width,cv.height);
   if(!window.Tesseract)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';e.onload=ok;e.onerror=no;document.head.appendChild(e)});
   const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));
   const bar=m=>{const i=$('#ocr i');if(i&&m.progress!=null)i.style.width=Math.round(m.progress*100)+'%';const t=$('#ocrt');if(t)t.textContent=m.status==='recognizing text'?'Leggo il testo…':'Preparo il lettore (solo la prima volta)…'};
@@ -1119,13 +1162,23 @@ function photoForm(url,r,note){
   <button class="pri wide" data-a="photoAdd">${draft?'Aggiungi come prossimo esercizio':'Inizia un allenamento con questo'}</button>`,'photo');
 }
 async function shot(file){
-  const url=URL.createObjectURL(file);
-  sheet(`<div class="row sp"><h3>Macchinario</h3><button class="ghost" data-a="close">Chiudi</button></div><img class="shot" src="${url}" alt="Foto del macchinario"><p class="sub" id="ocrt">Preparo il lettore (solo la prima volta)…</p><div class="ocr" id="ocr"><i></i></div>`,'photo');
+  const url=URL.createObjectURL(file),ai=!!getKey()||!!window.claude;
+  sheet(`<div class="row sp"><h3>Macchinario</h3><button class="ghost" data-a="close">Chiudi</button></div><img class="shot" src="${url}" alt="Foto del macchinario"><p class="sub" id="ocrt">${ai?'Analizzo la foto con Claude…':'Preparo il lettore (solo la prima volta)…'}</p><div class="ocr" id="ocr"><i></i></div>`,'photo');
+  let aiNote='';
+  if(ai){
+    try{
+      const v=await visionIdentify(file);
+      if(sheetKind!=='photo')return;
+      if(v&&v.name){photoForm(url,v,`Riconosciuto da Claude${v.conf?` (${Math.round(v.conf*100)}%)`:''}${v.note?': '+v.note:''}. Controlla il nome e il gruppo e conferma.`);return}
+      if(v)aiNote='Claude non vede un macchinario in questa foto. ';
+    }catch(err){if(sheetKind!=='photo')return;aiNote=err&&err.status===401?'La chiave API non è valida. ':'Claude non è raggiungibile ora. ';const t=$('#ocrt');if(t)t.textContent=aiNote+'Provo a leggere il testo…'}
+  }
   let text='';
-  try{text=await readPhoto(file)}catch(err){if(sheetKind!=='photo')return;photoForm(url,{name:'',m:null},'Non sono riuscito a leggere la foto, serve la connessione la prima volta. Scrivi il nome e scegli il gruppo.');return}
+  try{text=await readPhoto(file)}catch(err){if(sheetKind!=='photo')return;photoForm(url,{name:'',m:null},aiNote+'Non sono riuscito a leggere la foto, serve la connessione la prima volta. Scrivi il nome e scegli il gruppo.');return}
   if(sheetKind!=='photo')return;
-  const r=identify(text);
-  photoForm(url,r,r.found?'Riconosciuto dal testo sul macchinario. Controlla e conferma.':r.name?'Non lo conosco, ho letto questo nome. Controlla il nome e il gruppo.':'Non ho trovato testo leggibile. Scrivi il nome e scegli il gruppo, oppure rifai la foto più vicina all’etichetta.');
+  let r=identify(text);
+  if(!r.found){try{const t2=await readPhoto(file,true);if(sheetKind!=='photo')return;const r2=identify(t2);if(r2.found||(!r.name&&r2.name))r=r2}catch{}}
+  photoForm(url,r,aiNote+(r.found?'Riconosciuto dal testo sul macchinario. Controlla e conferma.':r.name?'Non lo conosco, ho letto questo nome. Controlla il nome e il gruppo.':'Non ho trovato testo leggibile. Scrivi il nome e scegli il gruppo, oppure rifai la foto più vicina all’etichetta.'));
 }
 const weekSets=()=>{const c={};all('workout').filter(x=>x.date>=+monday(Date.now())).forEach(x=>x.ex.forEach(e=>c[muscle(e)]=(c[muscle(e)]||0)+e.sets.length));return c};
 function overall(){
@@ -1314,6 +1367,9 @@ const A={
   demoOff:()=>{demo(false);return false},
   skin:d=>{write('settings',{...goals(),skin:d.v});applySkin();const y=$('#sheet').scrollTop;skinPage();$('#sheet').scrollTop=y;return false},
   calcRow:d=>{const r=tbRows().find(x=>x.n===d.v);calc={n:r.n,kg:String(r.w),reps:'8',pre:1};calcPage();$('#sheet').scrollTop=0;return false},
+  aiPage:()=>{aiPage();$('#sheet').scrollTop=0;return false},
+  keySave:()=>{const v=($('#apikey')?.value||'').trim();if(!/^sk-ant-/.test(v)){toast('La chiave deve iniziare con sk-ant-');return false}try{localStorage.setItem('ferro.key',v)}catch{}toast('Chiave salvata');aiPage();return false},
+  keyDel:()=>{try{localStorage.removeItem('ferro.key')}catch{}toast('Chiave rimossa');aiPage();return false},
   calcPage:()=>{calcPage();$('#sheet').scrollTop=0;return false},
   skinPage:()=>{skinPage();$('#sheet').scrollTop=0;return false},
   skinTab:d=>{skinTab=+d.v;skinPage();$('#sheet').scrollTop=0;return false},
