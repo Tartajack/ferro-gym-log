@@ -155,9 +155,9 @@ nav button.go{border-radius:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%
 .xpwrap{-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%);mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%);height:12px;background:var(--line);margin-top:8px}
 .xpwrap i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width 1s var(--ease)}
 .mission{display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-size:14px}.mission+.bar{margin-top:5px;height:5px}
-.ranks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.ranks button{grid-column:span 2;background:var(--card);padding:12px 4px;display:grid;justify-items:center;gap:2px;font-weight:400}
-.ranks button:nth-child(n+4){grid-column:span 3}
+.ranks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.ranks button{background:var(--card);padding:12px 4px;display:grid;justify-items:center;gap:2px;font-weight:400}
+.ranks button:last-child:nth-child(odd){grid-column:span 2}
 .ranks b{font:600 13px var(--fd);text-transform:uppercase}.ranks span{font-size:11px;color:var(--mute)}
 .crest{width:64px;height:58px}
 #sheet.full{background:radial-gradient(100% 60% at 50% 0,color-mix(in srgb,var(--g1) 70%,transparent),transparent 75%),var(--bg)}
