@@ -698,10 +698,13 @@ function exercise(name,m,n){
   const sets=Array.from({length:len},(_,i)=>{const s=last?.sets[Math.min(i,last.sets.length-1)];return timed({name})?{kg:0,reps:s?.reps??30,done:false}:{kg:s?.kg??'',reps:s?.reps??'',done:false}});
   return {name,m:m??EX[name]??last?.m??4,sets};
 }
+// ordine per l'ipertrofia: prima i multiarticolari pesanti quando sei fresco, poi gli altri composti, poi gli isolamenti, in fondo core e cardio
+const tier=e=>e.m===6||e.m===4?3:HEAVY.includes(e.name)?0:MID.test(e.name)&&!/french|pallof|curl|face pull|alzate/i.test(e.name)?1:2;
+const hyper=list=>list.map((e,i)=>[e,i]).sort((a,b)=>tier(a[0])-tier(b[0])||a[1]-b[1]).map(x=>x[0]);
 function fromLast(name,fallback){
   const w=all('workout').filter(x=>x.name===name&&x.ex.length).sort((a,b)=>b.date-a.date)[0];
-  if(!w)return fallback();
-  return w.ex.map(e=>({name:e.name,m:e.m,sets:e.sets.map(x=>({kg:timed(e)?0:x.kg??'',reps:x.reps??'',done:false}))}));
+  if(!w)return hyper(fallback());
+  return hyper(w.ex).map(e=>({name:e.name,m:e.m,sets:e.sets.map(x=>({kg:timed(e)?0:x.kg??'',reps:x.reps??'',done:false}))}));
 }
 const keep=()=>LS.set('ferro.draft',draft);
 const A={
