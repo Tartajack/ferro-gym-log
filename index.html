@@ -388,6 +388,7 @@ input,select{text-align:center;text-align-last:center}
 .goalhint{display:flex;gap:10px;align-items:center;margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--acc) 14%,transparent);text-align:left}.goalhint>span{font-size:18px;color:var(--acc)}.goalhint b{font-size:14px}.deload{border:1px solid var(--hot)}
 .player .emblem{width:132px!important;height:132px!important;margin:4px auto 0!important}.player h2{font-size:24px}
 .grip{flex:none;display:grid;place-items:center;width:30px;height:38px;font-size:20px;color:var(--mute);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.item[data-item]{position:relative;transition:box-shadow .2s}.item.dragging{z-index:3;box-shadow:0 10px 30px #0008;opacity:.95}.arrows{display:grid;gap:2px}.arrows button{padding:0;width:28px;height:19px;min-height:0;font-size:10px;line-height:1;border-radius:8px}.tplrow{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:4px}.tplrow button{white-space:nowrap;padding:8px 12px}
+[data-item]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.shifty{transition:transform .22s cubic-bezier(.2,.8,.2,1)}.lifted{position:relative;z-index:5;transform-origin:50% 50%;box-shadow:0 18px 40px -8px #000c,0 0 0 2px var(--acc),0 0 26px -2px color-mix(in srgb,var(--acc) 70%,transparent)!important;opacity:.97;transition:box-shadow .2s;will-change:transform}body.dragging-now{overflow:hidden}
 </style>
 </head>
 <body>
@@ -1159,10 +1160,10 @@ function train(){
   }
   return `<div class="row sp"><h1>${esc(draft.name)}</h1><button class="ghost" data-a="cancel">${armed==='cancel'?'Tocca per annullare':'Annulla'}</button></div>
   <div class="sessbar"><div class="row sp sub"><span>Avanzamento</span><b class="num" id="sessn">${draft.ex.reduce((a,e)=>a+done(e),0)} / ${draft.ex.reduce((a,e)=>a+e.sets.length,0)} serie</b></div><div class="xpwrap"><i id="sessbar" style="width:${draft.ex.reduce((a,e)=>a+done(e),0)/(draft.ex.reduce((a,e)=>a+e.sets.length,0)||1)*100}%"></i></div></div>
-  ${draft.ex.map((e,i)=>{const c=muscle(e)===6,n=done(e);return `<div class="card ex ${i===open?'open':''}" id="ex${i}"><button data-a="open" data-i="${i}"><span><h3>${esc(e.name)}</h3><span class="sub">${MUS[muscle(e)]}</span></span><span class="count ${n===e.sets.length?'full':''}">${n}/${e.sets.length}</span></button>
+  <div data-scope="draft">${draft.ex.map((e,i)=>{const c=muscle(e)===6,n=done(e);return `<div class="card ex ${i===open?'open':''}" id="ex${i}" data-item><button data-a="open" data-i="${i}"><span><h3>${esc(e.name)}</h3><span class="sub">${MUS[muscle(e)]}</span></span><span class="count ${n===e.sets.length?'full':''}">${n}/${e.sets.length}</span></button>
   <div class="fold"><div>${(()=>{const t=nextTarget(e);return t?`<div class="goalhint"><span>${t.up?'▲':'●'}</span><div><b>Obiettivo oggi</b><div class="sub">${t.txt}</div></div></div>`:''})()}${dbBox(e.name)}${c||goals().restbar===false?'':`<div class="restset"><span>Recupero tra le serie</span><span><button data-a="restSet" data-i="${i}" data-v="-15" aria-label="Meno recupero">−</button> <b class="num">${clock(restFor(e))}</b> <button data-a="restSet" data-i="${i}" data-v="15" aria-label="Più recupero">+</button></span></div>`}${timed(e)?'<div class="set timed head"><span>#</span><span style="text-align:center">secondi</span><span></span></div>':`<div class="set head"><span>#</span><span>${c?'km':'kg'}</span><span>${c?'minuti':'ripetizioni'}</span><span></span></div>`}
   ${e.sets.map((s,j)=>timed(e)?`<div class="set timed ${s.done?'done':''}"><b class="num">${j+1}</b><div class="step"><button data-a="sec" data-i="${i}" data-j="${j}" data-v="-5" aria-label="Meno 5 secondi">−5</button><input id="s${i}-${j}-reps" type="number" inputmode="numeric" min="0" value="${esc(s.reps)}" data-i="${i}" data-j="${j}" data-k="reps" aria-label="Secondi"><button data-a="sec" data-i="${i}" data-j="${j}" data-v="5" aria-label="Più 5 secondi">+5</button></div><button data-a="done" data-i="${i}" data-j="${j}" aria-label="Serie fatta">✓</button></div>`:`<div class="set ${s.done?'done':''}"><b class="num">${j+1}</b>${['kg','reps'].map(k=>`<input id="s${i}-${j}-${k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(s[k])}" data-i="${i}" data-j="${j}" data-k="${k}" aria-label="${k}">`).join('')}<button data-a="done" data-i="${i}" data-j="${j}" aria-label="Serie fatta">✓</button></div>`).join('')}
-  <div class="row"><button class="ghost" data-a="addSet" data-i="${i}">+ Serie</button>${e.sets.length>1?`<button class="ghost" data-a="delSet" data-i="${i}">− Serie</button>`:''}<button class="ghost" data-a="mvEx" data-i="${i}" data-v="-1" aria-label="Sposta su">▲</button><button class="ghost" data-a="mvEx" data-i="${i}" data-v="1" aria-label="Sposta giù">▼</button><button class="ghost" data-a="delEx" data-i="${i}" style="margin-left:auto">Rimuovi</button></div></div></div></div>`}).join('')}
+  <div class="row"><button class="ghost" data-a="addSet" data-i="${i}">+ Serie</button>${e.sets.length>1?`<button class="ghost" data-a="delSet" data-i="${i}">− Serie</button>`:''}<button class="ghost" data-a="mvEx" data-i="${i}" data-v="-1" aria-label="Sposta su">▲</button><button class="ghost" data-a="mvEx" data-i="${i}" data-v="1" aria-label="Sposta giù">▼</button><button class="ghost" data-a="delEx" data-i="${i}" style="margin-left:auto">Rimuovi</button></div></div></div></div>`}).join('')}</div>
   <button class="wide" data-a="pickDraft">+ Aggiungi esercizio</button><button class="wide snap" data-a="snap">📷 Fotografa un macchinario</button><button class="pri wide" data-a="finish">Termina e salva</button>`;
 }
 function known(){
@@ -1183,26 +1184,53 @@ function filterList(){
   document.querySelectorAll('#sheet .item').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q)||(m>=0&&+b.dataset.m!==m));
 }
 const moveIn=(a,i,j)=>{if(j<0||j>=a.length||i===j)return;const [x]=a.splice(i,1);a.splice(j,0,x)};
-let drag=null;
-document.addEventListener('pointerdown',e=>{
-  const h=e.target.closest('.grip');if(!h)return;
-  const item=h.closest('[data-item]');if(!item)return;
-  drag={item,list:item.parentElement,y0:e.clientY,i:+h.dataset.i,id:e.pointerId,h};
-  item.classList.add('dragging');try{h.setPointerCapture(e.pointerId)}catch{}e.preventDefault();
-});
-document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;drag.item.style.transform=`translateY(${e.clientY-drag.y0}px)`});
-const endDrag=e=>{
+let drag=null,noClick=0;
+const LP=380;
+function dragStart(e){
+  if(drag||(e.pointerType==='mouse'&&e.button!==0))return;
+  const item=e.target.closest('[data-item]');if(!item)return;
+  if(e.target.closest('input,select,textarea,button:not([data-a=open]),a'))return;
+  drag={item,list:item.parentElement,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,mouse:e.pointerType==='mouse'};
+  drag.t=setTimeout(()=>{
+    if(!drag)return;const d=drag;d.on=true;
+    d.items=[...d.list.querySelectorAll(':scope > [data-item]')];d.i=d.items.indexOf(d.item);d.j=d.i;
+    d.rects=d.items.map(x=>x.getBoundingClientRect());
+    d.gap=Math.max(0,(d.rects[1]?d.rects[1].top-d.rects[0].bottom:0))||parseFloat(getComputedStyle(d.item).marginTop)||8;
+    d.step=d.rects[d.i].height+d.gap;
+    d.items.forEach(x=>{if(x!==d.item)x.classList.add('shifty')});
+    d.item.classList.add('lifted');document.body.classList.add('dragging-now');
+    try{navigator.vibrate?.(18)}catch{}
+  },LP);
+}
+function dragMove(e){
   if(!drag||e.pointerId!==drag.id)return;
-  const r=drag.item.getBoundingClientRect(),mid=r.top+r.height/2,sibs=[...drag.list.querySelectorAll('[data-item]')].filter(x=>x!==drag.item);
-  const j=sibs.filter(x=>{const q=x.getBoundingClientRect();return q.top+q.height/2<mid}).length,i=drag.i;
-  drag.item.classList.remove('dragging');drag.item.style.transform='';drag=null;
-  if(builder&&j!==i){moveIn(builder.ex,i,j)}
-  editor();
-};
-document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
+  if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){clearTimeout(drag.t);drag=null}return}
+  const dy=e.clientY-drag.y,d=drag;
+  d.item.style.transform=`translateY(${dy}px) scale(1.04)`;
+  const mid=d.rects[d.i].top+d.rects[d.i].height/2+dy;
+  let j=0;d.items.forEach((x,k)=>{if(k!==d.i&&d.rects[k].top+d.rects[k].height/2<mid)j++});
+  d.j=j;
+  d.items.forEach((x,k)=>{if(k===d.i)return;let s=0;if(d.j>d.i&&k>d.i&&k<=d.j)s=-d.step;if(d.j<d.i&&k>=d.j&&k<d.i)s=d.step;x.style.transform=s?`translateY(${s}px)`:''});
+}
+function dragEnd(e){
+  if(!drag||(e&&e.pointerId!==drag.id))return;
+  clearTimeout(drag.t);const d=drag;drag=null;
+  if(!d.on)return;
+  noClick=Date.now();
+  d.items.forEach(x=>{x.classList.remove('shifty','lifted');x.style.transform=''});document.body.classList.remove('dragging-now');
+  if(d.j===d.i)return;
+  if(d.list.dataset.scope==='plan'&&builder){moveIn(builder.ex,d.i,d.j);editor()}
+  else if(d.list.dataset.scope==='draft'&&draft){moveIn(draft.ex,d.i,d.j);open=open===d.i?d.j:(d.j>d.i&&open>d.i&&open<=d.j)?open-1:(d.j<d.i&&open>=d.j&&open<d.i)?open+1:open;keep();render()}
+}
+document.addEventListener('pointerdown',dragStart);
+document.addEventListener('pointermove',dragMove);
+document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
+document.addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(drag)e.preventDefault()});
+document.addEventListener('click',e=>{if(Date.now()-noClick<450){e.stopPropagation();e.preventDefault()}},true);
 function editor(){
   sheet(`<div class="row sp"><h3>${builder.id?'Modifica scheda':'La tua scheda'}</h3><button class="ghost" data-a="close">Chiudi</button></div><input id="pname" placeholder="Nome, es. Giorno A" aria-label="Nome scheda" value="${esc(builder.name)}" style="margin-top:8px">
-  ${builder.id||builder.ex.length?'':`<p class="sub" style="margin-top:12px">Parti da una scheda pronta:</p><div class="tplrow">${Object.entries(PLANS).filter(([,l])=>l.length).map(([n])=>`<button data-a="tpl" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`}${builder.ex.map((e,i)=>`<div class="item row" data-item style="padding:10px;border-radius:14px;gap:6px"><span class="grip" data-i="${i}" data-scope="plan" aria-label="Trascina per spostare">≡</span><span class="arrows"><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="-1" aria-label="Sposta su">▲</button><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="1" aria-label="Sposta giù">▼</button></span><span style="flex:1;min-width:0"><b>${esc(e.name)}</b><br><span class="sub">${e.n} serie${dbShort(e.name)}</span></span><button data-a="sets" data-i="${i}" data-v="-1" aria-label="Meno serie">−</button><button data-a="sets" data-i="${i}" data-v="1" aria-label="Più serie">+</button><button class="ghost" data-a="drop" data-i="${i}" aria-label="Rimuovi">✕</button></div>`).join('')}
+  <p class="sub" style="margin-top:10px">Tieni premuto un esercizio per spostarlo.</p>${builder.id||builder.ex.length?'':`<p class="sub" style="margin-top:12px">Parti da una scheda pronta:</p><div class="tplrow">${Object.entries(PLANS).filter(([,l])=>l.length).map(([n])=>`<button data-a="tpl" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`}<div data-scope="plan">${builder.ex.map((e,i)=>`<div class="item row" data-item style="padding:10px;border-radius:14px;gap:6px"><span class="arrows"><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="-1" aria-label="Sposta su">▲</button><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="1" aria-label="Sposta giù">▼</button></span><span style="flex:1;min-width:0"><b>${esc(e.name)}</b><br><span class="sub">${e.n} serie${dbShort(e.name)}</span></span><button data-a="sets" data-i="${i}" data-v="-1" aria-label="Meno serie">−</button><button data-a="sets" data-i="${i}" data-v="1" aria-label="Più serie">+</button><button class="ghost" data-a="drop" data-i="${i}" aria-label="Rimuovi">✕</button></div>`).join('')}</div>
   <button class="wide" data-a="pickPlan">+ Aggiungi esercizio</button><button class="pri wide" data-a="savePlan">Salva scheda</button>${builder.id?`<button class="ghost wide" data-a="delPlan">${armed==='plan'?'Tocca per eliminare':'Elimina scheda'}</button>`:''}`,'edit')
 }
 function addExercise(name,m){
