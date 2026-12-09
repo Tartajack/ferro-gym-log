@@ -505,10 +505,20 @@ async function demo(on){
   demoBusy=false;render();toast(on?'Dati di prova pronti':'Dati di prova cancellati');
 }
 const SKINS={ios:['iPhone chiaro','#f2f2f7','#007aff'],iosdark:['iPhone scuro','#000000','#0a84ff'],arena:['Arena','#3a1d78','#2ee6ff'],studio:['Studio','#171920','#8b7cff'],aurora:['Aurora','#5b3fe0','#b04ad8'],notte:['Mezzanotte','#151a2c','#5a6ae0'],neon:['Neon','#7a12a8','#22e4ee'],lava:['Lava','#a3231b','#ffb627'],oceano:['Oceano','#005f86','#35c4b5'],oro:['Nero e oro','#181716','#e8b93c']};
-function applySkin(){const k=goals().skin??'arena';if(SKINS[k])document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())}
+function tint(){
+  const root=document.documentElement,keys=['--acc','--acc2','--on','--g1','--g2'];
+  keys.forEach(k=>root.style.removeProperty(k));
+  const o=goals().tint===false?null:overall();if(!o)return;
+  const [hi,mid,lo]=METAL[o.i],bg=getComputedStyle(root).getPropertyValue('--bg').trim().slice(1);
+  const full=bg.length===3?[...bg].map(c=>c+c).join(''):bg,dark=parseInt(full.slice(0,2),16)+parseInt(full.slice(2,4),16)+parseInt(full.slice(4,6),16)<384;
+  const mix=(a,p,b)=>`color-mix(in srgb,${a} ${p}%,${b})`;
+  const val=dark?[mix(mid,55,hi),hi,'#0b0b10',lo,mix(mid,55,'#000')]:[mix(mid,35,lo),mid,'#ffffff',lo,mix(mid,60,lo)];
+  keys.forEach((k,i)=>root.style.setProperty(k,val[i]));
+}
+function applySkin(){const k=goals().skin??'arena';if(SKINS[k])document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;tint();document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())}
 const PREV={ios:['#f2f2f7','#ffffff','#007aff',14],iosdark:['#000000','#1c1c1e','#0a84ff',14],arena:['#070a14','#101628','#2ee6ff',12],studio:['#0e0f14','#171920','#8b7cff',10],aurora:['#f1effb','#ffffff','#6246ea',10],notte:['#0b0e1a','#151a2c','#7c8cff',10],neon:['#07060d','#121020','#22e4ee',2],lava:['#120b0a','#1f1412','#ff6b35',6],oceano:['#e8f4f6','#ffffff','#006f8e',12],oro:['#0c0c0c','#181716','#e8b93c',4]};
 function themes(){
-  sheet(`<div class="row sp"><h3>Impostazioni</h3><button class="ghost" data-a="close">Chiudi</button></div><button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button><button class="switch" data-a="skinPage"><span>Tema<br><span class="sub">${SKINS[goals().skin??'arena']?.[0]||'Come il telefono'}</span></span><b>›</b></button>`);
+  sheet(`<div class="row sp"><h3>Impostazioni</h3><button class="ghost" data-a="close">Chiudi</button></div><button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().tint!==false}" data-a="tint"><span>Colori del rank<br><span class="sub">${overall()?'Ora: '+overall().name:'Si attivano col primo rank'}</span></span><i></i></button><button class="switch" data-a="skinPage"><span>Tema<br><span class="sub">${SKINS[goals().skin??'arena']?.[0]||'Come il telefono'}</span></span><b>›</b></button>`);
 }
 function skinPage(){
   const k=goals().skin??'arena';
@@ -621,8 +631,9 @@ const keep=()=>LS.set('ferro.draft',draft);
 const A={
   tab:d=>go(+d.v),
   themes:()=>{themes();return false},
+  tint:()=>{write('settings',{...goals(),tint:goals().tint===false});render();themes();return false},
   sec:d=>{const x=draft.ex[d.i].sets[d.j];x.reps=Math.max(0,(+x.reps||0)+ +d.v);$(`#s${d.i}-${d.j}-reps`).value=x.reps;return false},
-  greet:()=>{const on=goals().greet===false;write('settings',{...goals(),greet:on});$('#sheet .switch').setAttribute('aria-checked',on);return false},
+  greet:()=>{const on=goals().greet===false;write('settings',{...goals(),greet:on});$('#sheet [data-a=greet]').setAttribute('aria-checked',on);return false},
   choose:()=>{choosing=true;welcome();return false},
   chip:d=>{document.querySelectorAll('#sheet .chips button').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v));filterList();return false},
   day:d=>{dayView(+d.v);return false},
