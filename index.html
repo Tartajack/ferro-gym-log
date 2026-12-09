@@ -864,10 +864,16 @@ function beep(){
     [0,.22,.44].forEach((t,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=i===2?1046:784;g.gain.setValueAtTime(.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.35,actx.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+t+.18);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.2)});
   }catch{}
 }
+async function saveFile(blob,name,title,preview){
+  try{const d=await window.claude?.use?.('downloads');if(d){await d.save({filename:name,data:blob});toast('File salvato');return}}catch(e){if(e&&e.code==='declined')return}
+  try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const url=URL.createObjectURL(blob);
+  if(preview){sheet(`<div class="row sp"><button class="ghost" data-a="profile">‹ Scheda</button><button class="ghost" data-a="close">Chiudi</button></div><h1>La tua scheda</h1><p class="sub">Tieni premuto sull’immagine e scegli “Salva immagine”, oppure usa il pulsante.</p><img src="${url}" alt="Scheda giocatore" style="width:100%;border-radius:20px;margin-top:12px"><a class="pri wide" href="${url}" download="${name}" style="display:block;text-align:center;padding:14px;margin-top:14px;border-radius:999px;text-decoration:none;background:var(--acc);color:var(--on);font-weight:700">Scarica l’immagine</a><div style="height:40px"></div>`,'badge');return}
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Backup scaricato');
+}
 async function exportData(){
   const data=JSON.stringify({app:'ferro-gym-log',v:1,date:new Date().toISOString(),items},null,1),name='ferro-backup-'+new Date().toISOString().slice(0,10)+'.json';
-  try{const f=new File([data],name,{type:'application/json'});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:'Backup Ferro'});return toast('Backup pronto')}}catch(e){if(e&&e.name==='AbortError')return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Backup scaricato');
+  saveFile(new Blob([data],{type:'application/json'}),name,'Backup Ferro',false);
 }
 async function importData(file){
   try{
@@ -1036,9 +1042,7 @@ async function shareCard(){
   const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;cv.getContext('2d').drawImage(img,0,0);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)return toast('Non riesco a creare l’immagine');
   window.__shareBlob=blob;
-  const f=new File([blob],'scheda-ferro.png',{type:'image/png'});
-  try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:'La mia scheda Ferro'});return}}catch(e){if(e&&e.name==='AbortError')return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='scheda-ferro.png';document.body.appendChild(a);a.click();a.remove();toast('Immagine salvata');
+  saveFile(blob,'scheda-ferro.png','La mia scheda Ferro',true);
 }
 let pSlot=null;
 function profile(){
