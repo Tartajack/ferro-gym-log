@@ -409,26 +409,32 @@ function body(color){
 const METAL=[['#b9946f','#6d5439','#2e2217'],['#f0b27a','#b8692f','#5a2a10'],['#f1f5fa','#9ba8ba','#465065'],['#ffe680','#e3a51c','#775000'],['#b0f3f0','#2fa9b2','#0d5560'],['#b4ceff','#3d72e6','#122c78'],['#e6c2ff','#9b4de3','#3d177c'],['#ffa488','#e24329','#6a1108']];
 function crest(r,cls='crest'){
   const i=r?r.i:-1,[hi,mid,lo]=i<0?['#7a84a6','#3d4666','#232a44']:METAL[i],g=i<0?mid:`url(#m${i})`,big=cls==='emblem';
-  const dia=(k,c=100)=>{const a=90*k;return `M100 ${c-a}L${100+a} ${c}L100 ${c+a}L${100-a} ${c}Z`};
-  const C=[[100,10],[190,100],[100,190],[10,100]];
-  // bordo seghettato per il grado più alto
-  const spikes=()=>{let d='M100 10';for(let e=0;e<4;e++){const A=C[e],B=C[(e+1)%4],nx=(A[0]+B[0])/2-100,ny=(A[1]+B[1])/2-100,L=Math.hypot(nx,ny);for(let j=0;j<4;j++){const t0=j/4,t1=(j+1)/4,tm=(t0+t1)/2,P=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],m=P(tm);d+=`L${(m[0]+nx/L*20).toFixed(1)} ${(m[1]+ny/L*20).toFixed(1)}L${P(t1)[0].toFixed(1)} ${P(t1)[1].toFixed(1)}`}}return d+'Z'};
-  const feather=k=>`M18 ${88+k*13}C2 ${82+k*13} -22 ${66+k*15} -42 ${38+k*20}C-14 ${64+k*14} 2 ${92+k*9} 18 ${102+k*13}Z`;
-  const wings=Array.from({length:3},(_,k)=>feather(k)).map(d=>`<path d="${d}" fill="${g}" stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"/><path d="${d}" transform="matrix(-1 0 0 1 200 0)" fill="${g}" stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"/>`).join('');
-  const chev=(dy,s)=>`<path transform="translate(100 ${100+dy}) scale(${s}) translate(-100 -92)" d="M62 114L100 70L138 114L118 114L100 92L82 114Z" fill="${g}" stroke="${lo}" stroke-width="3" stroke-linejoin="round"/>`;
-  const n=i<2?1:i<4?2:3,sy=n===1?1:n===2?.9:.78,glyph=n===1?chev(4,sy):n===2?chev(-9,sy)+chev(15,sy):chev(-17,sy)+chev(3,sy)+chev(23,sy);
+  // rombo allungato con la punta in basso
+  const cy=94,K=k=>`M100 ${cy-84*k}L${100+80*k} ${cy}L100 ${cy+98*k}L${100-80*k} ${cy}Z`;
+  const C=[[100,10],[180,94],[100,192],[20,94]],st=`stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"`,mir=d=>`<g transform="matrix(-1 0 0 1 200 0)">${d}</g>`;
+  const spikes=()=>{let d='M100 10';for(let e=0;e<4;e++){const A=C[e],B=C[(e+1)%4],nx=(A[0]+B[0])/2-100,ny=(A[1]+B[1])/2-100,L=Math.hypot(nx,ny);for(let j=0;j<4;j++){const t1=(j+1)/4,m=[A[0]+(B[0]-A[0])*(j+.5)/4,A[1]+(B[1]-A[1])*(j+.5)/4];d+=`L${(m[0]+nx/L*20).toFixed(1)} ${(m[1]+ny/L*20).toFixed(1)}L${(A[0]+(B[0]-A[0])*t1).toFixed(1)} ${(A[1]+(B[1]-A[1])*t1).toFixed(1)}`}}return d+'Z'};
+  const feather=k=>`M26 ${86+k*13}C8 ${80+k*13} -16 ${64+k*15} -38 ${36+k*20}C-10 ${62+k*14} 8 ${90+k*9} 26 ${100+k*13}Z`;
+  const wings=[0,1,2].map(k=>`<path d="${feather(k)}" fill="${g}" ${st}/>`).join('');
+  const chev=(dy,s)=>`<path transform="translate(100 ${cy+dy}) scale(${s}) translate(-100 -92)" d="M62 114L100 70L138 114L118 114L100 92L82 114Z" fill="${g}" stroke="${lo}" stroke-width="3" stroke-linejoin="round"/>`;
+  const sym=i<0?'<text x="100" y="118" text-anchor="middle" font-size="62" font-weight="700" fill="#c3cae0">?</text>'
+   :i===4?`<path d="M100 50L124 100L111 100L111 134L89 134L89 100L76 100Z" fill="${g}" ${st}/><path d="M82 112H118" stroke="${lo}" stroke-width="3"/>`
+   :i===5?`<path d="M68 80L85 58H115L132 80L100 136Z" fill="${g}" ${st}/><path d="M68 80H132M85 58L100 80L115 58M100 80V136M84 80L100 136M116 80L100 136" fill="none" stroke="${lo}" stroke-width="1.800" stroke-linejoin="round"/>`
+   :i===6?`<circle cx="100" cy="94" r="36" fill="none" stroke="${g}" stroke-width="7"/><circle cx="100" cy="94" r="36" fill="none" stroke="${lo}" stroke-width="1.500"/>${chev(2,.85)}<path d="M100 48L105 40L100 32L95 40Z" fill="${g}" ${st}/>`
+   :i===7?`<path d="M96 106C64 114 40 94 46 56C60 80 78 88 96 86Z" fill="${g}" ${st}/>${mir(`<path d="M96 106C64 114 40 94 46 56C60 80 78 88 96 86Z" fill="${g}" ${st}/>`)}<path d="M100 58L113 100L100 140L87 100Z" fill="${g}" ${st}/>`
+   :[chev(4,1),chev(4,1),chev(-9,.9)+chev(15,.9),chev(-17,.78)+chev(3,.78)+chev(23,.78)][i];
   const name=i<0?'':RANKS[i][0].toUpperCase(),div=r?.div||'';
   return `<svg class="${cls}" viewBox="0 0 200 200" aria-hidden="true" style="overflow:visible${i<0?'':`;filter:drop-shadow(0 0 ${big?10:5}px ${mid}aa)`}">
   ${i===7?`<path d="${spikes()}" fill="${g}" stroke="${lo}" stroke-width="3" stroke-linejoin="round"/>`:''}
-  ${i===6?wings:''}${i>=6&&i<7?`<path d="M78 30L84 2L100 20L116 2L122 30Z" fill="${g}" stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"/>`:''}
-  ${i>=4&&i<6?`<path d="M20 90L-12 100L20 110Z" fill="${g}" stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"/><path d="M180 90L212 100L180 110Z" fill="${g}" stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"/>`:''}
-  <path d="${dia(1)}" fill="${g}" stroke="${lo}" stroke-width="5" stroke-linejoin="round"/>
-  <path d="${dia(.78)}" fill="${lo}" stroke="${hi}" stroke-width="2.500" stroke-linejoin="round"/>
-  <path d="${dia(.78)}" fill="url(#vol)" stroke="none"/>
-  ${i>=5?`<path d="M100 22V178M22 100H178" stroke="${hi}" stroke-opacity=".28" stroke-width="1.500"/><path d="${dia(.5)}" fill="none" stroke="${hi}" stroke-opacity=".35" stroke-width="1.500"/>`:''}
-  ${i<0?'<text x="100" y="124" text-anchor="middle" font-size="64" font-weight="700" fill="#c3cae0">?</text>':glyph}
-  ${i<0?'':big?`<path d="M30 140Q100 128 170 140L164 166Q100 154 36 166Z" fill="${lo}" stroke="${hi}" stroke-width="2"/><text x="100" y="159" text-anchor="middle" font-size="${name.length<8?17:14}" font-weight="700" fill="#fff" letter-spacing="1.500">${name}${div?' '+div:''}</text>`
-  :div?`<path d="M64 146H136L128 178H72Z" fill="${lo}" stroke="${hi}" stroke-width="3" stroke-linejoin="round"/><text x="100" y="172" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">${div}</text>`:''}</svg>`;
+  ${i===6?wings+mir(wings)+`<path d="M78 24L84 -4L100 14L116 -4L122 24Z" fill="${g}" ${st}/>`:''}
+  ${i>=4&&i<6?`<path d="M26 82L-8 94L26 106Z" fill="${g}" ${st}/>${mir(`<path d="M26 82L-8 94L26 106Z" fill="${g}" ${st}/>`)}`:''}
+  ${i>=2&&i!==7?`<path d="M84 186L100 ${i>=5?216:206}L116 186Z" fill="${g}" ${st}/>`:''}
+  <path d="${K(1)}" fill="${g}" stroke="${lo}" stroke-width="5" stroke-linejoin="round"/>
+  <path d="${K(.78)}" fill="${lo}" stroke="${hi}" stroke-width="2.500" stroke-linejoin="round"/>
+  <path d="${K(.78)}" fill="url(#vol)" stroke="none"/>
+  <path d="${K(.9)}" fill="none" stroke="${hi}" stroke-opacity=".5" stroke-width="1.200"/>
+  ${sym}
+  ${i<0?'':big?`<path d="M30 142Q100 130 170 142L164 168Q100 156 36 168Z" fill="${lo}" stroke="${hi}" stroke-width="2"/><text x="100" y="161" text-anchor="middle" font-size="${name.length<8?17:14}" font-weight="700" fill="#fff" letter-spacing="1.500">${name}${div?' '+div:''}</text>`
+  :div?`<path d="M64 148H136L128 180H72Z" fill="${lo}" stroke="${hi}" stroke-width="3" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">${div}</text>`:''}</svg>`;
 }
 function trend(){
   const seen={},ch={};
