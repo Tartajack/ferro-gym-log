@@ -644,6 +644,7 @@ document.addEventListener('change',e=>{
   if((t.id==='goal'||t.id==='weekly')&&+t.value>0){write('settings',{...goals(),[t.id]:+t.value});t.blur();render()}
 });
 render();if(goals().greet!==false)welcome();connect();
+if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
