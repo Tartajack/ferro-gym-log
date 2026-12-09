@@ -248,6 +248,10 @@ nav button.go{clip-path:none;border-radius:50%;width:64px;height:64px;margin-top
 .dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--fd);color:#fff;text-shadow:0 1px 2px #000a}
 .max{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.max:first-of-type{border-top:0}
 .rk[data-a]{cursor:pointer}
+html,body{overscroll-behavior-x:none}
+.view.fromR{animation:fromR .28s cubic-bezier(.32,.9,.3,1)}.view.fromL{animation:fromL .28s cubic-bezier(.32,.9,.3,1)}
+@keyframes fromR{from{transform:translateX(36px);opacity:.3}}@keyframes fromL{from{transform:translateX(-36px);opacity:.3}}
+@media (prefers-reduced-motion:reduce){.view.fromR,.view.fromL{animation:none}}
 </style>
 </head>
 <body>
@@ -647,12 +651,12 @@ function known(){
   return Object.entries(k);
 }
 let sheetKind='';
-function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='muscle');el.innerHTML=html;document.body.classList.add('sheet')}
-const closeSheet=()=>{sheetKind='';document.body.classList.remove('sheet')};
+function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='muscle');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');queueMicrotask(syncNav)}
+const closeSheet=()=>{sheetKind='';$('#sheet').style.transform='';document.body.classList.remove('sheet');queueMicrotask(syncNav)};
 function picker(){
   sheet(`<div class="row sp"><h3>Aggiungi esercizio</h3><button class="ghost" data-a="${pickFor==='plan'?'back':'close'}">Chiudi</button></div><input id="search" placeholder="Cerca" aria-label="Cerca esercizio" style="margin-top:8px"><div class="chips">${['Tutti',...MUS].map((m,i)=>`<button class="${i?'':'on'}" data-a="chip" data-v="${i-1}">${m}</button>`).join('')}</div>
   ${known().sort((a,b)=>a[1]-b[1]).map(([n,m])=>`<button class="item" data-a="add" data-v="${esc(n)}" data-m="${m}"><span>${esc(n)}</span><span class="sub">${MUS[m]}</span></button>`).join('')}
-  <h3 style="margin-top:18px">Non c'è? Crealo</h3><div class="row" style="margin-top:8px"><input id="cn" placeholder="Nome" aria-label="Nome esercizio"><select id="cm" aria-label="Muscolo">${MUS.map((m,i)=>`<option value="${i}">${m}</option>`).join('')}</select><button class="pri" data-a="custom">Crea</button></div><label class="check"><input type="checkbox" id="ct">Si misura in secondi</label>`);
+  <h3 style="margin-top:18px">Non c'è? Crealo</h3><div class="row" style="margin-top:8px"><input id="cn" placeholder="Nome" aria-label="Nome esercizio"><select id="cm" aria-label="Muscolo">${MUS.map((m,i)=>`<option value="${i}">${m}</option>`).join('')}</select><button class="pri" data-a="custom">Crea</button></div><label class="check"><input type="checkbox" id="ct">Si misura in secondi</label>`,'pick')
 }
 function filterList(){
   const q=$('#search').value.toLowerCase(),m=+$('#sheet .chips .on').dataset.v;
@@ -661,7 +665,7 @@ function filterList(){
 function editor(){
   sheet(`<div class="row sp"><h3>${builder.id?'Modifica scheda':'La tua scheda'}</h3><button class="ghost" data-a="close">Chiudi</button></div><input id="pname" placeholder="Nome, es. Giorno A" aria-label="Nome scheda" value="${esc(builder.name)}" style="margin-top:8px">
   ${builder.ex.map((e,i)=>`<div class="item row" style="padding:10px;border-radius:14px"><span style="flex:1;min-width:0"><b>${esc(e.name)}</b><br><span class="sub">${e.n} serie</span></span><button data-a="sets" data-i="${i}" data-v="-1" aria-label="Meno serie">−</button><button data-a="sets" data-i="${i}" data-v="1" aria-label="Più serie">+</button><button class="ghost" data-a="drop" data-i="${i}" aria-label="Rimuovi">✕</button></div>`).join('')}
-  <button class="wide" data-a="pickPlan">+ Aggiungi esercizio</button><button class="pri wide" data-a="savePlan">Salva scheda</button>${builder.id?`<button class="ghost wide" data-a="delPlan">${armed==='plan'?'Tocca per eliminare':'Elimina scheda'}</button>`:''}`);
+  <button class="wide" data-a="pickPlan">+ Aggiungi esercizio</button><button class="pri wide" data-a="savePlan">Salva scheda</button>${builder.id?`<button class="ghost wide" data-a="delPlan">${armed==='plan'?'Tocca per eliminare':'Elimina scheda'}</button>`:''}`,'edit')
 }
 function addExercise(name,m){
   if(pickFor==='plan'){builder.ex.push({name,m,n:m===6?1:3});editor()}
@@ -686,7 +690,7 @@ function storico(){
   return `<h1>Storico</h1>${w.length?w.map(x=>`<div class="card"><div class="row sp"><div><h3>${esc(x.name)}</h3><div class="sub">${day(x.date)}, ${x.min} min${vol(x)?", "+fmt(vol(x))+" kg":""}${x.prs?', '+x.prs+' record':''}</div></div><button class="ghost" data-a="delW" data-v="${esc(x.id)}">${armed===x.id?'Conferma':'Elimina'}</button></div>${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:timed(e)?`${fmt(s.reps)} s`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}</div>`).join(''):'<div class="card"><p>Qui trovi gli allenamenti salvati.</p><button class="pri wide" data-a="tab" data-v="1">Fai il primo</button></div>'}`;
 }
 function render(){applySkin();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join('')+METAL.map(([h,m],i)=>`<linearGradient id="m${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${h}"/><stop offset=".55" stop-color="${m}"/><stop offset=".7" stop-color="${h}"/><stop offset="1" stop-color="${m}"/></linearGradient>`).join('')+'<radialGradient id="vol" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>');$('#v'+tab).innerHTML=[home,train,progress,storico][tab]();if(tab===1)place()}
-function go(n){tab=n;document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n));document.querySelectorAll('nav [data-a=tab]').forEach(b=>b.classList.toggle('on',+b.dataset.v===n));render();scrollTo(0,0)}
+function go(n){tab=n;document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n));document.querySelectorAll('nav [data-a=tab]').forEach(b=>b.classList.toggle('on',+b.dataset.v===n));render();scrollTo(0,0);queueMicrotask(syncNav)}
 
 function exercise(name,m,n){
   const last=all('workout').reverse().flatMap(w=>w.ex).find(e=>e.name===name);
@@ -704,7 +708,7 @@ const A={
   greet:()=>{const on=goals().greet===false;write('settings',{...goals(),greet:on});$('#sheet [data-a=greet]').setAttribute('aria-checked',on);return false},
   choose:()=>{choosing=true;welcome();return false},
   chip:d=>{document.querySelectorAll('#sheet .chips button').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v));filterList();return false},
-  day:d=>{dayView(+d.v);return false},
+  day:d=>{fromCal=sheetKind==='calendar'||(sheetKind==='day'&&fromCal);dayView(+d.v);return false},
   calendar:d=>{if(d.v!=='keep')month=new Date();calendar();return false},
   month:d=>{month=new Date(month.getFullYear(),month.getMonth()+ +d.v,1);calendar();return false},
   allHistory:()=>{closeSheet();go(3);return false},
@@ -777,6 +781,58 @@ document.addEventListener('change',e=>{
   if(t.id==='chartEx'){chartEx=t.value;t.blur();render()}
   if((t.id==='goal'||t.id==='weekly')&&+t.value>0){write('settings',{...goals(),[t.id]:+t.value});t.blur();render()}
 });
+// gesti: il tasto/gesto "indietro" del telefono sale di un livello invece di chiudere l'app
+const ORDER=[0,2,1,3]; // ordine delle pagine come nella barra in basso
+let fromCal=false,depth=0,skipPop=false;
+const shown=()=>document.body.classList.contains('sheet')&&sheetKind!=='welcome';
+const sub=()=>sheetKind==='skins'||(sheetKind==='pick'&&pickFor==='plan')||(sheetKind==='day'&&fromCal);
+function syncNav(){
+  if(skipPop)return;
+  const want=(tab?1:0)+(shown()?(sub()?2:1):0);
+  try{
+    while(depth<want)window.history.pushState({d:++depth},'');
+    if(depth>want){skipPop=true;const n=want-depth;depth=want;window.history.go(n)}
+  }catch{}
+}
+function stepBack(){
+  if(document.body.classList.contains('sheet')){
+    if(sheetKind==='skins')themes();else if(sheetKind==='pick'&&pickFor==='plan')editor();else if(sheetKind==='day'&&fromCal)calendar();else closeSheet();
+  }else if(tab){go(0)}
+}
+addEventListener('popstate',e=>{
+  if(skipPop){skipPop=false;syncNav();return}
+  depth=e.state?.d||0;stepBack();
+});
+try{window.history.replaceState({d:0},'')}catch{}
+function swipeTab(dir){
+  const n=ORDER[ORDER.indexOf(tab)+dir];if(n===undefined)return;
+  go(n);const v=document.querySelectorAll('.view')[n];v.classList.remove('fromL','fromR');void v.offsetWidth;v.classList.add(dir>0?'fromR':'fromL');
+}
+let T=null;
+addEventListener('touchstart',e=>{
+  const t=e.touches[0],el=e.target,inSheet=!!el.closest('#sheet');
+  T=e.touches.length>1||el.closest('input,select,textarea,nav,.chips,#veil')?null:{x:t.clientX,y:t.clientY,at:Date.now(),inSheet,top:inSheet&&$('#sheet').scrollTop<=0,drag:0,axis:''};
+},{passive:true});
+addEventListener('touchmove',e=>{
+  if(!T)return;
+  const t=e.touches[0],dx=t.clientX-T.x,dy=t.clientY-T.y;
+  if(!T.axis&&Math.hypot(dx,dy)>10)T.axis=Math.abs(dx)>Math.abs(dy)*1.5?'x':'y';
+  if(T.axis==='y'&&T.inSheet&&T.top&&dy>0&&sheetKind!=='edit'){
+    e.preventDefault();T.drag=dy;const el=$('#sheet');el.style.transition='none';el.style.transform=`translateY(${dy}px)`;
+  }
+},{passive:false});
+function touchEnd(e){
+  if(!T)return;
+  const g=T,t=e.changedTouches[0],dx=t.clientX-g.x;T=null;
+  if(g.drag){const el=$('#sheet');el.style.transition='';el.style.transform='';if(g.drag>110&&e.type==='touchend')closeSheet();return}
+  if(e.type!=='touchend'||g.axis!=='x'||Math.abs(dx)<70||Date.now()-g.at>700)return;
+  const dir=dx<0?1:-1;
+  if(g.inSheet){
+    if(sheetKind==='calendar'){month=new Date(month.getFullYear(),month.getMonth()+dir,1);calendar()}
+    else if(dir<0&&sheetKind!=='welcome'&&sheetKind!=='edit')stepBack();
+  }else if(!document.body.classList.contains('sheet'))swipeTab(dir);
+}
+addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchEnd);
 render();if(goals().greet!==false)welcome();connect();
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 </script>
