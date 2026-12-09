@@ -422,7 +422,7 @@ const muscle=e=>e.m??EX[e.name]??4;
 const e1rm=s=>s.kg>0?s.kg*(1+(s.reps-1)/30):0;
 const score=(e,s)=>muscle(e)===6?s.kg:(e1rm(s)||s.reps);
 const best=name=>Math.max(0,...all('workout').flatMap(w=>w.ex.filter(e=>e.name===name).flatMap(e=>e.sets.map(s=>score(e,s)))));
-const vol=w=>w.ex.reduce((a,e)=>a+(muscle(e)===6?0:e.sets.reduce((b,s)=>b+s.kg*s.reps,0)),0);
+const vol=w=>w.ex.reduce((a,e)=>a+(muscle(e)===6?0:e.sets.reduce((b,s)=>b+s.kg*s.reps*armK(e.name),0)),0);
 const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
 const day=d=>new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
 const fmt=n=>(Math.round(n*10)/10).toLocaleString('it-IT');
@@ -652,7 +652,7 @@ function value(name){
   return Math.max(0,...all('workout').flatMap(w=>w.ex.filter(e=>e.name===name).flatMap(e=>e.sets.map(s=>{
     if(!(s.reps>0))return 0;
     if(name==='Trazioni')return Math.max(0,((bw+s.kg)*(1+(s.reps-1)/30)/bw-1)*30+1);
-    return s.reps<=12?e1rm(s)/bw:0;
+    return s.reps<=12?e1rm(s)*armK(name)/bw:0;
   }))));
 }
 function grade(name){const v=value(name);return v?gradeAt(name,v):null}
@@ -888,9 +888,10 @@ async function importData(file){
   }catch{toast('File non valido: scegli un backup di Ferro')}
 }
 // progressione: doppia progressione sull'ultimo allenamento
-const dbMode=n=>/goblet|pullover manubrio|concentrazione|kickback tricipiti|rematore manubrio/i.test(n)?'one':/manubri|alzate (laterali|frontali|posteriori)|curl panca inclinata|bulgarian|step-up|affondi/i.test(n)?'pair':null;
-const dbShort=n=>({one:' · peso del manubrio',pair:' · kg per manubrio'})[dbMode(n)]||'';
-const dbBox=n=>{const m=dbMode(n);return m?`<div class="goalhint"><span>🏋</span><div><b>${m==='pair'?'Peso di un manubrio':'Peso del manubrio'}</b><div class="sub">${m==='pair'?'Inserisci i kg di un solo manubrio, non la somma dei due.':'Usi un solo manubrio: inserisci i suoi kg.'}</div></div></div>`:''};
+const ARM=/^(chest press|chest press inclinata|shoulder press machine|row machine)$/i,armK=n=>ARM.test(n)?2:1;
+const dbMode=n=>ARM.test(n)?'arm':/goblet|pullover manubrio|concentrazione|kickback tricipiti|rematore manubrio/i.test(n)?'one':/manubri|alzate (laterali|frontali|posteriori)|curl panca inclinata|bulgarian|step-up|affondi/i.test(n)?'pair':null;
+const dbShort=n=>({one:' · peso del manubrio',pair:' · kg per manubrio',arm:' · kg per braccio'})[dbMode(n)]||'';
+const dbBox=n=>{const m=dbMode(n);return m?`<div class="goalhint"><span>🏋</span><div><b>${m==='arm'?'Carico di un braccio':m==='pair'?'Peso di un manubrio':'Peso del manubrio'}</b><div class="sub">${m==='arm'?'Se i due bracci hanno dischi separati, inserisci i kg di un solo braccio: nel ranking e nel volume li raddoppio io.':m==='pair'?'Inserisci i kg di un solo manubrio, non la somma dei due.':'Usi un solo manubrio: inserisci i suoi kg.'}</div></div></div>`:''};
 function nextTarget(e){
   if(muscle(e)===6||timed(e))return null;
   const prev=all('workout').filter(w=>w.date>=(goals().plansFrom||0)).reverse().flatMap(w=>w.ex).find(x=>x.name===e.name);
@@ -898,8 +899,8 @@ function nextTarget(e){
   const sets=prev.sets.filter(s=>s.reps>0&&s.kg>0);if(!sets.length)return null;
   const W=Math.max(...sets.map(s=>s.kg)),at=sets.filter(s=>s.kg===W),low=Math.min(...at.map(s=>s.reps));
   const heavy=HEAVY.includes(e.name),top=heavy?8:12,inc=muscle(e)===5||heavy?5:2.5;
-  if(low>=top)return {kg:W+inc,reps:heavy?5:8,txt:`${fmt(W+inc)} kg × ${heavy?5:8} (+${fmt(inc)} kg)${dbMode(e.name)==='pair'?' per manubrio':''}`,up:true};
-  return {kg:W,reps:low+1,txt:`${fmt(W)} kg × ${low+1} su ogni serie${dbMode(e.name)==='pair'?', per manubrio':''}`,up:false};
+  if(low>=top)return {kg:W+inc,reps:heavy?5:8,txt:`${fmt(W+inc)} kg × ${heavy?5:8} (+${fmt(inc)} kg)${dbMode(e.name)==='pair'?' per manubrio':dbMode(e.name)==='arm'?' per braccio':''}`,up:true};
+  return {kg:W,reps:low+1,txt:`${fmt(W)} kg × ${low+1} su ogni serie${dbMode(e.name)==='pair'?', per manubrio':dbMode(e.name)==='arm'?', per braccio':''}`,up:false};
 }
 function deload(){
   const g=goals(),w=all('workout'),now=+monday(Date.now());
