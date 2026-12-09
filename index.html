@@ -649,7 +649,8 @@ const bodyKg=()=>all('weight').at(-1)?.kg||goals().bw||70;
 const cuts=n=>{const [b,v,i,a,e]=STD[n];return [0,b,v,(v+i)/2,i,(i+a)/2,a,e]};
 function value(name){
   const bw=bodyKg();
-  return Math.max(0,...all('workout').flatMap(w=>w.ex.filter(e=>e.name===name).flatMap(e=>e.sets.map(s=>{
+  const live=draft?[{ex:draft.ex.map(e=>({name:e.name,sets:e.sets.filter(x=>x.done).map(x=>({kg:+x.kg||0,reps:+x.reps}))}))}]:[];
+  return Math.max(0,...[...all('workout'),...live].flatMap(w=>w.ex.filter(e=>e.name===name).flatMap(e=>e.sets.map(s=>{
     if(!(s.reps>0))return 0;
     if(name==='Trazioni')return Math.max(0,((bw+s.kg)*(1+(s.reps-1)/30)/bw-1)*30+1);
     return s.reps<=12?e1rm(s)*armK(name)/bw:0;
@@ -1400,12 +1401,14 @@ const A={
   done:d=>{
     const e=draft.ex[d.i],s=e.sets[d.j];
     if(!s.done&&!(+s.reps>0)){toast(muscle(e)===6?'Inserisci i minuti':timed(e)?'Inserisci i secondi':'Inserisci le ripetizioni');return false}
+    const was=steps()[muscle(e)];
     s.done=!s.done;
     const card=$('#ex'+d.i),row=card.querySelectorAll('.set:not(.head)')[d.j],badge=card.querySelector('.count');
     row.classList.toggle('done',s.done);row.classList.toggle('pop',s.done);
     badge.textContent=done(e)+'/'+e.sets.length;
     const tot=draft.ex.reduce((a,x)=>a+x.sets.length,0),fatte=draft.ex.reduce((a,x)=>a+done(x),0);
     $('#sessn').textContent=fatte+' / '+tot+' serie';$('#sessbar').style.width=fatte/tot*100+'%';badge.classList.toggle('full',done(e)===e.sets.length);
+    if(s.done&&muscle(e)!==6&&!timed(e)){const mi=muscle(e),now=steps()[mi],r=rankOf(mi);if(r&&now>was)toast(was<0?`Prima valutazione ${MUS[mi]}: ${r.full}`:`${MUS[mi]} sale a ${r.full}${tierOfStep(now).i>tierOfStep(was).i?', come '+HERO[tierOfStep(now).i][0]:''}`);else if(r&&was<0)toast(`${MUS[mi]}: ${r.full}`)}
     if(!s.done&&restAt?.i===+d.i&&restAt.j===+d.j)stopRest();
     if(s.done&&muscle(e)!==6){rest(+d.i,+d.j,restFor(e));const b=best(e.name);if(b&&score(e,{kg:+s.kg,reps:+s.reps})>b)toast('Nuovo record: '+e.name)}
     if(done(e)===e.sets.length){const n=draft.ex.findIndex(x=>done(x)<x.sets.length);if(n>=0)A.open({i:n===open?-1:n})}
