@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ferro Gym Log</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ferro">
+<meta name="theme-color" content="#070a14">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:search" content="App per registrare gli allenamenti in palestra e la corsa: serie, chili e ripetizioni, timer di recupero, record personali, grafici, mappa dei muscoli, peso corporeo, livelli e streak. Grafica fluida da app mobile, simile ad Arrow, Hevy o Strong.">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -159,6 +165,29 @@ nav button.go{border-radius:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%
 .soft{animation:soft 1s ease both}.d1{animation-delay:.1s}.d2{animation-delay:1.3s}.d3{animation-delay:2s}
 .still .soft{animation:none}
 @keyframes soft{from{opacity:0;transform:translateY(16px)}}
+html{min-height:100%;background:var(--bg);-webkit-text-size-adjust:100%}
+body{min-height:100dvh;touch-action:manipulation;overscroll-behavior-y:none;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 108px) max(16px,env(safe-area-inset-left))}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:color-mix(in srgb,var(--g1) 55%,#000);z-index:6}
+button{min-height:42px;-webkit-user-select:none;user-select:none}
+.card{margin-top:14px;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 10%,transparent)}
+nav{left:0;right:0;bottom:0;max-width:none;padding:6px max(8px,env(safe-area-inset-left)) calc(env(safe-area-inset-bottom) + 6px);background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:0 -14px 30px -18px #000}
+nav>button{max-width:96px;width:100%;justify-self:center}
+nav button.on:not(.go){text-shadow:0 0 12px var(--acc)}nav button.on:not(.go) svg{filter:drop-shadow(0 0 6px var(--acc))}
+#sheet{max-height:calc(100% - env(safe-area-inset-top) - 24px);overscroll-behavior:contain;border-top:1px solid color-mix(in srgb,var(--acc) 50%,transparent)}
+#sheet.full{max-height:none;height:100%;border:0}
+body.sheet{overflow:hidden}
+.player{position:relative;isolation:isolate;padding-top:14px}
+.player::before{content:'';position:absolute;z-index:-1;width:230px;height:230px;left:calc(50% - 115px);top:-24px;border-radius:50%;background:conic-gradient(transparent,color-mix(in srgb,var(--acc) 40%,transparent),transparent 35%,transparent 50%,color-mix(in srgb,var(--acc2) 35%,transparent),transparent 85%);-webkit-mask:radial-gradient(closest-side,transparent 68%,#000 69%,#000 73%,transparent 74%,transparent 82%,#000 83%,transparent 85%);mask:radial-gradient(closest-side,transparent 68%,#000 69%,#000 73%,transparent 74%,transparent 82%,#000 83%,transparent 85%);animation:spin 12s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.set{grid-template-columns:26px 1fr 1fr 56px}.set input{text-align:center;font:600 22px var(--fd);height:50px}.set button{height:50px}
+.sessbar{position:sticky;top:env(safe-area-inset-top);z-index:2;background:var(--bg);padding:8px 0 10px;margin-top:4px}
+.ex.open{box-shadow:inset 3px 0 0 var(--acc)}
+.ranks button:active,.card:active{filter:brightness(1.08)}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:var(--bg);margin-top:12px;text-align:left;padding:14px}
+.switch i{flex:none;width:52px;height:30px;border-radius:30px;background:var(--line);position:relative;transition:background .25s}
+.switch i::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .35s var(--ease)}
+.switch[aria-checked="true"] i{background:var(--acc)}.switch[aria-checked="true"] i::after{transform:translateX(22px)}
+.figure{max-width:330px}
 </style>
 </head>
 <body>
@@ -173,7 +202,7 @@ nav button.go{border-radius:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%
 <div id="veil" data-a="close"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
-<nav><span id="pill"></span><button class="on" data-a="tab" data-v="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M6 10v10h12V10"/></svg><span>Home</span></button><button data-a="tab" data-v="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l6-7 4 4 6-9"/></svg><span>Progressi</span></button><button class="go" data-a="tab" data-v="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10"/></svg><span>Inizia</span></button><button data-a="tab" data-v="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18"/></svg><span>Storico</span></button><button data-a="themes" data-v=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18c2 0 1-3 3-3h3a3 3 0 003-3c0-7-4-12-9-12zM8 11h.01M11 7h.01M16 8h.01"/></svg><span>Temi</span></button></nav>
+<nav><span id="pill"></span><button class="on" data-a="tab" data-v="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M6 10v10h12V10"/></svg><span>Home</span></button><button data-a="tab" data-v="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l6-7 4 4 6-9"/></svg><span>Progressi</span></button><button class="go" data-a="tab" data-v="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10"/></svg><span>Inizia</span></button><button data-a="tab" data-v="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18"/></svg><span>Storico</span></button><button data-a="themes" data-v=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg><span>Impostazioni</span></button></nav>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -218,7 +247,7 @@ async function connect(){
       items=next;LS.set('ferro.items',items);sync='Salvato nel tuo account';
       if(first)q.forEach(([id,v])=>write(id,v));
       if(!document.activeElement?.matches('input,select'))render();
-      if(sheetKind==='welcome'&&first&&was!==JSON.stringify(items))welcome();
+      if(sheetKind==='welcome'&&first&&was!==JSON.stringify(items))goals().greet===false?closeSheet():welcome();
     },()=>{clearTimeout(timer);fail()});
   }catch{clearTimeout(timer);fail()}
 }
@@ -257,31 +286,48 @@ function chart(pts,unit,goal){
   <text x="12" y="130" font-size="11" fill="var(--mute)">${day(pts[0][0])}</text><text x="328" y="130" font-size="11" fill="var(--mute)" text-anchor="end">${day(pts[l][0])}</text></svg>
   <p class="sub">Ultimo valore: <b>${fmt(pts[l][1])} ${unit}</b></p>`;
 }
+const FOREARM=[[3,'M18 69.5C21 72 23 71 26 69C26 77 22 85 17 94L13.500 101L10 100C10 92 11 84 13 79C14 75 16 72 18 69.500Z','M22 73C19 82 15 91 12 99M19 74C16 81 13 89 11.500 96']];
+const FRONT=[
+ [1,'M44.500 25C43 29 39 31 33.500 33C38 34 43 33.500 47 31.500Z'],
+ [2,'M33 33.500C25 33 19 39 19 48C19 52 20 54 21.500 54C25 52 28 49 29.500 46C31 41 34 36 37.500 34.500Z','M31 35C26 39 23 45 22 52'],
+ [0,'M49.500 35C45 33.500 39 33.500 36 35.500C33 38 30.500 42 30 47C31 53 35 57 41 57.500C45 57.500 48.500 56 49.500 54Z','M49 40C43 38.500 37 40 32 44M49 46C43 46 36 46 31 47.500M49 51C44 52 38 52 33 51'],
+ [3,'M21.500 54.500C25 52 29 49 30.500 48C31.500 54 30 62 27 68C25 71 22 72 20 70C18.500 66 19 59 21.500 54.500Z','M26 55C25 60 23.500 65 22 69'],
+ [3,'M19.500 54C17 58 16.500 65 18 69C19 65 19 59 20.500 55Z'],
+ ...FOREARM,
+ [4,'M31.500 52.500L37.500 57.500L33 59Z'],[4,'M32.500 60L38.500 64L34.500 66.500Z'],[4,'M34 67.500L39.500 71L36 74Z'],
+ [4,'M43 59.500C45 58.500 48 58.500 49.400 59.500V66.500C47 67.500 44.500 67.500 42.600 66.500Z'],
+ [4,'M42.600 68.500C45 69.300 47.500 69 49.400 68.500V76.500C47 77.500 44.500 77.500 42.600 76.500Z'],
+ [4,'M42.600 78.500C45 79.300 47.500 79 49.400 78.500V86.500C47 87.500 44.500 87.500 42.800 86.500Z'],
+ [4,'M43 88.500C45 89.300 47.500 89 49.400 88.500V108C46 104 43.800 97 43 88.500Z'],
+ [4,'M35.500 75C38 73 40 71 41.500 70L41.800 90C42 95 43 99 44.500 102C40 98 37 93 36 89C36.500 84 36.500 80 35.500 75Z','M36 78L41 83M36.500 84L41.500 90'],
+ [5,'M35.500 93C32 101 30.500 112 31.500 123C32.500 133 34.500 141 37 146C38.500 138 37 128 37 118C37 108 37.500 100 38.800 96Z'],
+ [5,'M39 96.500C42.500 99 44.500 105 44 116C43.500 128 42 136 40.500 144C38.500 139 37.800 128 37.800 117C37.800 107 38 101 39 96.500Z','M41 101C41 114 40.500 128 40.300 140'],
+ [5,'M44.500 124C47 128 47.800 136 46 143C44.500 148 41.500 148.500 41.200 145C42.500 138 43.500 131 44.500 124Z'],
+ [5,'M43 101C46 105 48.500 108 49.400 111C48.800 119 47 126 45.200 127C44.500 122 45 117 45 113C45 108 44 104 43 101Z'],
+ [5,'M36 155C39 157 40.500 163 40.500 171C40.500 178 39.500 184 39.200 189C37.500 184 35 172 34.500 165C34.500 161 35 157 36 155Z'],
+ [5,'M43.500 154C47 157 48 164 46.500 170C45.500 175 43 178 42 182C41.800 172 41.800 162 43.500 154Z']];
+const BACK=[
+ [1,'M49.500 23C47.500 23 46 25 45.500 27C43 31 38 32 33 34C38 36 42 38 44 43C46 50 48 58 49.500 64Z','M48.500 31C45 34 40 34.500 36 34.500M48.500 42C47 40 45 38 42 37'],
+ [2,'M32.500 34.500C25 33 19 39 19 49C19 52 20 54 21.500 54C26 51 30 47 34 43C36 40 38 37 36.500 36Z','M33 37C28 41 24 46 21.500 52'],
+ [1,'M37.500 38C41 40 43 43 44.500 47L46 53C41 54.500 36 52.500 32.500 48.500C33 44 35.500 40.500 37.500 38Z','M44 51C40 49 37 47 34 47'],
+ [1,'M32 51C36 55 42 56.500 46.500 55.500L49 66C47 74 45 80 43.500 86C39 82 37 76 36 70C34.500 63 32.500 57 32 51Z','M34 57C39 63 43 67 47 69M36 66C39 71 42 74 45 76'],
+ [1,'M49.400 68C47 74 45 82 44 91C45.500 93.500 47.500 94.500 49.400 95Z'],
+ [4,'M36.500 75C38 80 41 84 42.800 87L42.500 91C39.500 90 37.500 89.500 36 88.500C36.500 84 37 80 36.500 75Z'],
+ [3,'M22 53C26 52 29 50 30.500 48.500C31 55 29.500 63 26.500 69C25 66 24 59 22 53Z'],
+ [3,'M21 54.500C23.500 58 25.500 64 26 69C23 72 20 71 19 68C18.500 63 19.500 58 21 54.500Z'],
+ ...FOREARM,
+ [5,'M37 91C40 92.500 44 93.500 47 94.500C42 96.500 37 99.500 34 103.500C34 99 35 94 37 91Z'],
+ [5,'M49.400 96C44 95.500 37 99.500 33.500 105.500C32.500 112 35 117 41 118C45 118.500 48.500 116 49.400 113Z','M47 99C43 101 38 105 35 111M48 105C45 108 41 112 38 115'],
+ [5,'M33.500 119C36 121 39 121.500 41.500 120.500C41 129 40.500 138 39 148L36.500 148C34 140 32 129 33.500 119Z'],
+ [5,'M42.500 120.500C45 120.500 47.500 119 49 117.500C48.500 128 47 138 45 148L42.500 148C41.500 140 41.800 130 42.500 120.500Z'],
+ [5,'M36 152C38.500 150 40.500 153 40.800 158C41.200 165 41 171 39.500 174C36 172 33.800 165 34 160C34.300 156 35 153.500 36 152Z'],
+ [5,'M42 153C45 152 47.200 156 47 162C46.800 169 45 175 42 177C41.500 170 41.500 160 42 153Z'],
+ [5,'M37 175.500C39 177.500 41 177.500 43.500 178C43 183 42 187 41.800 191L39.800 191C39.500 185 38.500 180 37 175.500Z']];
 function body(color){
-  const P=(m,d)=>`<path d="${d}" fill="${color(m)}" stroke="var(--card)" stroke-width="1" stroke-linejoin="round"/>`;
-  const base='M50 3C43 3 41 9 42 15C42 20 45 23 45 26C44 30 38 31 31 33C22 34 18 41 18 50C17 60 14 66 13 74C10 84 8 94 8 102C5 106 5 114 9 114C13 113 14 108 14 103C18 94 22 86 24 77C26 70 29 62 31 55C33 66 36 76 36 86C34 94 31 102 31 112C30 126 33 140 36 149C34 158 33 168 36 180L38 192C34 197 36 199 46 198L46 190C47 178 49 168 47 156C48 150 48 144 48 138L50 108';
-  const front=[
-    [2,'M31 34C24 34 19 40 19 50C23 52 28 48 31 44C33 40 35 36 38 34Z'],
-    [0,'M49.500 36C44 34 37 35 33 40C31 46 32 53 37 56C42 58 47 56 49.500 53Z'],
-    [3,'M20 52C24 52 28 49 31 46C31 55 29 64 25 71C21 72 18 69 18 65C18 61 19 56 20 52Z'],
-    [3,'M17 70C20 73 23 74 25 73C24 83 19 93 14 102L9 101C9 90 13 79 17 70Z'],
-    [4,'M43 58H49.500V68H42.500ZM42.500 70H49.500V80H42ZM42.500 82H49.500V93H43ZM43 95H49.500V108C46 105 44 101 43 95Z'],
-    [4,'M33 56C36 60 39 60 41 59L41 96C39 94 37 90 37 86C37 76 35 66 33 56Z'],
-    [5,'M36 90C40 98 45 106 49 110L47 128C47 136 46 143 43 148C37 147 34 140 33 130C31 118 32 101 36 90Z'],
-    [5,'M36 154C40 151 45 153 46 157C48 166 46 178 43 188L39 188C35 177 33 162 36 154Z']];
-  const back=[
-    [1,'M49.500 24C47 29 41 32 33 34C39 37 42 44 49.500 66Z'],
-    [2,'M32 35C24 34 19 40 19 51C24 52 31 47 36 40C35 37 34 36 32 35Z'],
-    [1,'M36 41C33 45 31 49 32 54C34 66 38 76 42 80L49 70C44 60 41 48 36 41Z'],
-    [1,'M43 82L49.500 72V94L41 91C41 87 42 84 43 82Z'],
-    [3,'M20 53C25 53 29 50 31 47C31 56 29 65 25 71C21 72 18 69 18 65C18 61 19 57 20 53Z'],
-    [3,'M17 70C20 73 23 74 25 73C24 83 19 93 14 102L9 101C9 90 13 79 17 70Z'],
-    [5,'M40 93L49.500 96V114C45 119 37 118 33 112C33 103 36 97 40 93Z'],
-    [5,'M33 116C38 121 45 121 49 117C48 127 47 139 45 148L37 148C34 139 32 127 33 116Z'],
-    [5,'M36 153C39 150 45 151 46 155C49 163 47 172 43 177L43 189L39 189C39 182 38 178 36 173C33 166 33 158 36 153Z']];
-  const half=list=>`<path d="${base}Z" fill="var(--line)" opacity=".55"/>`+list.map(([m,d])=>P(m,d)).join('');
-  const fig=(x,list)=>`<g transform="translate(${x})">${half(list)}<g transform="matrix(-1 0 0 1 100 0)">${half(list)}</g></g>`;
-  return `<svg class="figure" viewBox="0 0 220 214" role="img" aria-label="Mappa dei muscoli">${fig(5,front)}${fig(115,back)}<g font-size="9" fill="var(--mute)" text-anchor="middle"><text x="55" y="212">davanti</text><text x="165" y="212">dietro</text></g></svg>`;
+  const skin='M50 24C47 24 45 23 45 21L44.500 26C43 30 38 31 32 32.500C23 33 17.500 39 17.500 49C17.500 55 16 60 16.500 68C12 76 9.500 88 9 100C6 104 5 110 7.500 113C9 110 9.500 108 10.500 108C10 112 10.500 115 12 115C15 112 16 106 15 101C19 93 24 84 27 71C29.500 66 31 60 31.500 55C33 63 36 74 36 86C34 94 30.500 103 30.500 113C30 127 33 139 35.500 147C33.500 153 32.500 159 33 166C34 177 37 185 38 192C36 195 33.500 197 35 199L44 199C45 196 44 192 44 190C45 180 49 168 48 158C47.500 153 46.500 150 47 146C48 138 49 127 50 112Z';
+  const half=list=>`<path d="${skin}" fill="var(--line)"/>`+list.map(([m,d,fib])=>`<path d="${d}" fill="${m===null?'var(--line)':color(m)}"/><path d="${d}" fill="url(#vol)" stroke="#0007" stroke-width=".5" stroke-linejoin="round"/>${fib?`<path d="${fib}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".5" stroke-linecap="round"/>`:''}`).join('');
+  const fig=(x,list)=>`<g transform="translate(${x})"><ellipse cx="50" cy="13" rx="8" ry="11" fill="var(--line)"/><ellipse cx="50" cy="13" rx="8" ry="11" fill="url(#vol)"/>${half(list)}<g transform="matrix(-1 0 0 1 100 0)">${half(list)}</g></g>`;
+  return `<svg class="figure" viewBox="0 0 200 214" role="img" aria-label="Mappa dei muscoli">${fig(0,FRONT)}${fig(100,BACK)}<g font-size="8" fill="var(--mute)" text-anchor="middle"><text x="50" y="211">davanti</text><text x="150" y="211">dietro</text></g></svg>`;
 }
 function crest(r,cls='crest'){
   const i=r?r.i:-1,c=i<0?'#4a5270':r.color,fill=i<0?c:`url(#g${i})`;
@@ -412,7 +458,7 @@ const SKINS={arena:['Arena','#3a1d78','#2ee6ff'],studio:['Studio','#171920','#8b
 function applySkin(){const k=goals().skin??'arena';if(SKINS[k])document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin}
 function themes(){
   const k=goals().skin??'arena';
-  sheet(`<div class="row sp"><h3>Scegli il tema</h3><button class="ghost" data-a="close">Chiudi</button></div><div class="themes">${Object.entries(SKINS).map(([id,[n,a,b]])=>`<button class="${k===id?'on':''}" data-a="skin" data-v="${id}"><i style="background:linear-gradient(135deg,${a},${b})"></i>${n}</button>`).join('')}</div><button class="ghost wide" data-a="skin" data-v="">Segui il tema del telefono</button>`);
+  sheet(`<div class="row sp"><h3>Impostazioni</h3><button class="ghost" data-a="close">Chiudi</button></div><button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button><h3 style="margin-top:20px">Tema</h3><div class="themes">${Object.entries(SKINS).map(([id,[n,a,b]])=>`<button class="${k===id?'on':''}" data-a="skin" data-v="${id}"><i style="background:linear-gradient(135deg,${a},${b})"></i>${n}</button>`).join('')}</div><button class="ghost wide" data-a="skin" data-v="">Segui il tema del telefono</button>`);
 }
 function muscles(count){
   const up=mapMode==='up',rk=mapMode==='rank',t=trend();
@@ -437,6 +483,7 @@ function home(){
   const prs=week.reduce((a,x)=>a+(x.prs||0),0),run=week.some(x=>x.ex.some(e=>muscle(e)===6));
   const mis=[['Allenamenti',week.length,g.weekly],['Record battuti',prs,3],['Sessione cardio',run?1:0,1]];
   return `${demoIds().length?'<div class="card row sp" style="margin:0 0 12px"><div><b>Dati di prova attivi</b><div class="sub">Numeri finti</div></div><button data-a="demoOff">Cancella</button></div>':''}
+  ${/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&window.top===window?'<div class="card" style="margin:0 0 8px"><b>Usala a tutto schermo</b><div class="sub">In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.</div></div>':''}
   <div class="player">${crest(o,'emblem')}<h2 style="color:${o?o.color:'var(--mute)'}">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`Rango medio di ${o.count} ${o.count===1?'muscolo':'muscoli'}`:'Registra un esercizio di riferimento per entrare in classifica'}</div></div>
   <div class="row sp" style="margin-top:18px"><b class="num">LV ${l.lv}</b><span class="sub">${l.xp} / ${l.to} XP</span></div><div class="xpwrap"><i style="width:${l.pct}%"></i></div>
   <div class="card row sp" style="margin-top:20px"><div><div class="sub">${draft?'In corso':'Se ti va, oggi'}</div><h2 style="margin:0">${esc(draft?draft.name:p.name)}</h2></div><button class="pri" data-a="${draft?'resume':'begin'}" data-v="${draft?'':esc(p.key)}">${draft?'Riprendi':'Gioca'}</button></div>
@@ -456,6 +503,7 @@ function train(){
     <h2>Schede pronte</h2><div class="tiles">${Object.entries(PLANS).map(([n,e])=>`<button data-a="start" data-v="${n}"><b>${n}</b><span>${e.length?e.length+(e.length>1?' esercizi':' esercizio'):'Parti da zero'}</span></button>`).join('')}</div>`;
   }
   return `<div class="row sp"><h1>${esc(draft.name)}</h1><button class="ghost" data-a="cancel">${armed==='cancel'?'Tocca per annullare':'Annulla'}</button></div>
+  <div class="sessbar"><div class="row sp sub"><span>Avanzamento</span><b class="num" id="sessn">${draft.ex.reduce((a,e)=>a+done(e),0)} / ${draft.ex.reduce((a,e)=>a+e.sets.length,0)} serie</b></div><div class="xpwrap"><i id="sessbar" style="width:${draft.ex.reduce((a,e)=>a+done(e),0)/(draft.ex.reduce((a,e)=>a+e.sets.length,0)||1)*100}%"></i></div></div>
   ${draft.ex.map((e,i)=>{const c=muscle(e)===6,n=done(e);return `<div class="card ex ${i===open?'open':''}" id="ex${i}"><button data-a="open" data-i="${i}"><span><h3>${esc(e.name)}</h3><span class="sub">${MUS[muscle(e)]}</span></span><span class="count ${n===e.sets.length?'full':''}">${n}/${e.sets.length}</span></button>
   <div class="fold"><div>${c?'':`<div class="restset"><span>Recupero tra le serie</span><span><button data-a="restSet" data-i="${i}" data-v="-15" aria-label="Meno recupero">−</button> <b class="num">${clock(restFor(e))}</b> <button data-a="restSet" data-i="${i}" data-v="15" aria-label="Più recupero">+</button></span></div>`}<div class="set head"><span>#</span><span>${c?'km':'kg'}</span><span>${c?'minuti':'ripetizioni'}</span><span></span></div>
   ${e.sets.map((s,j)=>`<div class="set ${s.done?'done':''}"><b class="num">${j+1}</b>${['kg','reps'].map(k=>`<input id="s${i}-${j}-${k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(s[k])}" data-i="${i}" data-j="${j}" data-k="${k}" aria-label="${k}">`).join('')}<button data-a="done" data-i="${i}" data-j="${j}" aria-label="Serie fatta">✓</button></div>`).join('')}
@@ -506,7 +554,7 @@ function storico(){
   const w=all('workout').reverse();
   return `<h1>Storico</h1>${w.length?w.map(x=>`<div class="card"><div class="row sp"><div><h3>${esc(x.name)}</h3><div class="sub">${day(x.date)}, ${x.min} min${vol(x)?", "+fmt(vol(x))+" kg":""}${x.prs?', '+x.prs+' record':''}</div></div><button class="ghost" data-a="delW" data-v="${esc(x.id)}">${armed===x.id?'Conferma':'Elimina'}</button></div>${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}</div>`).join(''):'<div class="card"><p>Qui trovi gli allenamenti salvati.</p><button class="pri wide" data-a="tab" data-v="1">Fai il primo</button></div>'}`;
 }
-function render(){applySkin();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join(''));$('#v'+tab).innerHTML=[home,train,progress,storico][tab]();if(tab===1)place()}
+function render(){applySkin();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join('')+'<radialGradient id="vol" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>');$('#v'+tab).innerHTML=[home,train,progress,storico][tab]();if(tab===1)place()}
 function go(n){tab=n;document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n));document.querySelectorAll('nav [data-a=tab]').forEach(b=>b.classList.toggle('on',+b.dataset.v===n));render();scrollTo(0,0)}
 
 function exercise(name,m,n){
@@ -519,6 +567,7 @@ const keep=()=>LS.set('ferro.draft',draft);
 const A={
   tab:d=>go(+d.v),
   themes:()=>{themes();return false},
+  greet:()=>{const on=goals().greet===false;write('settings',{...goals(),greet:on});$('#sheet .switch').setAttribute('aria-checked',on);return false},
   choose:()=>{choosing=true;welcome();return false},
   chip:d=>{document.querySelectorAll('#sheet .chips button').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v));filterList();return false},
   day:d=>{dayView(+d.v);return false},
@@ -555,7 +604,9 @@ const A={
     s.done=!s.done;
     const card=$('#ex'+d.i),row=card.querySelectorAll('.set:not(.head)')[d.j],badge=card.querySelector('.count');
     row.classList.toggle('done',s.done);row.classList.toggle('pop',s.done);
-    badge.textContent=done(e)+'/'+e.sets.length;badge.classList.toggle('full',done(e)===e.sets.length);
+    badge.textContent=done(e)+'/'+e.sets.length;
+    const tot=draft.ex.reduce((a,x)=>a+x.sets.length,0),fatte=draft.ex.reduce((a,x)=>a+done(x),0);
+    $('#sessn').textContent=fatte+' / '+tot+' serie';$('#sessbar').style.width=fatte/tot*100+'%';badge.classList.toggle('full',done(e)===e.sets.length);
     if(!s.done&&restAt?.i===+d.i&&restAt.j===+d.j)stopRest();
     if(s.done&&muscle(e)!==6){rest(+d.i,+d.j,restFor(e));const b=best(e.name);if(b&&score(e,{kg:+s.kg,reps:+s.reps})>b)toast('Nuovo record: '+e.name)}
     if(done(e)===e.sets.length){const n=draft.ex.findIndex(x=>done(x)<x.sets.length);if(n>=0)A.open({i:n===open?-1:n})}
@@ -591,7 +642,7 @@ document.addEventListener('change',e=>{
   if(t.id==='chartEx'){chartEx=t.value;t.blur();render()}
   if((t.id==='goal'||t.id==='weekly')&&+t.value>0){write('settings',{...goals(),[t.id]:+t.value});t.blur();render()}
 });
-render();welcome();connect();
+render();if(goals().greet!==false)welcome();connect();
 </script>
 </body>
 </html>
