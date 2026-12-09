@@ -1,6 +1,6 @@
 // Rete prima, copia salvata se sei offline
-const CACHE='ferro-v1';
-const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+const CACHE='ferro-v2';
+const FILES=['./','index.html','manifest.webmanifest','manubrio-192.png','manubrio-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
