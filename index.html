@@ -189,6 +189,7 @@ body.sheet{overflow:hidden}
 .switch i::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .35s var(--ease)}
 .switch[aria-checked="true"] i{background:var(--acc)}.switch[aria-checked="true"] i::after{transform:translateX(22px)}
 .figure{max-width:330px}
+.player .emblem{width:180px;height:180px;margin:8px auto 4px}.crest{width:68px;height:68px}.player::before{top:-10px}
 </style>
 </head>
 <body>
@@ -330,21 +331,22 @@ function body(color){
   const fig=(x,list)=>`<g transform="translate(${x})"><ellipse cx="50" cy="13" rx="8" ry="11" fill="var(--line)"/><ellipse cx="50" cy="13" rx="8" ry="11" fill="url(#vol)"/>${half(list)}<g transform="matrix(-1 0 0 1 100 0)">${half(list)}</g></g>`;
   return `<svg class="figure" viewBox="0 0 200 214" role="img" aria-label="Mappa dei muscoli">${fig(0,FRONT)}${fig(100,BACK)}<g font-size="8" fill="var(--mute)" text-anchor="middle"><text x="50" y="211">davanti</text><text x="150" y="211">dietro</text></g></svg>`;
 }
+const METAL=[['#e09a72','#a75d3c','#5e2f1c'],['#f0c07a','#b7822f','#6a4513'],['#e8eef7','#98a6bb','#4c586c'],['#ffe58a','#dfa616','#7a5500'],['#b5f4f2','#35aeb4','#125a63'],['#9cf0c2','#17a468','#08533a'],['#d9ccff','#8a63f0','#3b2284'],['#ffb0c0','#e0305c','#74102c']];
 function crest(r,cls='crest'){
-  const i=r?r.i:-1,c=i<0?'#4a5270':r.color,fill=i<0?c:`url(#g${i})`;
-  const n=i<2?0:i<4?1:i<6?2:3;
-  const wing=Array.from({length:n},(_,k)=>`<path d="M34 ${34+k*13}L${2+k*7} ${20+k*15}L${14+k*6} ${40+k*14}L34 ${48+k*12}Z" fill="${fill}" opacity="${1-k*.18}"/>`).join('');
-  const pips=r&&r.div?Array.from({length:{III:1,II:2,I:3}[r.div]},(_,k,)=>k):[];
-  return `<svg class="${cls}" viewBox="0 0 110 100" aria-hidden="true" style="overflow:visible${i<0?'':`;filter:drop-shadow(0 0 ${5+i}px ${c}99)`}"><g transform="translate(5)">
-  ${wing}<g transform="matrix(-1 0 0 1 100 0)">${wing}</g>
-  ${i>=6?`<path d="M30 20L27 2L40 11L50-6L60 11L73 2L70 20Z" fill="${fill}"/>`:''}
-  <path d="M50 10L76 32L70 68L50 92L30 68L24 32Z" fill="${fill}"/>
-  <path d="M50 10L76 32L61 40L50 28Z" fill="#fff" opacity=".45"/><path d="M50 10L24 32L39 40L50 28Z" fill="#fff" opacity=".7"/>
-  <path d="M76 32L70 68L61 58V40Z" fill="#000" opacity=".25"/><path d="M24 32L30 68L39 58V40Z" fill="#fff" opacity=".15"/>
-  <path d="M70 68L50 92V72L61 58Z" fill="#000" opacity=".45"/><path d="M30 68L50 92V72L39 58Z" fill="#000" opacity=".2"/>
-  <path d="M50 28L61 40V58L50 72L39 58V40Z" fill="${fill}"/><path d="M50 28L39 40V58L50 50Z" fill="#fff" opacity=".4"/>
-  ${i<0?'<text x="50" y="58" text-anchor="middle" font-size="24" fill="#c3cae0">?</text>':''}
-  ${pips.map(k=>`<path d="M${50+(k-(pips.length-1)/2)*13} 90l5 6-5 6-5-6z" fill="#fff" stroke="${c}"/>`).join('')}</g></svg>`;
+  const i=r?r.i:-1,[hi,mid,lo]=i<0?['#7a84a6','#3d4666','#232a44']:METAL[i],g=i<0?mid:`url(#m${i})`,big=cls==='emblem';
+  const shield='M100 24L124 38L164 42C158 66 166 82 166 110C166 150 136 172 100 192C64 172 34 150 34 110C34 82 42 66 36 42L76 38Z';
+  const n=i<0?0:Math.min(4,[0,1,2,3,3,4,4,4][i]);
+  const wing=Array.from({length:n},(_,k)=>n-1-k).map(k=>{const L=60-k*7,y=78+k*10;return `<path d="M88 ${y}C${88-L*.4} ${y-4} ${88-L*.8} ${y-12} ${88-L} ${y-24}C${88-L*.95} ${y} ${88-L*.6} ${y+14} 88 ${y+13}Z" fill="${g}" stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"/>`}).join('');
+  const star=(cx,cy,R,q)=>'M'+Array.from({length:10},(_,k)=>{const d=k%2?q:R;return (cx+d*Math.sin(k*Math.PI/5)).toFixed(1)+' '+(cy-d*Math.cos(k*Math.PI/5)).toFixed(1)}).join('L')+'Z';
+  const name=i<0?'':RANKS[i][0].toUpperCase(),div=r?.div||'';
+  return `<svg class="${cls}" viewBox="0 0 200 200" aria-hidden="true" style="overflow:visible${i<0?'':`;filter:drop-shadow(0 0 ${big?10:5}px ${mid}99)`}">
+  <path d="${shield}" fill="${g}" stroke="${lo}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="${shield}" transform="translate(100 108) scale(.82) translate(-100 -108)" fill="${mid}" stroke="${hi}" stroke-width="2.500"/>
+  ${wing}<g transform="matrix(-1 0 0 1 200 0)">${wing}</g>
+  ${i<0?'<text x="100" y="125" text-anchor="middle" font-size="70" font-weight="700" fill="#c3cae0">?</text>':`<path d="${star(100,86,32,14)}" fill="${g}" stroke="${lo}" stroke-width="3" stroke-linejoin="round"/>`}
+  ${i>=3?`<path d="M78 26L73 4L89 14L100-4L111 14L127 4L122 26Z" fill="${g}" stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"/>`:''}
+  ${i<0?'':big?`<path d="M36 128Q100 114 164 128L159 156Q100 143 41 156Z" fill="${lo}" stroke="${hi}" stroke-width="2"/><text x="100" y="143" text-anchor="middle" font-size="${name.length<8?17:14}" font-weight="700" fill="#fff" letter-spacing="1">${name}</text><text x="100" y="174" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${div}</text>`
+  :div?`<path d="M62 132Q100 122 138 132L134 164Q100 155 66 164Z" fill="${lo}" stroke="${hi}" stroke-width="3"/><text x="100" y="156" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">${div}</text>`:''}</svg>`;
 }
 function trend(){
   const seen={},ch={};
@@ -555,7 +557,7 @@ function storico(){
   const w=all('workout').reverse();
   return `<h1>Storico</h1>${w.length?w.map(x=>`<div class="card"><div class="row sp"><div><h3>${esc(x.name)}</h3><div class="sub">${day(x.date)}, ${x.min} min${vol(x)?", "+fmt(vol(x))+" kg":""}${x.prs?', '+x.prs+' record':''}</div></div><button class="ghost" data-a="delW" data-v="${esc(x.id)}">${armed===x.id?'Conferma':'Elimina'}</button></div>${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}</div>`).join(''):'<div class="card"><p>Qui trovi gli allenamenti salvati.</p><button class="pri wide" data-a="tab" data-v="1">Fai il primo</button></div>'}`;
 }
-function render(){applySkin();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join('')+'<radialGradient id="vol" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>');$('#v'+tab).innerHTML=[home,train,progress,storico][tab]();if(tab===1)place()}
+function render(){applySkin();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join('')+METAL.map(([h,m],i)=>`<linearGradient id="m${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${h}"/><stop offset=".55" stop-color="${m}"/><stop offset=".7" stop-color="${h}"/><stop offset="1" stop-color="${m}"/></linearGradient>`).join('')+'<radialGradient id="vol" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>');$('#v'+tab).innerHTML=[home,train,progress,storico][tab]();if(tab===1)place()}
 function go(n){tab=n;document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n));document.querySelectorAll('nav [data-a=tab]').forEach(b=>b.classList.toggle('on',+b.dataset.v===n));render();scrollTo(0,0)}
 
 function exercise(name,m,n){
