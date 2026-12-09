@@ -263,6 +263,13 @@ html,body{overscroll-behavior-x:none}
 .snap{display:flex;align-items:center;justify-content:center;gap:8px}
 .shot{width:100%;max-height:210px;object-fit:cover;border-radius:18px;margin:10px 0}
 .ocr{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0}.ocr i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.seg{display:flex;background:var(--line);border-radius:14px;padding:3px;margin:12px 0}
+.seg button{flex:1;padding:9px 6px;border-radius:11px;background:transparent;color:var(--ink);font-weight:600;box-shadow:none}
+.seg button.on{background:var(--acc);color:var(--on)}
+.embs{display:grid;gap:10px;margin-top:6px}
+.emb{display:block;width:100%;text-align:left;padding:14px;border-radius:22px;background:var(--card);color:var(--ink)}
+.emb.on{outline:3px solid var(--acc)}.emb b{display:block;margin-bottom:6px}
+.emb .rk4{display:flex;justify-content:space-between;align-items:flex-end}.emb .crest{width:62px!important;height:70px!important}
 </style>
 </head>
 <body>
@@ -407,7 +414,7 @@ function body(color){
   return `<svg class="figure" viewBox="0 0 200 214" role="img" aria-label="Mappa dei muscoli">${fig(0,FRONT)}${fig(100,BACK)}<g font-size="8" fill="var(--mute)" text-anchor="middle"><text x="50" y="211">davanti</text><text x="150" y="211">dietro</text></g></svg>`;
 }
 const METAL=[['#b9946f','#6d5439','#2e2217'],['#f0b27a','#b8692f','#5a2a10'],['#f1f5fa','#9ba8ba','#465065'],['#ffe680','#e3a51c','#775000'],['#b0f3f0','#2fa9b2','#0d5560'],['#b4ceff','#3d72e6','#122c78'],['#e6c2ff','#9b4de3','#3d177c'],['#ffa488','#e24329','#6a1108']];
-function crest(r,cls='crest'){
+function crestRombo(r,cls='crest'){
   const i=r?r.i:-1,[hi,mid,lo]=i<0?['#7a84a6','#3d4666','#232a44']:METAL[i],g=i<0?mid:`url(#m${i})`,big=cls==='emblem';
   // rombo allungato con la punta in basso
   const cy=94,K=k=>`M100 ${cy-84*k}L${100+80*k} ${cy}L100 ${cy+98*k}L${100-80*k} ${cy}Z`;
@@ -435,6 +442,39 @@ function crest(r,cls='crest'){
   ${sym}
   ${i<0?'':big?`<path d="M30 142Q100 130 170 142L164 168Q100 156 36 168Z" fill="${lo}" stroke="${hi}" stroke-width="2"/><text x="100" y="161" text-anchor="middle" font-size="${name.length<8?17:14}" font-weight="700" fill="#fff" letter-spacing="1.500">${name}${div?' '+div:''}</text>`
   :div?`<path d="M64 148H136L128 180H72Z" fill="${lo}" stroke="${hi}" stroke-width="3" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">${div}</text>`:''}</svg>`;
+}
+// stili di stemma: rombo (originale), scudo alato, medaglia con alloro, elmo con cimiero
+const EMB={rombo:'Rombo',scudo:'Scudo alato',medaglia:'Medaglia',elmo:'Elmo'};
+const star5=(cx,cy,R,q)=>'M'+Array.from({length:10},(_,k)=>{const d=k%2?q:R;return (cx+d*Math.sin(k*Math.PI/5)).toFixed(1)+' '+(cy-d*Math.cos(k*Math.PI/5)).toFixed(1)}).join('L')+'Z';
+function crest(r,cls='crest',style){
+  const st=style||goals().emb||'rombo';
+  if(!r||st==='rombo'||!EMB[st])return crestRombo(r,cls);
+  const i=r.i,[hi,mid,lo]=METAL[i],g=`url(#m${i})`,big=cls==='emblem',S=`stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"`;
+  const mir=x=>`<g transform="matrix(-1 0 0 1 200 0)">${x}</g>`;
+  const wings=n=>{let o='';for(let k=0;k<n;k++){const a=-62+k*24,rd=a*Math.PI/180,L=40+(n-k)*6,cx=128+Math.cos(rd)*L*.9,cy=104+Math.sin(rd)*L*.9;o+=`<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${L}" ry="8.500" transform="rotate(${a} ${cx.toFixed(1)} ${cy.toFixed(1)})" fill="${g}" stroke="${lo}" stroke-width="2"/>`}return o+mir(o)};
+  const laurel=n=>{let o='';for(let j=0;j<n;j++){const th=(100+j*15.5)*Math.PI/180,x=100+70*Math.cos(th),y=104+70*Math.sin(th),rot=th*180/Math.PI+90;o+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="12.500" ry="5" transform="rotate(${(rot+25).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${g}" stroke="${lo}" stroke-width="1.200"/><ellipse cx="${(x+1).toFixed(1)}" cy="${y.toFixed(1)}" rx="11" ry="4.500" transform="rotate(${(rot-30).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${g}" stroke="${lo}" stroke-width="1.200"/>`}return o+mir(o)};
+  const crown=`<path d="M72 34L78 8L90 24L100 2L110 24L122 8L128 34Z" fill="${g}" ${S}/><circle cx="100" cy="22" r="4" fill="${lo}"/>`;
+  const name=RANKS[i][0].toUpperCase(),div=r.div||'';
+  const tag=big?`<path d="M34 148Q100 134 166 148L158 176Q100 162 42 176Z" fill="${lo}" stroke="${g}" stroke-width="3"/><path d="M34 148L18 150L26 162L18 174L42 176" fill="${lo}" stroke="${g}" stroke-width="3" stroke-linejoin="round"/><path d="M166 148L182 150L174 162L182 174L158 176" fill="${lo}" stroke="${g}" stroke-width="3" stroke-linejoin="round"/><text x="100" y="166" text-anchor="middle" font-size="${name.length<8?15:12}" font-weight="700" fill="#fff" letter-spacing="1.500">${name}${div?' '+div:''}</text>`
+   :div?`<path d="M64 148H136L128 180H72Z" fill="${lo}" stroke="${hi}" stroke-width="3" stroke-linejoin="round"/><text x="100" y="174" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">${div}</text>`:'';
+  let body,vb;
+  if(st==='scudo'){
+    vb='20 -8 160 196';const n=[1,1,2,2,3,3,3,4][i],w=[0,0,0,2,3,3,4,5][i],sh='M54 40H146V110C146 142 122 160 100 172C78 160 54 142 54 110Z';
+    const ch=Array.from({length:n},(_,k)=>{const y=82+k*15-(n-1)*7.5;return `<path d="M66 ${y}L100 ${y-20}L134 ${y}L134 ${y+11}L100 ${y-9}L66 ${y+11}Z" fill="${g}" stroke="${lo}" stroke-width="1.500" stroke-linejoin="round"/>`}).join('');
+    body=wings(w)+(i>=6?crown:'')+`<path d="${sh}" fill="${g}" stroke="${lo}" stroke-width="5" stroke-linejoin="round"/><path d="${sh}" transform="translate(100 106) scale(.82) translate(-100 -106)" fill="${lo}" stroke="${hi}" stroke-width="2.500"/><path d="${sh}" transform="translate(100 106) scale(.82) translate(-100 -106)" fill="url(#vol)"/>${ch}`+(i>=3?`<path d="${star5(100,50,11,5)}" fill="${g}" stroke="${lo}" stroke-width="1.500"/>`:'');
+  }else if(st==='medaglia'){
+    vb='20 0 160 192';const n=[1,1,2,2,3,3,3,3][i];
+    const rays=i>=4?`<path d="M${Array.from({length:32},(_,k)=>{const d=k%2?76:94;return (100+d*Math.cos(k*Math.PI/16)).toFixed(1)+' '+(104+d*Math.sin(k*Math.PI/16)).toFixed(1)}).join('L')}Z" fill="${g}" stroke="${lo}" stroke-width="2"/>`:'';
+    const stars=Array.from({length:n},(_,k)=>`<path d="${star5(100+(k-(n-1)/2)*26,104,n===1?15:11,5)}" fill="${g}" stroke="${lo}" stroke-width="1.500"/>`).join('');
+    body=rays+(i>=2?laurel(9):'')+`<circle cx="100" cy="104" r="56" fill="${g}" stroke="${lo}" stroke-width="5"/><circle cx="100" cy="104" r="44" fill="${lo}" stroke="${hi}" stroke-width="3"/><circle cx="100" cy="104" r="44" fill="url(#vol)"/><circle cx="100" cy="104" r="50" fill="none" stroke="${hi}" stroke-width="1.500" stroke-dasharray="3 4"/>${stars}`+(i>=6?crown:'');
+  }else{
+    vb='20 -14 160 202';const c=[0,0,1,1,2,2,3,3][i],w=[0,0,0,0,2,2,4,4][i];
+    const crestP=['M62 62C62 36 78 24 100 24C122 24 138 36 138 62L130 58C128 44 116 36 100 36C84 36 72 44 70 58Z','M58 64C52 26 82 6 100 6C118 6 148 26 142 64L132 58C132 40 118 22 100 22C82 22 68 40 68 58Z','M54 66C40 20 76 -2 100 -2C124 -2 160 20 146 66L134 58C140 34 120 14 100 14C80 14 60 34 66 58Z','M50 68C30 18 70 -12 100 -12C130 -12 170 18 150 68L136 58C148 30 124 6 100 6C76 6 52 30 64 58Z'][c];
+    const spines=c>=1?Array.from({length:7},(_,k)=>`<path d="M${100+(k-3)*13} ${58-Math.abs(k-3)*3}L${100+(k-3)*14} ${10+Math.abs(k-3)*8+(6-c*2)}" stroke="${lo}" stroke-width="2.500"/>`).join(''):'';
+    const half=`<path d="M100 44C128 44 148 62 148 92L148 138C148 154 136 166 120 176L110 176L106 150C106 140 110 132 110 122L110 112C120 112 130 106 134 98C126 96 116 98 110 102L106 100Z" fill="${g}" stroke="${lo}" stroke-width="3" stroke-linejoin="round"/><path d="M118 108C126 108 134 104 138 98L142 130L128 150" fill="none" stroke="${hi}" stroke-width="1.500" opacity=".7"/>`;
+    body=wings(w)+(i>=3?laurel(7):'')+`<path d="${crestP}" fill="${g}" stroke="${lo}" stroke-width="3" stroke-linejoin="round"/>${spines}${half}${mir(half)}<path d="M94 72H106V150L100 160L94 150Z" fill="${g}" stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"/><path d="M66 96H88V108H66Z" fill="${lo}"/><path d="M134 96H112V108H134Z" fill="${lo}"/>`+(i>=3?`<path d="${star5(100,60,8,3.5)}" fill="${hi}" stroke="${lo}" stroke-width="1.500"/>`:'');
+  }
+  return `<svg class="${cls}" viewBox="${vb}" aria-hidden="true" style="overflow:visible;filter:drop-shadow(0 0 ${big?10:5}px ${mid}aa)">${body}${tag}</svg>`;
 }
 function trend(){
   const seen={},ch={};
@@ -621,9 +661,13 @@ const PREV={ios:['#f2f2f7','#ffffff','#007aff',14],iosdark:['#000000','#1c1c1e',
 function themes(){
   sheet(`<div class="row sp"><h3>Impostazioni</h3><button class="ghost" data-a="close">Chiudi</button></div><button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().restbar!==false}" data-a="restbar"><span>Timer di recupero<br><span class="sub">Barra con il tempo tra le serie</span></span><i></i></button><button class="switch" role="switch" aria-checked="${goals().tint!==false}" data-a="tint"><span>Colori del rank<br><span class="sub">${overall()?'Ora: '+overall().name:'Si attivano col primo rank'}</span></span><i></i></button><button class="switch" data-a="resetPlans"><span>${armed==='resetPlans'?'Tocca ancora per confermare':'Ripristina le schede'}<br><span class="sub">Riparti dalle schede standard. Lo storico resta</span></span><b>↺</b></button><button class="switch" data-a="skinPage"><span>Tema<br><span class="sub">${SKINS[goals().skin??'arena']?.[0]||'Come il telefono'}</span></span><b>›</b></button>`);
 }
+let skinTab=0;
 function skinPage(){
-  const k=goals().skin??'arena';
-  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Temi</h1><p class="sub">Tocca un’anteprima per applicarla.</p><div class="skins">${Object.entries(PREV).map(([id,[bg,card,acc,r]])=>`<button class="${k===id?'on':''}" data-a="skin" data-v="${id}" aria-pressed="${k===id}"><span class="mini" style="background:${bg}"><i style="width:55%;background:${acc};border-radius:${r}px"></i><i style="height:48px;background:${card};border-radius:${r}px"></i><i style="height:26px;background:${card};border-radius:${r}px"></i><i style="height:22px;background:${acc};border-radius:${r}px"></i></span>${SKINS[id][0]}</button>`).join('')}</div><button class="ghost wide" data-a="skin" data-v="">Segui il tema del telefono</button>`,'skins');
+  const k=goals().skin??'arena',e=goals().emb||'rombo';
+  const tabs=`<div class="seg" role="tablist"><button class="${skinTab?'':'on'}" data-a="skinTab" data-v="0" role="tab">Temi</button><button class="${skinTab?'on':''}" data-a="skinTab" data-v="1" role="tab">Stemmi</button></div>`;
+  const themesHtml=`<p class="sub">Tocca un’anteprima per applicarla.</p><div class="skins">${Object.entries(PREV).map(([id,[bg,card,acc,r]])=>`<button class="${k===id?'on':''}" data-a="skin" data-v="${id}" aria-pressed="${k===id}"><span class="mini" style="background:${bg}"><i style="width:55%;background:${acc};border-radius:${r}px"></i><i style="height:48px;background:${card};border-radius:${r}px"></i><i style="height:26px;background:${card};border-radius:${r}px"></i><i style="height:22px;background:${acc};border-radius:${r}px"></i></span>${SKINS[id][0]}</button>`).join('')}</div><button class="ghost wide" data-a="skin" data-v="">Segui il tema del telefono</button>`;
+  const embHtml=`<p class="sub">Scegli lo stile degli stemmi. Vale per tutti i rank.</p><div class="embs">${Object.entries(EMB).map(([id,nm])=>`<button class="emb ${e===id?'on':''}" data-a="emb" data-v="${id}" aria-pressed="${e===id}"><b>${nm}</b><div class="rk4">${[1,3,5,7].map(i=>crest({i,div:i>5?'':'II'},'crest',id)).join('')}</div></button>`).join('')}</div>`;
+  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>${skinTab?'Stemmi':'Temi'}</h1>${tabs}${skinTab?embHtml:themesHtml}`,'skins');
 }
 function muscles(count){
   const up=mapMode==='up',rk=mapMode==='rank',t=trend();
@@ -825,6 +869,8 @@ const A={
   demoOff:()=>{demo(false);return false},
   skin:d=>{write('settings',{...goals(),skin:d.v});applySkin();const y=$('#sheet').scrollTop;skinPage();$('#sheet').scrollTop=y;return false},
   skinPage:()=>{skinPage();$('#sheet').scrollTop=0;return false},
+  skinTab:d=>{skinTab=+d.v;skinPage();$('#sheet').scrollTop=0;return false},
+  emb:d=>{write('settings',{...goals(),emb:d.v});render();const y=$('#sheet').scrollTop;skinPage();$('#sheet').scrollTop=y;return false},
   start:d=>{open=0;draft={name:d.v,start:Date.now(),ex:fromLast(d.v,()=>PLANS[d.v].map(n=>exercise(n)))};scrollTo(0,0)},
   mine:d=>{const p=items[d.v];open=0;draft={name:p.name,start:Date.now(),ex:fromLast(p.name,()=>p.ex.map(e=>exercise(e.name,e.m,e.n)))};scrollTo(0,0)},
   open:d=>{open=open===+d.i?-1:+d.i;document.querySelectorAll('.ex').forEach((c,i)=>c.classList.toggle('open',i===open));return false},
