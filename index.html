@@ -350,6 +350,8 @@ input,select{text-align:center;text-align-last:center}
 .plist{display:grid;gap:8px;margin-top:8px}
 .pb{display:flex;gap:12px;align-items:center;width:100%;padding:12px;background:var(--card);border-radius:18px;color:var(--ink);text-align:left;font-weight:400}
 .pb.pick{outline:1.5px dashed var(--acc);outline-offset:-3px}
+.ladder{display:flex;gap:12px;align-items:center;padding:10px 12px;background:var(--card);border-radius:18px;opacity:.55}
+.ladder.got{opacity:1}.ladder.next{opacity:1;outline:1.5px dashed var(--acc);outline-offset:-3px}
 </style>
 </head>
 <body>
@@ -715,10 +717,10 @@ function records(m){
   return Object.entries(map).sort((a,b)=>b[1].v-a[1].v);
 }
 function musclePage(m){
-  const a=anatomy(m),r=rankOf(m);
+  const a=anatomy(m),r=rankOf(m),low=a.parts.filter(q=>q[4].length).map(partRank).filter(Boolean).sort((x,y)=>x.step-y.step)[0],pr=p=>partRank(p)||(p[4].length||!low?null:{...low,inh:1});
   const view=v=>{
     const list=v==='F'?FRONT:BACK,mine=a.parts.map((p,i)=>[p,i]).filter(([p])=>p[1]===v);
-    const half=list.map(([,d])=>`<path d="${d}" fill="var(--line)" stroke="var(--card)" stroke-width=".5"/>`).join('')+mine.map(([p])=>{const g=partRank(p);return p[2].map(d=>`<path d="${d}" fill="${g?g.color:'var(--mute)'}" fill-opacity="${g?1:.55}"/><path d="${d}" fill="url(#vol)" stroke="var(--ink)" stroke-width=".45"/>`).join('')}).join('');
+    const half=list.map(([,d])=>`<path d="${d}" fill="var(--line)" stroke="var(--card)" stroke-width=".5"/>`).join('')+mine.map(([p])=>{const g=pr(p);return p[2].map(d=>`<path d="${d}" fill="${g?g.color:'var(--mute)'}" fill-opacity="${g?1:.55}"/><path d="${d}" fill="url(#vol)" stroke="var(--ink)" stroke-width=".45"/>`).join('')}).join('');
     const [x,y,w,h]=a.box[v],k=Math.max(w/(Object.keys(a.box).length>1?148:280),h/230);
     return `<figure><svg viewBox="${x} ${y} ${w} ${h}" role="img" aria-label="${MUS[m]}, ${v==='F'?'davanti':'dietro'}">${half}<g transform="matrix(-1 0 0 1 100 0)">${half}</g>${mine.map(([p,i])=>`<circle cx="${p[3][0]}" cy="${p[3][1]}" r="${9*k}" fill="var(--card)" stroke="var(--ink)" stroke-width="${1.2*k}"/><text x="${p[3][0]}" y="${p[3][1]+4*k}" text-anchor="middle" font-size="${11*k}" font-weight="700" fill="var(--ink)">${i+1}</text>`).join('')}</svg><figcaption>${v==='F'?'Davanti':'Dietro'}</figcaption></figure>`;
   };
@@ -726,7 +728,7 @@ function musclePage(m){
   sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div>
   <div class="row sp"><div><h1>${MUS[m]}</h1><p class="sub">${r?r.full+', '+r.next:'Da valutare'}</p></div>${crest(r)}</div>
   <div class="zoom">${Object.keys(a.box).map(view).join('')}</div>
-  <h2>Le parti del muscolo</h2>${a.parts.map((p,i)=>{const g=partRank(p);return `<div class="part"><span class="dot" style="background:${g?g.color:'var(--mute)'}">${i+1}</span><div><b>${p[0]}</b><div class="sub">${g?`${g.name}, ${g.next}`:p[4].length?'Registra: '+p[4].join(' o '):'Nessuno standard affidabile'}</div>${g?`<div class="bar"><i style="width:${g.pct}%;background:${g.color}"></i></div>`:''}</div>${g?`<div style="flex:none;text-align:center">${crest(g)}</div>`:''}</div>`}).join('')}
+  <h2>Le parti del muscolo</h2>${a.parts.map((p,i)=>{const g=pr(p);return `<div class="part"><span class="dot" style="background:${g?g.color:'var(--mute)'}">${i+1}</span><div><b>${p[0]}</b><div class="sub">${g?(g.inh?'Senza standard affidabile: rank pari al più basso attivo del gruppo':`${g.name}, ${g.next}`):p[4].length?'Registra: '+p[4].join(' o '):'Nessuno standard affidabile'}</div>${g?`<div class="bar"><i style="width:${g.pct}%;background:${g.color}"></i></div>`:''}</div>${g?`<div style="flex:none;text-align:center">${crest(g)}</div>`:''}</div>`}).join('')}
   <h2>I tuoi massimali</h2><div class="card">${rec.map(([n,o])=>`<div class="max"><div style="min-width:0"><b>${esc(n)}</b><div class="sub">${o.unit==='kg'?`Migliore: ${fmt(o.x.kg)} kg × ${o.x.reps}, `:''}${day(o.date)}</div></div><div style="text-align:right;white-space:nowrap"><b class="num" style="font-size:20px;color:var(--acc)">${fmt(o.v)} ${o.unit}</b><div class="sub">${o.unit==='kg'?'1RM stimato':'massimo'}</div></div></div>`).join('')||'<p class="sub">Ancora nessun esercizio registrato per questo muscolo.</p>'}</div>
   <p class="sub" style="margin-top:14px">Il rank delle parti usa l'esercizio che le allena di più, ma ogni esercizio coinvolge anche altri muscoli. È un'indicazione, non una misura del singolo fascio.</p>`,'muscle');
   $('#sheet').scrollTop=0;
@@ -884,13 +886,36 @@ function badgeSvg(b,t,size=64,sel){
   const pips=[0,1,2,3,4].map(k=>`<circle cx="${30+k*10}" cy="105" r="3.200" fill="${k<t?METAL[k+1][0]:'var(--line)'}" stroke="${k<t?METAL[k+1][2]:'none'}" stroke-width="1"/>`).join('');
   return `<svg viewBox="0 0 100 114" width="${size}" height="${size*1.14}" style="width:${size}px;height:${size*1.14}px;flex:none" aria-hidden="true"><path d="M50 3L91 26V72L50 95L9 72V26Z" fill="${g}" stroke="${lo}" stroke-width="3" stroke-linejoin="round"/><path d="M50 12L83 31V67L50 86L17 67V31Z" fill="${t?lo:'var(--bg)'}" fill-opacity="${t?.55:.6}" stroke="${hi}" stroke-opacity=".6" stroke-width="1.500"/><g transform="translate(26 24) scale(2)" fill="none" stroke="${t?hi:'var(--mute)'}" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><path d="${ICO[b.ic]}"/></g>${pips}</svg>`;
 }
+const BHOW={"alle": "Salva un allenamento completo. Ogni sessione terminata conta una volta.", "vol": "Somma di kg × ripetizioni di tutte le serie con i pesi. Il cardio non conta.", "serie": "Ogni serie completata in un esercizio con i pesi conta una volta.", "rec": "Batti il tuo migliore in un esercizio. Il record viene contato quando salvi l’allenamento.", "wk": "Raggiungi per più settimane di fila il numero di allenamenti settimanali che hai impostato come obiettivo.", "km": "Registra sessioni di cardio: contano i chilometri che inserisci.", "rank": "Alza il rank medio dei tuoi muscoli allenando gli esercizi di riferimento con carichi sempre più alti.", "mus": "Registra un esercizio di riferimento per ogni gruppo muscolare per ottenere un rank in ciascuno.", "rel": "Il tuo miglior 1RM tra panca, squat e stacco diviso il tuo peso corporeo, con serie fino a 12 ripetizioni.", "lv": "Guadagni XP con ogni allenamento (50), ogni serie (10) e ogni record (50): salendo di livello sblocchi i gradi."};
+function slotIds(){
+  const g=goals(),s=PSTAT(),auto=BADGES.map(b=>({b,...bstate(b,s)})).filter(x=>x.t>0).sort((a,c)=>c.t-a.t).slice(0,3).map(x=>x.b.id);
+  return [0,1,2].map(i=>g.slots?(g.slots[i]??null):(auto[i]||null));
+}
+function setSlot(i,id){
+  let e=slotIds().map(v=>v===id?null:v);if(slotIds()[i]!==id)e[i]=id;
+  write('settings',{...goals(),slots:e});
+}
+function badgeDetail(id){
+  const b=BADGES.find(x=>x.id===id),s=PSTAT(),{v,t,next}=bstate(b,s),sl=slotIds();
+  const prog=next!=null?Math.min(100,(v-(t?b.th[t-1]:0))/(next-(t?b.th[t-1]:0))*100):100;
+  const ladder=[4,3,2,1,0].map(k=>{
+    const got=t>k,cur=t===k;
+    return `<div class="ladder ${got?'got':''} ${cur?'next':''}">${badgeSvg(b,k+1,44)}<div style="flex:1;min-width:0;text-align:left"><b>${TIERS[k]}</b><div class="sub">${bfmt(b,b.th[k])} ${esc(b.u)}</div></div><span class="sub" style="text-align:right">${got?'✓ Ottenuto':cur?`Mancano ${bfmt(b,Math.max(0,b.th[k]-v))}`:'Bloccato'}</span></div>`}).join('');
+  sheet(`<div class="row sp"><button class="ghost" data-a="profile">‹ Scheda</button><button class="ghost" data-a="close">Chiudi</button></div>
+  <div class="pbanner" style="--rc:${t?METAL[t][1]:'#7a84a6'}">${badgeSvg(b,t,120)}<h1 style="margin-top:8px">${esc(b.n)}</h1><div class="sub">${t?'Livello attuale: '+TIERS[t-1]:'Ancora bloccato'}</div></div>
+  <div class="label"><h3>Come ottenerlo</h3></div><div class="card" style="margin-top:0"><p>${esc(BHOW[b.id])}</p></div>
+  <div class="label"><h3>Il tuo progresso</h3></div><div class="card" style="margin-top:0"><div class="row sp"><b class="num" style="font-size:24px">${bfmt(b,v)}</b><span class="sub">${next!=null?'Prossimo: '+TIERS[t]+', '+bfmt(b,next)+' '+esc(b.u):'Livello massimo'}</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.max(3,prog)}%"></i></div></div>
+  <div class="label"><h3>Classifica del badge</h3></div><div class="plist">${ladder}</div>
+  <div class="label"><h3>Metti in mostra</h3></div>${t?`<div class="pslots" style="margin-top:0">${[0,1,2].map(i=>`<button class="pslot ${sl[i]===id?'on':''}" data-a="pset" data-i="${i}" data-v="${id}"><b>Riquadro ${i+1}</b><span class="sub">${sl[i]===id?'In mostra, tocca per togliere':sl[i]?esc(BADGES.find(x=>x.id===sl[i])?.n||''):'Vuoto'}</span></button>`).join('')}</div>`:'<p class="sub">Sblocca almeno il livello Bronzo per metterlo in mostra.</p>'}<div style="height:50px"></div>`,'badge');
+  $('#sheet').scrollTop=0;
+}
 let pSlot=null;
 function profile(){
   const s=PSTAT(),o=overall(),l=level(),g=goals(),st=BADGES.map(b=>({b,...bstate(b,s)}));
   const auto=st.filter(x=>x.t>0).sort((a,b)=>b.t-a.t).slice(0,3).map(x=>x.b.id);
   const slots=[0,1,2].map(i=>(g.slots&&g.slots[i]!==undefined?g.slots[i]:auto[i])||null);
   const col=o?o.color:'#7a84a6';
-  const slot=i=>{const x=st.find(y=>y.b.id===slots[i]);return `<button class="pslot ${pSlot===i?'on':''}" data-a="pslot" data-v="${i}">${x?badgeSvg(x.b,x.t,66):`<span class="pempty">+</span>`}<b>${x?esc(x.b.n):'Scegli'}</b><span class="sub">${x?(x.t?TIERS[x.t-1]:'Bloccato'):'Badge in mostra'}</span></button>`};
+  const slot=i=>{const x=st.find(y=>y.b.id===slots[i]);return `<button class="pslot ${pSlot===i?'on':''}" data-a="${x?'pdet':'pslot'}" data-v="${x?x.b.id:i}">${x?badgeSvg(x.b,x.t,66):`<span class="pempty">+</span>`}<b>${x?esc(x.b.n):'Scegli'}</b><span class="sub">${x?(x.t?TIERS[x.t-1]:'Bloccato'):'Badge in mostra'}</span></button>`};
   const list=st.map(({b,v,t,next})=>{
     const prog=next?Math.min(100,(v-(t?b.th[t-1]:0))/(next-(t?b.th[t-1]:0))*100):100;
     return `<button class="pb ${pSlot!==null?'pick':''}" data-a="pbadge" data-v="${b.id}">${badgeSvg(b,t,46)}<div style="min-width:0;flex:1;text-align:left"><b>${esc(b.n)}</b> <span class="sub">${t?TIERS[t-1]:'Bloccato'}</span><div class="sub">${next!=null?`Prossimo: ${TIERS[t]}, ${bfmt(b,v)} / ${bfmt(b,next)} ${b.u}`:`Completato, ${bfmt(b,v)} ${b.u}`}</div><div class="bar" style="margin-top:6px"><i style="width:${Math.max(3,prog)}%"></i></div></div></button>`}).join('');
@@ -1004,7 +1029,7 @@ function known(){
   return Object.entries(k);
 }
 let sheetKind='';
-function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='calc'||kind==='profile'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');queueMicrotask(syncNav)}
+function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='calc'||kind==='profile'||kind==='badge'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');queueMicrotask(syncNav)}
 const closeSheet=()=>{sheetKind='';$('#sheet').style.transform='';document.body.classList.remove('sheet');queueMicrotask(syncNav)};
 function picker(){
   sheet(`<div class="row sp"><h3>Aggiungi esercizio</h3><button class="ghost" data-a="${pickFor==='plan'?'back':'close'}">Chiudi</button></div>${pickFor==='draft'?'<button class="wide snap" data-a="snap" style="margin-top:8px">📷 Fotografa un macchinario</button>':''}<input id="search" placeholder="Cerca" aria-label="Cerca esercizio" style="margin-top:8px"><div class="chips">${['Tutti',...MUS].map((m,i)=>`<button class="${i?'':'on'}" data-a="chip" data-v="${i-1}">${m}</button>`).join('')}</div>
@@ -1065,8 +1090,10 @@ const A={
   themes:()=>{themes();return false},
   xp:()=>{xpPage();return false},
   profile:()=>{pSlot=null;profile();$('#sheet').scrollTop=0;return false},
+  pdet:d=>{badgeDetail(d.v);return false},
+  pset:d=>{setSlot(+d.i,d.v);badgeDetail(d.v);return false},
   pslot:d=>{pSlot=pSlot===+d.v?null:+d.v;const y=$('#sheet').scrollTop;profile();$('#sheet').scrollTop=y;return false},
-  pbadge:d=>{if(pSlot===null)return false;const b=BADGES.find(x=>x.id===d.v),x=bstate(b,PSTAT());if(!x.t){toast('Ancora bloccato');return false}const cur=[0,1,2].map(i=>goals().slots?.[i]!==undefined?goals().slots[i]:null);const auto=BADGES.map(y=>({y,...bstate(y,PSTAT())})).filter(z=>z.t>0).sort((a,c)=>c.t-a.t).slice(0,3).map(z=>z.y.id);const sl=[0,1,2].map(i=>cur[i]!==null?cur[i]:(goals().slots?null:auto[i]||null));sl[pSlot]=d.v;write('settings',{...goals(),slots:sl});pSlot=null;profile();return false},
+  pbadge:d=>{if(pSlot===null){badgeDetail(d.v);return false}const b=BADGES.find(x=>x.id===d.v),x=bstate(b,PSTAT());if(!x.t){toast('Ancora bloccato');return false}const cur=[0,1,2].map(i=>goals().slots?.[i]!==undefined?goals().slots[i]:null);const auto=BADGES.map(y=>({y,...bstate(y,PSTAT())})).filter(z=>z.t>0).sort((a,c)=>c.t-a.t).slice(0,3).map(z=>z.y.id);const sl=[0,1,2].map(i=>cur[i]!==null?cur[i]:(goals().slots?null:auto[i]||null));sl[pSlot]=d.v;write('settings',{...goals(),slots:sl});pSlot=null;profile();return false},
   snap:()=>{$('#cam').value='';$('#cam').click();return false},
   photoAdd:()=>{
     const name=$('#pn').value.trim(),m=$('#pm').value;
@@ -1167,7 +1194,7 @@ document.addEventListener('change',e=>{
 const ORDER=[0,2,1,3]; // ordine delle pagine come nella barra in basso
 let fromCal=false,depth=0,skipPop=false;
 const shown=()=>document.body.classList.contains('sheet')&&sheetKind!=='welcome';
-const sub=()=>sheetKind==='skins'||sheetKind==='calc'||(sheetKind==='pick'&&pickFor==='plan')||(sheetKind==='day'&&fromCal);
+const sub=()=>sheetKind==='badge'||sheetKind==='skins'||sheetKind==='calc'||(sheetKind==='pick'&&pickFor==='plan')||(sheetKind==='day'&&fromCal);
 function syncNav(){
   if(skipPop)return;
   const want=(tab?1:0)+(shown()?(sub()?2:1):0);
@@ -1178,7 +1205,7 @@ function syncNav(){
 }
 function stepBack(){
   if(document.body.classList.contains('sheet')){
-    if(sheetKind==='skins'||sheetKind==='calc')themes();else if(sheetKind==='pick'&&pickFor==='plan')editor();else if(sheetKind==='day'&&fromCal)calendar();else closeSheet();
+    if(sheetKind==='badge')profile();else if(sheetKind==='skins'||sheetKind==='calc')themes();else if(sheetKind==='pick'&&pickFor==='plan')editor();else if(sheetKind==='day'&&fromCal)calendar();else closeSheet();
   }else if(tab){go(0)}
 }
 addEventListener('popstate',e=>{
