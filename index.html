@@ -155,6 +155,7 @@ nav button.go{border-radius:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%
 .xpwrap{-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%);mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%);height:12px;background:var(--line);margin-top:8px}
 .xpwrap i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width 1s var(--ease)}
 .mission{display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-size:14px}.mission+.bar{margin-top:5px;height:5px}
+.b3cv{display:block;margin:6px auto 0;touch-action:none;cursor:grab}.b3ctl{display:none}.b3.on+.b3ctl{display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:6px}.b3info{min-height:34px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}.b3credit{font-size:10px;color:var(--mute);text-align:center;margin-top:6px}
 .ranks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .ranks button{background:var(--card);padding:12px 4px;display:grid;justify-items:center;gap:2px;font-weight:400}
 .ranks button:last-child:nth-child(odd){grid-column:span 2}
@@ -992,12 +993,105 @@ function skinPage(){
   const embHtml=`<p class="sub">Scegli lo stile degli stemmi. Vale per tutti i rank.</p><div class="embs">${Object.entries(EMB).map(([id,nm])=>`<button class="emb ${e===id?'on':''}" data-a="emb" data-v="${id}" aria-pressed="${e===id}"><b>${nm}</b><div class="rk4">${[1,3,5,7].map(i=>crest({i,div:i>5?'':'II'},'crest',id)).join('')}</div></button>`).join('')}</div>`;
   sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>${skinTab?'Stemmi':'Temi'}</h1>${tabs}${skinTab?embHtml:themesHtml}`,'skins');
 }
+// ===== Corpo 3D (BodyParts3D, CC BY-SA 2.1 JP, DBCLS) =====
+const B3={st:0,cv:null,gl:null,cols:[],labs:[],yaw:.35,pitch:.05,zoom:1,sel:-1};
+function b3Load(){
+  if(B3.st)return;B3.st=1;
+  fetch('body.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{
+    const hl=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl)));
+    let nv=0,nt=0;h.m.forEach(m=>{nv+=m[2];nt+=m[3]});
+    const Q=new Uint16Array(buf,4+hl,nv*3),I=new Uint16Array(buf,4+hl+nv*6,nt*3);
+    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),G=new Float32Array(nv),X=new Uint32Array(nt*3);
+    const s=h.s/1000,mn=h.min;
+    for(let i=0;i<nv;i++){const x=Q[i*3]*h.s+mn[0],y=Q[i*3+1]*h.s+mn[1],z=Q[i*3+2]*h.s+mn[2];P[i*3]=x/1000;P[i*3+1]=z/1000-.84;P[i*3+2]=-(y+100)/1000}
+    let vo=0,to=0;
+    h.m.forEach(([g,,v,t])=>{G.fill(g,vo,vo+v);for(let k=0;k<t*3;k++)X[to*3+k]=I[to*3+k]+vo;vo+=v;to+=t});
+    for(let t=0;t<nt;t++){const a=X[t*3]*3,b=X[t*3+1]*3,c=X[t*3+2]*3;
+      const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const o of[a,b,c]){N[o]+=nx;N[o+1]+=ny;N[o+2]+=nz}}
+    B3.d={P,N,G,X,nt};B3.st=2;b3Mount();
+  }).catch(()=>{B3.st=-1});
+}
+function b3Init(){
+  const cv=document.createElement('canvas');cv.className='b3cv';
+  const gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:false});
+  if(!gl||!gl.getExtension('OES_element_index_uint')){B3.st=-1;return false}
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+  const prog=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'n');gl.bindAttribLocation(p,2,'g');gl.linkProgram(p);return p};
+  const VS=`attribute vec3 p,n;attribute float g;uniform mat4 M,V;varying vec3 vn,vp;varying float vg;void main(){vec4 w=M*vec4(p,1.);vp=w.xyz;vn=mat3(M)*n;vg=g;gl_Position=V*w;}`;
+  const FS=`precision mediump float;varying vec3 vn,vp;varying float vg;uniform vec3 C[8];uniform float S;
+  void main(){vec3 n=normalize(vn);if(!gl_FrontFacing)n=-n;vec3 base=C[0];int gi=int(vg+.5);
+  for(int i=0;i<8;i++){if(i==gi)base=C[i];}
+  bool bone=gi==7;vec3 e=normalize(vec3(0.,.2,3.2)-vp);vec3 L1=normalize(vec3(.6,.8,.9)),L2=normalize(vec3(-.8,.3,-.6));
+  float d=max(dot(n,L1),0.)*.75+max(dot(n,L2),0.)*.35+.5*(n.y*.5+.5)*.6+.22;
+  float sp=pow(max(dot(n,normalize(L1+e)),0.),bone?18.:32.)*(bone?.25:.45);
+  float rim=pow(1.-max(dot(n,e),0.),3.)*.35;
+  float fib=1.;
+  vec3 c=base*d*fib+vec3(sp)+rim*vec3(.55,.6,.75);
+  if(S>-.5&&abs(vg-S)<.5)c=mix(c,vec3(1.),.22);
+  gl_FragColor=vec4(pow(c,vec3(.95)),1.);}`;
+  const PFS=`precision mediump float;varying float vg;void main(){gl_FragColor=vec4((vg+1.)/255.,0.,0.,1.);}`;
+  B3.p=prog(VS,FS);B3.pp=prog(VS,PFS);
+  const buf=(a,t)=>{const b=gl.createBuffer();gl.bindBuffer(t||gl.ARRAY_BUFFER,b);gl.bufferData(t||gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);return b};
+  const d=B3.d;B3.bp=buf(d.P);B3.bn=buf(d.N);B3.bg=buf(d.G);B3.bi=buf(d.X,gl.ELEMENT_ARRAY_BUFFER);
+  B3.cv=cv;B3.gl=gl;b3Input(cv);return true;
+}
+function b3Mat(){
+  const cy=Math.cos(B3.yaw),sy=Math.sin(B3.yaw),cp=Math.cos(B3.pitch),spp=Math.sin(B3.pitch);
+  const M=[cy,spp*sy,-cp*sy,0, 0,cp,spp,0, sy,-spp*cy,cp*cy,0, 0,0,0,1];
+  const a=B3.cv.width/B3.cv.height,f=1/Math.tan(.26),zn=.1,zf=20,dist=3.35/B3.zoom,ty=-B3.ty||0;
+  const V=[f/a,0,0,0, 0,f,0,0, 0,0,(zf+zn)/(zn-zf),-1, 0,ty*f,(2*zf*zn)/(zn-zf)-dist*(zf+zn)/(zn-zf),dist];
+  return [M,V];
+}
+function b3Draw(pick){
+  const gl=B3.gl,cv=B3.cv;if(!gl)return;
+  const [M,V]=b3Mat(),pr=pick?B3.pp:B3.p;
+  gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(pr);
+  gl.uniformMatrix4fv(gl.getUniformLocation(pr,'M'),false,M);gl.uniformMatrix4fv(gl.getUniformLocation(pr,'V'),false,V);
+  if(!pick){gl.uniform3fv(gl.getUniformLocation(pr,'C'),new Float32Array(B3.rgb));gl.uniform1f(gl.getUniformLocation(pr,'S'),B3.sel)}
+  [[B3.bp,3],[B3.bn,3],[B3.bg,1]].forEach(([b,n],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)});
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,B3.bi);gl.drawElements(gl.TRIANGLES,B3.d.nt*3,gl.UNSIGNED_INT,0);
+}
+let b3Raf=0;const b3Req=()=>{if(!b3Raf)b3Raf=requestAnimationFrame(()=>{b3Raf=0;b3Draw()})};
+function b3Pick(x,y){
+  const gl=B3.gl,cv=B3.cv,r=cv.getBoundingClientRect(),px=Math.round((x-r.left)/r.width*cv.width),py=Math.round((1-(y-r.top)/r.height)*cv.height);
+  b3Draw(true);const o=new Uint8Array(4);gl.readPixels(px,py,1,1,gl.RGBA,gl.UNSIGNED_BYTE,o);b3Draw();
+  return o[3]?o[0]-1:-1;
+}
+function b3Input(cv){
+  const pts=new Map();let moved=0,d0=0,z0=1;
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size===2){const[a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);z0=B3.zoom}});
+  cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2){const[a,b]=[...pts.values()];B3.zoom=Math.max(.8,Math.min(3.2,z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0));moved=99}
+    else{moved+=Math.abs(dx)+Math.abs(dy);B3.yaw+=dx*.011;B3.pitch=Math.max(-.6,Math.min(.6,B3.pitch+dy*.006));if(B3.zoom>1)B3.ty=Math.max(-.8,Math.min(.8,(B3.ty||0)))}
+    b3Req()});
+  const up=e=>{const was=pts.size;pts.delete(e.pointerId);if(was===1&&moved<8){const g=b3Pick(e.clientX,e.clientY);b3Select(g>=0&&g<6?g:-1)}};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
+  cv.addEventListener('wheel',e=>{e.preventDefault();B3.zoom=Math.max(.8,Math.min(3.2,B3.zoom*(e.deltaY<0?1.1:.9)));b3Req()},{passive:false});
+}
+function b3Select(g){B3.sel=g;const el=document.getElementById('b3info');if(el)el.innerHTML=g<0?'<span class="sub">Tocca un muscolo · trascina per ruotare · pizzica per ingrandire</span>':`<b>${MUS[g]}</b> <span class="sub">${esc(B3.labs[g]||'')}</span> <button class="ghost" data-a="muscle" data-v="${g}">Dettagli ›</button>`;b3Req()}
+function b3Rgb(c){const t=document.createElement('i');t.style.color=c;document.body.appendChild(t);const m=getComputedStyle(t).color.match(/\d+(\.\d+)?/g);t.remove();return m?m.slice(0,3).map(x=>(+x/255)**2.2):null}
+function b3Mount(){
+  const host=document.getElementById('b3');if(!host)return;
+  if(B3.st===0)b3Load();if(B3.st!==2)return;
+  if(!B3.gl&&!b3Init())return;
+  const RED=[.42,.06,.05],cols=B3.cols;
+  B3.rgb=[];for(let g=0;g<8;g++){let c;
+    if(g===7)c=[.72,.64,.5];else if(g===6)c=RED;else{const r=cols[g]&&!/--line/.test(cols[g])?b3Rgb(cols[g]):null;c=r?RED.map((x,i)=>x*.35+r[i]*.65):[.3,.13,.12]}
+    B3.rgb.push(...c)}
+  const w=host.clientWidth||340,hh=Math.round(w*1.25),dpr=Math.min(2,devicePixelRatio||1);
+  B3.cv.style.width=w+'px';B3.cv.style.height=hh+'px';B3.cv.width=w*dpr;B3.cv.height=hh*dpr;
+  host.innerHTML='';host.appendChild(B3.cv);host.classList.add('on');b3Select(B3.sel);b3Draw();
+}
+function b3Turn(back){const t0=B3.yaw,t1=back?Math.PI+.25:.35,k=Math.round((t0-t1)/(2*Math.PI));const tg=t1+k*2*Math.PI,st=performance.now();
+  const f=n=>{const q=Math.min(1,(n-st)/450),e=q<.5?2*q*q:1-(-2*q+2)**2/2;B3.yaw=t0+(tg-t0)*e;b3Draw();if(q<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function muscles(count){
   const up=mapMode==='up',rk=mapMode==='rank',t=trend();
   const color=m=>rk?(rankOf(m)?.color||'var(--line)'):up?(t[m]==null?'var(--line)':t[m]>1?'#1fb574':t[m]<-1?'#ee4d5f':'#f2b01e'):(!count[m]?'var(--line)':count[m]<6?'#a9c4ff':count[m]<12?'#5b82f0':'#3438c9');
   const key=rk?RANKS.map(r=>[r[1],r[0]]):up?[['#1fb574','Migliorato (oltre +1%)'],['#f2b01e','Stabile'],['#ee4d5f','In calo (oltre −1%)'],['var(--line)','Servono 2 allenamenti']]:[['#a9c4ff','1–5 serie'],['#5b82f0','6–11 serie'],['#3438c9','12 o più'],['var(--line)','Non allenato']];
   const list=up?Object.entries(t).filter(([m])=>m<6).map(([m,v])=>`${MUS[m]} ${v>0?'+':''}${fmt(v)}%`).join(', '):'';
-  return `<div class="card"><h3>I tuoi muscoli</h3><div class="seg"><button class="${rk?'on':''}" data-a="map" data-v="rank">Rank</button><button class="${up?'on':''}" data-a="map" data-v="up">Miglioramento</button><button class="${up||rk?'':'on'}" data-a="map" data-v="vol">Serie</button></div>${body(color)}<div class="legend">${key.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div><p class="sub" style="text-align:center;margin-top:8px">${rk?'Dal più basso (Rame) al più alto (Campione)':up?(list||'Confronta le ultime due volte di ogni esercizio'):'Conta le serie da lunedì a oggi'}</p></div>${rk?ranks():''}`;
+  return `<div class="card"><h3>I tuoi muscoli</h3><div class="seg"><button class="${rk?'on':''}" data-a="map" data-v="rank">Rank</button><button class="${up?'on':''}" data-a="map" data-v="up">Miglioramento</button><button class="${up||rk?'':'on'}" data-a="map" data-v="vol">Serie</button></div>${(B3.cols=[0,1,2,3,4,5].map(color),B3.labs=[0,1,2,3,4,5].map(m=>rk?(rankOf(m)?.full||'Ancora non valutato'):up?(t[m]==null?'Servono 2 allenamenti':`${t[m]>0?'+':''}${fmt(t[m])}%`):`${count[m]||0} serie questa settimana`),'')}<div id="b3" class="b3">${body(color)}</div><div class="b3ctl"><div id="b3info" class="b3info"></div><div class="seg"><button data-a="b3f">Fronte</button><button data-a="b3b">Retro</button></div><div class="b3credit">Modello 3D: BodyParts3D © DBCLS, CC BY-SA 2.1 JP</div></div><div class="legend">${key.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div><p class="sub" style="text-align:center;margin-top:8px">${rk?'Dal più basso (Rame) al più alto (Campione)':up?(list||'Confronta le ultime due volte di ogni esercizio'):'Conta le serie da lunedì a oggi'}</p></div>${rk?ranks():''}`;
 }
 function level(){
   const w=all('workout'),xp=w.reduce((a,x)=>a+50+x.ex.reduce((b,e)=>b+e.sets.length*10,0)+(x.prs||0)*50,0)+(goals().bonus||0);
@@ -1382,7 +1476,7 @@ function storico(){
   const w=all('workout').reverse();
   return `<h1>Storico</h1>${w.length?w.map(x=>`<div class="card"><div class="row sp"><div><h3>${esc(x.name)}</h3><div class="sub">${day(x.date)}, ${x.min} min${vol(x)?", "+fmt(vol(x))+" kg":""}${x.prs?', '+x.prs+' record':''}</div></div><div class="row"><button class="ghost" data-a="weOpen" data-v="${esc(x.id)}">Modifica</button><button class="ghost" data-a="delW" data-v="${esc(x.id)}">${armed===x.id?'Conferma':'Elimina'}</button></div></div>${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:timed(e)?`${fmt(s.reps)} s`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}</div>`).join(''):'<div class="card"><p>Qui trovi gli allenamenti salvati.</p><button class="pri wide" data-a="tab" data-v="1">Fai il primo</button></div>'}`;
 }
-function render(){applySkin();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join('')+METAL.map(([h,m],i)=>`<linearGradient id="m${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${h}"/><stop offset=".55" stop-color="${m}"/><stop offset=".7" stop-color="${h}"/><stop offset="1" stop-color="${m}"/></linearGradient>`).join('')+'<radialGradient id="vol" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>');$('#v'+tab).innerHTML=[home,train,progress,storico][tab]();if(tab===1)place()}
+function render(){applySkin();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join('')+METAL.map(([h,m],i)=>`<linearGradient id="m${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${h}"/><stop offset=".55" stop-color="${m}"/><stop offset=".7" stop-color="${h}"/><stop offset="1" stop-color="${m}"/></linearGradient>`).join('')+'<radialGradient id="vol" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>');$('#v'+tab).innerHTML=[home,train,progress,storico][tab]();if(tab===1)place();if(tab===2)b3Mount()}
 function go(n){tab=n;document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n));document.querySelectorAll('nav [data-a=tab]').forEach(b=>b.classList.toggle('on',+b.dataset.v===n));render();scrollTo(0,0);queueMicrotask(syncNav)}
 
 function exercise(name,m,n){
@@ -1419,6 +1513,7 @@ const A={
     else{open=0;draft={name:'Libero',start:Date.now(),ex:[exercise(name,+m)]};closeSheet();go(1)}
     return false},
   muscle:d=>{musclePage(+d.v);return false},
+  b3f:()=>{b3Turn(false);return false},b3b:()=>{b3Turn(true);return false},
   tint:()=>{write('settings',{...goals(),tint:goals().tint===false});render();themes();return false},
   sec:d=>{const x=draft.ex[d.i].sets[d.j];x.reps=Math.max(0,(+x.reps||0)+ +d.v);$(`#s${d.i}-${d.j}-reps`).value=x.reps;return false},
   restbar:()=>{write('settings',{...goals(),restbar:goals().restbar===false});if(goals().restbar===false)stopRest();themes();return false},
