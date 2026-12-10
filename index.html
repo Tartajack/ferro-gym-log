@@ -396,17 +396,18 @@ input,select{text-align:center;text-align-last:center}
 
 .pbanner>svg{margin-left:auto;margin-right:auto}
 @media (prefers-reduced-motion:no-preference){
-.player,.ranks button,.pb,.pslot,.pbanner,.ladder{--ta:8;transform:perspective(650px) rotateX(calc(var(--py,var(--gy,0))*var(--ta)*-1deg)) rotateY(calc(var(--px,var(--gx,0))*var(--ta)*1deg));transform-style:preserve-3d;transition:transform .14s linear;will-change:transform}
-.pb,.ladder{--ta:3}.pbanner{--ta:11}.player{--ta:4}.ranks button{--ta:3.5}.pslot{--ta:10}
+.player,.ranks button,.pslot,.pbanner{--ta:8;transform:perspective(650px) rotateX(calc(var(--py,var(--gy,0))*var(--ta)*-1deg)) rotateY(calc(var(--px,var(--gx,0))*var(--ta)*1deg));transform-style:preserve-3d;transition:transform .14s linear;will-change:transform}
+.pbanner{--ta:11}.player{--ta:4}.ranks button{--ta:3.5}.pslot{--ta:10}
 .player .emblem{translate:calc(var(--px,var(--gx,0))*-3.5px) calc(var(--py,var(--gy,0))*-3px) 30px;filter:drop-shadow(calc(var(--px,var(--gx,0))*-3px) calc(var(--py,var(--gy,0))*-2.5px + 8px) 9px #0009)}
 .player h2{translate:calc(var(--px,var(--gx,0))*-2px) calc(var(--py,var(--gy,0))*-1.6px) 16px}
 .player .sub{translate:calc(var(--px,var(--gx,0))*-1.2px) 0 16px}
 .player::before{translate:calc(var(--px,var(--gx,0))*6px) calc(var(--py,var(--gy,0))*5px) -20px}
 .ranks button .crest{translate:calc(var(--px,var(--gx,0))*-2.4px) calc(var(--py,var(--gy,0))*-2.0px) 16px;filter:drop-shadow(calc(var(--px,var(--gx,0))*-2px) calc(var(--py,var(--gy,0))*-1.6px + 5px) 5px #0008)}
 .ranks button b{translate:0 0 8px}
-.pb svg,.pslot svg,.pbanner svg,.ladder svg{translate:calc(var(--px,var(--gx,0))*-7px) calc(var(--py,var(--gy,0))*-6px) 40px;filter:drop-shadow(calc(var(--px,var(--gx,0))*-6px) calc(var(--py,var(--gy,0))*-5px + 6px) 7px #000a)}
+.pslot svg,.pbanner svg{translate:calc(var(--px,var(--gx,0))*-7px) calc(var(--py,var(--gy,0))*-6px) 40px;filter:drop-shadow(calc(var(--px,var(--gx,0))*-6px) calc(var(--py,var(--gy,0))*-5px + 6px) 7px #000a)}
 .pbanner svg{translate:calc(var(--px,var(--gx,0))*-12px) calc(var(--py,var(--gy,0))*-10px) 70px}
-.bshn{transform:translateX(calc((var(--px,var(--gx,0)) + 1)*58px));transition:transform .14s linear}
+.bshn{transform:translateX(-70px)}
+.pslot .bshn,.pbanner .bshn{transform:translateX(calc((var(--px,var(--gx,0)) + 1)*58px));transition:transform .14s linear}
 .ranks button::after,.pbanner::after,.pslot::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle 150px at calc(50% + var(--px,var(--gx,0))*45%) calc(40% + var(--py,var(--gy,0))*45%),#ffffff30,transparent);mix-blend-mode:soft-light}
 .ranks button,.pbanner,.pslot{position:relative}
 }
@@ -1832,7 +1833,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname
 /* Effetto 3D e parallasse: inclinazione col dito/mouse o col giroscopio */
 (()=>{
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const SEL='.player,.ranks button,.pb,.pslot,.pbanner,.ladder',root=document.documentElement;
+  const SEL='.player,.ranks button,.pslot,.pbanner',root=document.documentElement;
   let cur=null,rel=0,gyro=false;
   const clr=el=>{if(!el)return;el.style.removeProperty('--px');el.style.removeProperty('--py')};
   const aim=(el,x,y)=>{const r=el.getBoundingClientRect();if(!r.width)return;
