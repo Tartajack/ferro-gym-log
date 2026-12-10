@@ -435,7 +435,7 @@ const PLANS={'Push':['Panca piana','Military press','Panca inclinata manubri','A
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{const t=Date.now();if(!(LS.warned>t-30000)){LS.warned=t;setTimeout(()=>{try{toast('Memoria del telefono piena: questo dato non è stato salvato. Esporta un backup.')}catch{}},0)}return false}}};
 // Chiede al browser di non cancellare i dati (Safari può farlo con le web app poco usate)
 try{navigator.storage?.persist?.()}catch{}
-let items=LS.get('ferro.items',{}),draft=LS.get('ferro.draft',null),col=null,pending=[],sync='Collegamento al salvataggio…',tab=0,chartEx=null,armed=null;
+let items=LS.get('ferro.items',{}),draft=LS.get('ferro.draft',null),col=null,sync='Collegamento al salvataggio…',tab=0,chartEx=null,armed=null;
 let open=0,mapMode='rank',builder=null,pickFor='draft';
 
 const all=t=>Object.values(items).filter(x=>x.type===t).sort((a,b)=>a.date-b.date);
@@ -496,14 +496,38 @@ const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(
 const day=d=>new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
 const fmt=n=>(Math.round(n*10)/10).toLocaleString('it-IT');
 
+// Ogni modifica va prima sul telefono e in una coda (ferro.outbox) che sopravvive alla chiusura dell'app.
+// Appena c'è la connessione al tuo account la coda viene inviata, e solo allora svuotata.
+let outbox=LS.get('ferro.outbox',{}),flushing=false,connecting=false,offNote=0;
+const saveOutbox=()=>LS.set('ferro.outbox',outbox);
 async function write(id,val){
   if(val)items[id]=val;else delete items[id];
   LS.set('ferro.items',items);
-  if(!col){pending.push([id,val]);return}
-  try{val?await col.doc(id).set(val):await col.doc(id).delete()}catch{toast('Salvataggio online non riuscito. I dati restano su questo dispositivo.')}
+  outbox[id]=val||null;saveOutbox();
+  flush();
+}
+async function flush(){
+  if(!col||flushing)return;
+  flushing=true;
+  try{
+    for(const id of Object.keys(outbox)){
+      const val=outbox[id],sent=JSON.stringify(val);
+      try{val?await col.doc(id).set(val):await col.doc(id).delete()}
+      catch{
+        if(Date.now()-offNote>60000){offNote=Date.now();toast('Sei offline: salvato sul telefono, lo invio al tuo account appena torna la rete')}
+        return;
+      }
+      // Se nel frattempo è cambiato di nuovo, resta in coda per il prossimo invio
+      if(JSON.stringify(outbox[id])===sent){delete outbox[id];saveOutbox()}
+    }
+    if(!Object.keys(outbox).length)sync='Salvato nel tuo account';
+  }finally{flushing=false}
+  if(Object.keys(outbox).length)setTimeout(flush,15000);
 }
 async function connect(){
-  const fail=()=>{sync='Dati salvati solo su questo dispositivo';render()};
+  if(col||connecting)return;
+  connecting=true;
+  const fail=()=>{connecting=false;sync=Object.keys(outbox).length?'Salvato sul telefono, in attesa della rete':'Dati salvati solo su questo dispositivo';render()};
   const timer=setTimeout(fail,10000);
   try{
     const db=await window.claude?.use('db'),user=await window.claude?.use('user');
@@ -511,18 +535,21 @@ async function connect(){
     const c=db.collection('data/users/'+await user.id());
     c.onSnapshot(snap=>{
       if(snap.metadata?.fromCache)return;
-      clearTimeout(timer);
+      clearTimeout(timer);connecting=false;
       const next={};snap.docs.forEach(d=>next[d.id]=JSON.parse(JSON.stringify(d.data())));
+      // Le modifiche fatte offline e non ancora inviate vincono sui dati dell'account
+      for(const [id,v] of Object.entries(outbox))v?next[id]=v:delete next[id];
       const first=!col,was=JSON.stringify(items);col=c;
-      const q=pending;pending=[];
-      q.forEach(([id,v])=>v?next[id]=v:delete next[id]);
-      items=next;LS.set('ferro.items',items);sync='Salvato nel tuo account';
-      if(first)q.forEach(([id,v])=>write(id,v));
+      items=next;LS.set('ferro.items',items);
+      sync=Object.keys(outbox).length?'Invio delle modifiche fatte offline…':'Salvato nel tuo account';
+      flush();
       if(!document.activeElement?.matches('input,select'))render();
       if(sheetKind==='welcome'&&first&&was!==JSON.stringify(items))goals().greet===false?closeSheet():welcome();
     },()=>{clearTimeout(timer);fail()});
   }catch{clearTimeout(timer);fail()}
 }
+// Quando torna la rete: si collega se non era riuscito, poi invia la coda
+addEventListener('online',()=>{col?flush():connect()});
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e.t);e.t=setTimeout(()=>e.classList.remove('on'),2800)}
 const HEAVY=['Squat','Front squat','Stacco da terra','Stacco sumo','Rack pull','Panca piana','Military press','Rematore bilanciere','Pendlay row','Hip thrust'];
