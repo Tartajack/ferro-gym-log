@@ -1,8 +1,12 @@
 // Rete prima, copia salvata se sei offline
-const CACHE='ferro-v2';
-const FILES=['./','index.html','manifest.webmanifest','manubrio-192.png','manubrio-512.png'];
+const CACHE='ferro-v3';
+const FILES=['./','index.html','manifest.webmanifest','manubrio-180.png','manubrio-192.png','manubrio-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+// Cancella le cache delle versioni precedenti
+self.addEventListener('activate',e=>e.waitUntil(
+  caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ferro-')&&k!==CACHE).map(k=>caches.delete(k))))
+    .then(()=>self.clients.claim())
+));
 self.addEventListener('fetch',e=>{
   const r=e.request;
   if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
