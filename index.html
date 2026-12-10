@@ -469,6 +469,13 @@ label.switch{font-weight:700;cursor:pointer;text-align:center}.sech{display:flex
 .exctl{display:flex;align-items:center;gap:8px;margin-top:10px}.exctl input[type=range]{flex:1;min-width:0}.exctl .ghost{min-width:40px;padding:8px 10px}.exrate button{padding:6px 8px;font-size:12px}
 .cu{margin-top:8px}.cu.off{opacity:.55}.cu h4{margin:16px 0 8px;font-size:13px;color:var(--mute);font-weight:700;letter-spacing:.04em;text-transform:uppercase}.swr{display:flex;flex-wrap:wrap;gap:10px}.sw{width:38px;height:38px;min-height:0;border-radius:50%;padding:0;border:2px solid var(--line);clip-path:none!important;position:relative;overflow:hidden}.sw.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}.sw.rk{width:auto;border-radius:20px;padding:0 14px;font-size:13px;font-weight:700;background:var(--card);color:var(--ink)}.sw.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.cu .seg button{font-size:13px}
 :root[data-skin="custom"][style*="color-scheme: light"] .player h2,:root[data-skin="custom"][style*="color-scheme: light"] th[style]{color:color-mix(in srgb,var(--c) 58%,#000)!important}
+details.wk{padding:0}details.wk>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:16px;font-weight:700;text-transform:capitalize;min-height:48px}
+details.wk>summary::-webkit-details-marker{display:none}
+details.wk>summary i{width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .25s;margin-right:4px}
+details.wk[open]>summary i{transform:rotate(-135deg)}
+details.wk .wkb{padding:0 16px 16px;animation:wkin .25s ease}
+.wsum{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent);font-size:.9rem}
+@keyframes wkin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -2124,10 +2131,20 @@ function workoutEditor(){
   <button class="ghost wide" data-a="weSetAdd" data-i="${i}">+ Serie</button></div>`}).join('')}
   <button class="wide" data-a="weAdd">+ Aggiungi esercizio</button><button class="pri wide" data-a="weSave">Salva modifiche</button><button class="ghost wide" data-a="weBack">Annulla</button>`,'wedit');
 }
+let openW=new Set();
+function wSum(x){
+  const sets=x.ex.reduce((a,e)=>a+e.sets.length,0),v=vol(x),km=x.ex.reduce((a,e)=>a+(muscle(e)===6?e.sets.reduce((b,s)=>b+(+s.kg||0),0):0),0);
+  let best=null;x.ex.forEach(e=>{if(muscle(e)===6||timed(e))return;e.sets.forEach(s=>{const sc=(+s.kg||0)*(+s.reps||0);if(sc>0&&(!best||sc>best.sc))best={sc,n:e.name,kg:s.kg,r:s.reps}})});
+  const p=[x.ex.length+(x.ex.length===1?' esercizio':' esercizi'),sets+(sets===1?' serie':' serie')];
+  if(v)p.push(fmt(v)+' kg sollevati');if(km)p.push(fmt(km)+' km');
+  if(best)p.push('Top: '+best.n+' '+(best.kg>0?fmt(best.kg)+'×':'')+fmt(best.r));
+  return p.join(' · ')}
+const wDate=d=>new Date(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function storico(){
   const w=all('workout').reverse();
-  return `<h1>Storico</h1>${w.length?w.map(x=>`<div class="card"><div class="row sp"><div><h3>${esc(x.name)}</h3><div class="sub">${day(x.date)}, ${x.min} min${vol(x)?", "+fmt(vol(x))+" kg":""}${x.prs?', '+x.prs+' record':''}</div></div><div class="row"><button class="ghost" data-a="weOpen" data-v="${esc(x.id)}">Modifica</button><button class="ghost" data-a="delW" data-v="${esc(x.id)}">${armed===x.id?'Conferma':'Elimina'}</button></div></div>${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:timed(e)?`${fmt(s.reps)} s`:nokg(e)&&!(s.kg>0)?`${fmt(s.reps)} rip`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}</div>`).join(''):'<div class="card"><p>Qui trovi gli allenamenti salvati.</p><button class="pri wide" data-a="tab" data-v="1">Fai il primo</button></div>'}`;
+  return `<h1>Storico</h1>${w.length?w.map(x=>`<details class="card wk" data-wid="${esc(x.id)}" ${openW.has(x.id)?'open':''}><summary><span>${esc(wDate(x.date))}</span><i aria-hidden="true"></i></summary><div class="wkb"><h3>${esc(x.name)}</h3><div class="sub">${x.min} min${x.prs?' · '+x.prs+' record':''}</div><p class="wsum">${esc(wSum(x))}</p>${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:timed(e)?`${fmt(s.reps)} s`:nokg(e)&&!(s.kg>0)?`${fmt(s.reps)} rip`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}<div class="row" style="margin-top:12px"><button class="ghost" data-a="weOpen" data-v="${esc(x.id)}">Modifica</button><button class="ghost" data-a="delW" data-v="${esc(x.id)}">${armed===x.id?'Conferma':'Elimina'}</button></div></div></details>`).join(''):'<div class="card"><p>Qui trovi gli allenamenti salvati.</p><button class="pri wide" data-a="tab" data-v="1">Fai il primo</button></div>'}`;
 }
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('wk')){d.open?openW.add(d.dataset.wid):openW.delete(d.dataset.wid)}},true);
 function render(){applySkin();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join('')+METAL.map(([h,m],i)=>`<linearGradient id="m${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${h}"/><stop offset=".55" stop-color="${m}"/><stop offset=".7" stop-color="${h}"/><stop offset="1" stop-color="${m}"/></linearGradient>`).join('')+'<radialGradient id="vol" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>');$('#v'+tab).innerHTML=[home,train,progress,storico][tab]();if(tab===1)place();if(tab===2)b3Mount()}
 function go(n){tab=n;document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n));document.querySelectorAll('nav [data-a=tab]').forEach(b=>b.classList.toggle('on',+b.dataset.v===n));render();scrollTo(0,0);queueMicrotask(syncNav)}
 

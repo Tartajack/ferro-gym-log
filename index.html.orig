@@ -467,6 +467,8 @@ input,select{text-align:center;text-align-last:center}
 label.switch{font-weight:700;cursor:pointer;text-align:center}.sech{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:12px;padding:14px;background:var(--bg);border-radius:14px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:left}.sech i{font-style:normal;font-size:20px;line-height:1;transition:transform .2s}.sech[aria-expanded=true] i{transform:rotate(90deg)}.sech[aria-expanded=true]{color:var(--ink)}.secb{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .42s cubic-bezier(.2,.9,.25,1),opacity .3s}.secb>div{overflow:hidden;min-height:0}.secb.open{grid-template-rows:1fr;opacity:1}.secb.open .switch{animation:secin .42s cubic-bezier(.2,.9,.25,1) both}.secb.open .switch:nth-child(2){animation-delay:.05s}.secb.open .switch:nth-child(3){animation-delay:.1s}@keyframes secin{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.secb,.secb.open .switch{transition:none;animation:none}}
 .pcls{font:700 15px var(--fb);letter-spacing:.14em;text-transform:uppercase;margin:2px 0 4px}.patt{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.pa{display:grid;gap:4px;padding:12px 14px;background:var(--card);border-radius:16px}.pa b{font-size:28px;line-height:1}.pa .bar{height:6px}.prk{display:grid;grid-template-columns:70px 1fr auto;gap:10px;align-items:center;padding:5px 0}.prk span{font-size:14px;font-weight:600}.prk b{font-size:13px;min-width:78px;text-align:right}.prk .bar{height:8px}
 .exctl{display:flex;align-items:center;gap:8px;margin-top:10px}.exctl input[type=range]{flex:1;min-width:0}.exctl .ghost{min-width:40px;padding:8px 10px}.exrate button{padding:6px 8px;font-size:12px}
+.cu{margin-top:8px}.cu.off{opacity:.55}.cu h4{margin:16px 0 8px;font-size:13px;color:var(--mute);font-weight:700;letter-spacing:.04em;text-transform:uppercase}.swr{display:flex;flex-wrap:wrap;gap:10px}.sw{width:38px;height:38px;min-height:0;border-radius:50%;padding:0;border:2px solid var(--line);clip-path:none!important;position:relative;overflow:hidden}.sw.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}.sw.rk{width:auto;border-radius:20px;padding:0 14px;font-size:13px;font-weight:700;background:var(--card);color:var(--ink)}.sw.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.cu .seg button{font-size:13px}
+:root[data-skin="custom"][style*="color-scheme: light"] .player h2,:root[data-skin="custom"][style*="color-scheme: light"] th[style]{color:color-mix(in srgb,var(--c) 58%,#000)!important}
 </style>
 </head>
 <body>
@@ -970,10 +972,11 @@ async function demo(on){
   else for(const id of demoIds())await write(id,null);
   demoBusy=false;render();toast(on?'Dati di prova pronti':'Dati di prova cancellati');
 }
-const SKINS={minimal:['Minimal','#fafaf8','#111111'],minimaldark:['Minimal scuro','#0e0e10','#f2f2f2'],partenonealba:['Partenone alba','#f2cbd0','#c9894f'],partenonescuro:['Partenone scuro','#5b3a6e','#e8bf62'],partenone:['Partenone','#e8d9ae','#c79a3a'],ios:['iPhone chiaro','#f2f2f7','#007aff'],iosdark:['iPhone scuro','#000000','#0a84ff'],arena:['Arena','#3a1d78','#2ee6ff'],studio:['Studio','#171920','#8b7cff'],aurora:['Aurora','#5b3fe0','#b04ad8'],notte:['Mezzanotte','#151a2c','#5a6ae0'],neon:['Neon','#7a12a8','#22e4ee'],lava:['Lava','#a3231b','#ffb627'],oceano:['Oceano','#005f86','#35c4b5'],oro:['Nero e oro','#181716','#e8b93c']};
+const SKINS={minimal:['Minimal','#fafaf8','#111111'],minimaldark:['Minimal scuro','#0e0e10','#f2f2f2'],partenone:['Partenone','#e8d9ae','#c79a3a'],partenonescuro:['Partenone scuro','#5b3a6e','#e8bf62'],custom:['Personalizzato','#171920','#8b7cff']};
 function tint(){
   const root=document.documentElement,keys=['--acc','--acc2','--on','--g1','--g2'];
   keys.forEach(k=>root.style.removeProperty(k));
+  if(root.dataset.skin==='custom')cuAccent();
   const o=goals().tint===false?null:overall();if(!o)return;
   const [hi,mid,lo]=METAL[o.i],bg=getComputedStyle(root).getPropertyValue('--bg').trim().slice(1);
   const full=bg.length===3?[...bg].map(c=>c+c).join(''):bg,dark=parseInt(full.slice(0,2),16)+parseInt(full.slice(2,4),16)+parseInt(full.slice(4,6),16)<384;
@@ -981,8 +984,41 @@ function tint(){
   const val=dark?[mix(mid,55,hi),hi,'#0b0b10',lo,mix(mid,55,'#000')]:[mix(mid,35,lo),mid,'#ffffff',lo,mix(mid,60,lo)];
   keys.forEach((k,i)=>root.style.setProperty(k,val[i]));
 }
-function applySkin(){const k=goals().skin??'arena';if(SKINS[k])document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;tint();document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())}
-const PREV={minimal:['#fafaf8','#ffffff','#111111',10],minimaldark:['#0e0e10','#18181b','#f2f2f2',10],partenonealba:['#f9e4dd','#ffffff','#c9894f',22],partenonescuro:['#1d1840','#2c2640','#e8bf62',22],partenone:['#f7f3ea','#ffffff','#c79a3a',22],ios:['#f2f2f7','#ffffff','#007aff',14],iosdark:['#000000','#1c1c1e','#0a84ff',14],arena:['#070a14','#101628','#2ee6ff',12],studio:['#0e0f14','#171920','#8b7cff',10],aurora:['#f1effb','#ffffff','#6246ea',10],notte:['#0b0e1a','#151a2c','#7c8cff',10],neon:['#07060d','#121020','#22e4ee',2],lava:['#120b0a','#1f1412','#ff6b35',6],oceano:['#e8f4f6','#ffffff','#006f8e',12],oro:['#0c0c0c','#181716','#e8b93c',4]};
+const CU_OLD={ios:{m:'light',a:'#007aff',b:'#34c759',bg:'neutro',f:'sistema',s:'tonda'},iosdark:{m:'dark',a:'#0a84ff',b:'#30d158',bg:'puro',f:'sistema',s:'tonda'},arena:{m:'dark',a:'#2ee6ff',b:'#b6ff3c',bg:'tinto',f:'tecnico',s:'netto'},studio:{m:'dark',a:'#8b7cff',b:'#3ddc97',bg:'neutro',f:'moderno',s:'tonda'},aurora:{m:'light',a:'#6246ea',b:'#00a88f',bg:'tinto',f:'moderno',s:'tonda'},notte:{m:'dark',a:'#7c8cff',b:'#2fd6bb',bg:'tinto',f:'moderno',s:'tonda'},neon:{m:'dark',a:'#22e4ee',b:'#c6f432',bg:'puro',f:'tecnico',s:'netto'},lava:{m:'dark',a:'#ff6b35',b:'#ffb627',bg:'tinto',f:'moderno',s:'tonda'},oceano:{m:'light',a:'#006f8e',b:'#35c4b5',bg:'tinto',f:'moderno',s:'tonda'},oro:{m:'dark',a:'#e8b93c',b:'#7fc98b',bg:'puro',f:'moderno',s:'tonda'}};
+const CU_BASE=['--bg','--card','--ink','--mute','--line','--fd','--fb','--cut'];
+const cuGet=()=>({...CU_OLD.arena,...(goals().cu||{})});
+const hx2=h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
+const rgb2=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const mixH=(a,b,p)=>{const x=hx2(a),y=hx2(b);return rgb2(x.map((v,i)=>v*p/100+y[i]*(100-p)/100))};
+const lumH=h=>{const[r,g,b]=hx2(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+const ctrH=(a,b)=>{const x=lumH(a),y=lumH(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const fixH=(c,bg,dark)=>{for(let i=0;i<14&&ctrH(c,bg)<3.2;i++)c=mixH(c,dark?'#ffffff':'#000000',84);return c};
+function cuPalette(){
+  const u=cuGet(),dark=u.m==='auto'?matchMedia('(prefers-color-scheme:dark)').matches:u.m==='dark',a=u.a||'#4b4ef5',b=u.b||'#00a88f';
+  const bgm=u.bg||'tinto',B=dark?(bgm==='puro'?['#000000','#121214','#27272b']:bgm==='tinto'?[mixH(a,'#0a0b12',11),mixH(a,'#14151f',14),mixH(a,'#262833',20)]:['#0e0f14','#171920','#282b36']):(bgm==='puro'?['#ffffff','#f4f4f6','#e4e4ea']:bgm==='tinto'?[mixH(a,'#f5f6fb',9),'#ffffff',mixH(a,'#e1e3ec',16)]:['#f3f3f6','#ffffff','#e4e4ea']);
+  const aa=fixH(a,B[0],dark),ab=fixH(b,B[0],dark),dk=(c,t)=>{for(let i=0;i<14&&ctrH(c,'#ffffff')<t;i++)c=mixH(c,'#000000',88);return c};
+  return {dark,bg:B[0],card:B[1],line:B[2],ink:dark?'#f2f3f8':'#14162a',mute:dark?'#9a9fb3':'#62677d',aa,ab,on:lumH(aa)>.42?'#111111':'#ffffff',g1:dark?mixH(aa,'#000000',42):dk(aa,5),g2:dark?mixH(ab,'#000000',32):dk(mixH(aa,ab,50),5),u};
+}
+function cuBase(){
+  const root=document.documentElement,P=cuPalette(),u=P.u;
+  const FD={moderno:"Outfit,system-ui,sans-serif",tecnico:"'Chakra Petch',system-ui,sans-serif",sistema:"Inter,-apple-system,system-ui,sans-serif"},FB={moderno:"Manrope,system-ui,sans-serif",tecnico:"Manrope,system-ui,sans-serif",sistema:"Inter,-apple-system,system-ui,sans-serif"};
+  const v={'--bg':P.bg,'--card':P.card,'--ink':P.ink,'--mute':P.mute,'--line':P.line,'--fd':FD[u.f]||FD.moderno,'--fb':FB[u.f]||FB.moderno,'--cut':u.s==='netto'?'polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)':'none'};
+  Object.entries(v).forEach(([k,x])=>root.style.setProperty(k,x));root.style.colorScheme=P.dark?'dark':'light';
+}
+function cuAccent(){
+  const root=document.documentElement,P=cuPalette();
+  [['--acc',P.aa],['--acc2',P.ab],['--on',P.on],['--g1',P.g1],['--g2',P.g2]].forEach(([k,x])=>root.style.setProperty(k,x));
+}
+function applySkin(){
+  const root=document.documentElement;let k=goals().skin;
+  if(k===undefined)k='custom';
+  else if(CU_OLD[k]){write('settings',{...goals(),skin:'custom',cu:{...CU_OLD[k]}});k='custom'}
+  else if(k==='partenonealba'){write('settings',{...goals(),skin:'partenone'});k='partenone'}
+  CU_BASE.forEach(p=>root.style.removeProperty(p));root.style.removeProperty('color-scheme');
+  if(SKINS[k])root.dataset.skin=k;else delete root.dataset.skin;
+  if(k==='custom')cuBase();
+  tint();document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(root).getPropertyValue('--bg').trim())}
+const PREV={minimal:['#fafaf8','#ffffff','#111111',10],minimaldark:['#0e0e10','#18181b','#f2f2f2',10],partenone:['#f7f3ea','#ffffff','#c79a3a',22],partenonescuro:['#1d1840','#2c2640','#e8bf62',22]};
 const setOpen=new Set();
 function themes(){
   sheet(`<div class="row sp">
@@ -990,7 +1026,7 @@ function themes(){
 <button class="ghost" data-a="close">Chiudi</button></div>
 <button class="sech" data-a="setsec" data-v="Aspetto" aria-expanded="${setOpen.has('Aspetto')}"><span>Aspetto</span><i>›</i></button>
 <div class="secb${setOpen.has('Aspetto')?' open':''}"><div>
-<button class="switch" data-a="skinPage"><span>Tema<br><span class="sub">${SKINS[goals().skin??'arena']?.[0]||'Come il telefono'}</span></span><b>›</b></button>
+<button class="switch" data-a="skinPage"><span>Tema<br><span class="sub">${SKINS[goals().skin??'custom']?.[0]||'Come il telefono'}</span></span><b>›</b></button>
 <button class="switch" role="switch" aria-checked="${goals().tint!==false}" data-a="tint"><span>Colori del rank<br><span class="sub">${overall()?'Ora: '+overall().name:'Si attivano col primo rank'}</span></span><i></i></button>
 <button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button>
 </div></div>
@@ -1204,11 +1240,23 @@ const seasonBest=()=>{const c={};all('workout').forEach(x=>{const k=seasonKey(x.
 const seasonNow=()=>{const k=seasonKey(Date.now());return {name:SEASON[+k.split('-')[1]]+' '+k.split('-')[0],n:all('workout').filter(x=>seasonKey(x.date)===k).length}};
 let skinTab=0;
 function skinPage(){
-  const k=goals().skin??'arena',e=goals().emb||'rombo';
+  const k=goals().skin??'custom',e=goals().emb||'rombo',u=cuGet(),P=cuPalette(),tintOn=goals().tint!==false;
   const tabs=`<div class="seg" role="tablist"><button class="${skinTab?'':'on'}" data-a="skinTab" data-v="0" role="tab">Temi</button><button class="${skinTab?'on':''}" data-a="skinTab" data-v="1" role="tab">Stemmi</button></div>`;
-  const themesHtml=`<p class="sub">Tocca un’anteprima per applicarla.</p><div class="skins">${Object.entries(PREV).map(([id,[bg,card,acc,r]])=>`<button class="${k===id?'on':''}" data-a="skin" data-v="${id}" aria-pressed="${k===id}"><span class="mini" style="background:${bg}"><i style="width:55%;background:${acc};border-radius:${r}px"></i><i style="height:48px;background:${card};border-radius:${r}px"></i><i style="height:26px;background:${card};border-radius:${r}px"></i><i style="height:22px;background:${acc};border-radius:${r}px"></i></span>${SKINS[id][0]}</button>`).join('')}</div><button class="ghost wide" data-a="skin" data-v="">Segui il tema del telefono</button>`;
+  const prevC=[P.bg,P.card,P.aa,u.s==='netto'?2:14];
+  const tiles=Object.entries(PREV).map(([id,[bg,card,acc,r]])=>[id,bg,card,acc,r]).concat([['custom',...prevC]]);
+  const themesHtml=`<p class="sub">Tocca un’anteprima per applicarla.</p><div class="skins">${tiles.map(([id,bg,card,acc,r])=>`<button class="${k===id?'on':''}" data-a="skin" data-v="${id}" aria-pressed="${k===id}"><span class="mini" style="background:${bg}"><i style="width:55%;background:${acc};border-radius:${r}px"></i><i style="height:48px;background:${card};border-radius:${r}px"></i><i style="height:26px;background:${card};border-radius:${r}px"></i><i style="height:22px;background:${acc};border-radius:${r}px"></i></span>${SKINS[id][0]}</button>`).join('')}</div>
+  <div class="cu ${k==='custom'?'':'off'}"><div class="label"><h3>Personalizza</h3></div><p class="sub">Ogni modifica attiva il tema Personalizzato.</p>
+  <h4>Base</h4><div class="seg"><button class="${u.m==='light'?'on':''}" data-a="cu" data-v="m:light">Chiaro</button><button class="${u.m==='dark'?'on':''}" data-a="cu" data-v="m:dark">Scuro</button><button class="${u.m==='auto'?'on':''}" data-a="cu" data-v="m:auto">Telefono</button></div>
+  <h4>Colore principale</h4><div class="swr"><button class="sw rk ${tintOn&&k==='custom'?'on':''}" data-a="cu" data-v="a:rank" aria-pressed="${tintOn}">Colore del rank</button>${['#4b4ef5', '#2ee6ff', '#22c55e', '#eab308', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#0ea5e9', '#e8b93c', '#111111', '#ffffff'].map(c=>`<button class="sw ${!tintOn&&u.a===c?'on':''}" style="background:${c}" data-a="cu" data-v="a:${c}" aria-label="Colore ${c}" aria-pressed="${!tintOn&&u.a===c}"></button>`).join('')}<label class="sw pick ${!['#4b4ef5', '#2ee6ff', '#22c55e', '#eab308', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#0ea5e9', '#e8b93c', '#111111', '#ffffff'].includes(u.a)&&!tintOn?'on':''}" aria-label="Colore a scelta" style="background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)"><input type="color" id="cuColor" value="${u.a||'#4b4ef5'}"></label></div>
+  <h4>Colore secondario</h4><div class="swr">${['#00a88f', '#b6ff3c', '#ffb627', '#ff6a3d', '#35c4b5', '#f472b6', '#c084fc', '#7fc98b'].map(c=>`<button class="sw ${u.b===c?'on':''}" style="background:${c}" data-a="cu" data-v="b:${c}" aria-label="Colore ${c}" aria-pressed="${u.b===c}"></button>`).join('')}<label class="sw pick ${!['#00a88f', '#b6ff3c', '#ffb627', '#ff6a3d', '#35c4b5', '#f472b6', '#c084fc', '#7fc98b'].includes(u.b)?'on':''}" aria-label="Colore a scelta" style="background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)"><input type="color" id="cuColor2" value="${u.b||'#00a88f'}"></label></div>
+  <h4>Sfondo</h4><div class="seg"><button class="${u.bg==='neutro'?'on':''}" data-a="cu" data-v="bg:neutro">Neutro</button><button class="${u.bg==='tinto'?'on':''}" data-a="cu" data-v="bg:tinto">Colorato</button><button class="${u.bg==='puro'?'on':''}" data-a="cu" data-v="bg:puro">Puro</button></div>
+  <h4>Forma</h4><div class="seg"><button class="${u.s==='netto'?'on':''}" data-a="cu" data-v="s:netto">Angolare</button><button class="${u.s==='tonda'?'on':''}" data-a="cu" data-v="s:tonda">Tonda</button></div>
+  <h4>Carattere</h4><div class="seg"><button class="${u.f==='moderno'?'on':''}" data-a="cu" data-v="f:moderno">Moderno</button><button class="${u.f==='tecnico'?'on':''}" data-a="cu" data-v="f:tecnico">Tecnico</button><button class="${u.f==='sistema'?'on':''}" data-a="cu" data-v="f:sistema">Di sistema</button></div>
+  <button class="ghost wide" data-a="cuReset">Ripristina il tema predefinito</button></div>
+  <button class="ghost wide" data-a="skin" data-v="">Segui il tema del telefono</button>`;
   const embHtml=`<p class="sub">Scegli lo stile degli stemmi. Vale per tutti i rank.</p><div class="embs">${Object.entries(EMB).map(([id,nm])=>`<button class="emb ${e===id?'on':''}" data-a="emb" data-v="${id}" aria-pressed="${e===id}"><b>${nm}</b><div class="rk4">${[1,3,5,7].map(i=>crest({i,div:i>5?'':'II'},'crest',id)).join('')}</div></button>`).join('')}</div>`;
   sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>${skinTab?'Stemmi':'Temi'}</h1>${tabs}${skinTab?embHtml:themesHtml}`,'skins');
+  [['cuColor','a'],['cuColor2','b']].forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.onchange=()=>A.cu({v:key+':'+el.value})});
 }
 // ===== Corpo 3D (BodyParts3D, CC BY-SA 2.1 JP, DBCLS) =====
 const B3={off:localStorage.getItem('ferro.b3off')==='1',lock:localStorage.getItem('ferro.b3lock')==='1',st:0,cv:null,gl:null,cols:[],labs:[],yaw:.35,pitch:.05,zoom:1,sel:-1};
@@ -2145,6 +2193,11 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   begin:d=>{closeSheet();if(PLANS[d.v])A.start(d);else A.mine(d);keep();go(1);return false},
   demoOn:()=>{demo(true);return false},
   demoOff:()=>{demo(false);return false},
+  cu:d=>{const [k,...vv]=d.v.split(':'),v=vv.join(':'),g=goals(),cu={...cuGet(),...(g.cu||{})};
+    if(k==='a'&&v==='rank'){write('settings',{...g,skin:'custom',cu,tint:true})}
+    else{cu[k]=v;write('settings',{...g,skin:'custom',cu,...(k==='a'?{tint:false}:{})})}
+    applySkin();const y=$('#sheet').scrollTop;skinPage();$('#sheet').scrollTop=y;return false},
+  cuReset:()=>{const g={...goals(),skin:'custom',tint:true};delete g.cu;write('settings',g);applySkin();const y=$('#sheet').scrollTop;skinPage();$('#sheet').scrollTop=y;return false},
   skin:d=>{write('settings',{...goals(),skin:d.v});applySkin();const y=$('#sheet').scrollTop;skinPage();$('#sheet').scrollTop=y;return false},
   calcRow:d=>{const r=tbRows().find(x=>x.n===d.v);calc={n:r.n,kg:String(r.w),reps:'8',pre:1};calcPage();$('#sheet').scrollTop=0;return false},
   aiPage:()=>{aiPage();$('#sheet').scrollTop=0;return false},
