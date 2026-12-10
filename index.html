@@ -1308,13 +1308,16 @@ function exIcon(name0){
   const T=3.6,N=36,rm=matchMedia('(prefers-reduced-motion:reduce)').matches,fr=[];
   for(let i=0;i<=N;i++)fr.push(D.f(exA(i/N*T)));
   const an=(at,vals)=>rm?'':`<animate attributeName="${at}" values="${vals.join(';')}" dur="${T}s" repeatCount="indefinite"/>`;
+  const SK='#e9b48d',SH='#4f7cff',PA='#46507a',SO='#f4f6ff',MT='#8892b0',OL='#161a2c';
+  const col=w=>w>=12?SH:w>=8?PA:w>=6?SK:SO;
+  let st=D.st.replace(/<g stroke="var\(--mute\)" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="\.85">(.*?)<\/g>/g,(m,x)=>'<g fill="none" stroke-linecap="round" stroke-linejoin="round">'+x.replace(/<path d="([^"]*)" stroke-width="(\d+(?:\.\d+)?)"\/>/g,(q,d,w)=>`<path d="${d}" stroke="${OL}" stroke-opacity=".5" stroke-width="${+w+2.4}"/><path d="${d}" stroke="${col(+w)}" stroke-width="${w}"/>`).replace(/<circle ([^>]*?)fill="var\(--mute\)"/g,`<circle $1fill="${SK}"`)+'</g>').replace(/var\(--mute\)/g,MT).replace(/var\(--ink\)/g,MT);
   let o='';
   fr[0].forEach((e,k)=>{const c=fr.map(f=>f[k]),t=e[0];
-    if(t==='b')o+=`<g stroke="var(--mute)" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"><path d="${e[1]}" stroke-width="${e[2]}">${an('d',c.map(x=>x[1]))}</path></g>`;
-    else if(t==='m'){const op=c.map(x=>x[3].toFixed(2));o+=`<path d="${e[1]}" stroke="#e24b4a" stroke-width="${e[2]}" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${op[0]}">${an('d',c.map(x=>x[1]))}${an('opacity',op)}</path>`}
-    else if(t==='h')o+=`<circle r="${e[2]}" fill="var(--mute)" opacity=".85" cx="${e[1][0].toFixed(1)}" cy="${e[1][1].toFixed(1)}">${an('cx',c.map(x=>x[1][0].toFixed(1)))}${an('cy',c.map(x=>x[1][1].toFixed(1)))}</circle>`;
-    else if(t==='p')o+=`<circle r="${e[2]}" fill="none" stroke="var(--ink)" stroke-width="5" cx="${e[1][0].toFixed(1)}" cy="${e[1][1].toFixed(1)}">${an('cx',c.map(x=>x[1][0].toFixed(1)))}${an('cy',c.map(x=>x[1][1].toFixed(1)))}</circle><circle r="3.5" fill="var(--ink)" cx="${e[1][0].toFixed(1)}" cy="${e[1][1].toFixed(1)}">${an('cx',c.map(x=>x[1][0].toFixed(1)))}${an('cy',c.map(x=>x[1][1].toFixed(1)))}</circle>`});
-  return EXI[name]=`<svg class="exi" viewBox="${D.vb}" aria-hidden="true">${D.st}${o}</svg>`}
+    if(t==='b'){const w=e[2],al=an('d',c.map(x=>x[1]));o+=`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${e[1]}" stroke="${OL}" stroke-opacity=".5" stroke-width="${w+2.4}">${al}</path><path d="${e[1]}" stroke="${col(w)}" stroke-width="${w}">${al}</path></g>`}
+    else if(t==='m'){const op=c.map(x=>x[3].toFixed(2));o+=`<path d="${e[1]}" stroke="#ff3b3b" stroke-width="${e[2]}" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${op[0]}">${an('d',c.map(x=>x[1]))}${an('opacity',op)}</path>`}
+    else if(t==='h'){const ax=an('cx',c.map(x=>x[1][0].toFixed(1))),ay=an('cy',c.map(x=>x[1][1].toFixed(1)));o+=`<circle r="${e[2]}" fill="${SK}" stroke="${OL}" stroke-opacity=".5" stroke-width="1.5" cx="${e[1][0].toFixed(1)}" cy="${e[1][1].toFixed(1)}">${ax}${ay}</circle>`}
+    else if(t==='p'){const ax=an('cx',c.map(x=>x[1][0].toFixed(1))),ay=an('cy',c.map(x=>x[1][1].toFixed(1))),cx=e[1][0].toFixed(1),cy=e[1][1].toFixed(1);o+=`<circle r="${e[2]}" fill="#2b3048" stroke="#c4cbe0" stroke-width="2.5" cx="${cx}" cy="${cy}">${ax}${ay}</circle><circle r="${Math.max(2.5,e[2]*.28).toFixed(1)}" fill="#e3e8f6" cx="${cx}" cy="${cy}">${ax}${ay}</circle>`}});
+  return EXI[name]=`<svg class="exi" viewBox="${D.vb}" aria-hidden="true">${st}${o}</svg>`}
 function muscles(count){
   const up=mapMode==='up',rk=mapMode==='rank',t=trend();
   const color=m=>rk?(rankOf(m)?.color||'var(--line)'):up?(t[m]==null?'var(--line)':t[m]>1?'#1fb574':t[m]<-1?'#ee4d5f':'#f2b01e'):(!count[m]?'var(--line)':count[m]<6?'#a9c4ff':count[m]<12?'#5b82f0':'#3438c9');
