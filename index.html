@@ -794,13 +794,13 @@ function suggest(){
 let choosing=false,greeted=false;
 function welcome(){
   const h=new Date().getHours(),hi=h<5?'Ancora sveglio?':h<12?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera';
-  const w=all('workout'),prev=w.at(-1),p=draft?null:suggest();
+  const w=all('workout'),prev=w.at(-1),fatto=!draft&&todayDone(),p=draft||fatto?null:suggest();
   const line=prev?`L'ultima volta hai fatto ${esc(prev.name)}, ${when(ago(prev.date))}.`:'Bello averti qui.';
-  const idea=draft?`Hai lasciato a metà <b>${esc(draft.name)}</b>.`:prev&&ago(prev.date)===0?`Oggi ti sei già allenato. Se hai ancora voglia, ci starebbe <b>${esc(p.name)}</b>.`:`Quando ti va, oggi ci starebbe bene <b>${esc(p.name)}</b>.`;
+  const idea=draft?`Hai lasciato a metà <b>${esc(draft.name)}</b>.`:fatto?'Oggi ti sei già allenato, ottimo lavoro.':`Quando ti va, oggi ci starebbe bene <b>${esc(p.name)}</b>.`;
   const list=[...all('plan').map(x=>[x.id,x.name]),...Object.keys(PLANS).map(n=>[n,PN(n)])];
   sheet(`<div class="hello ${greeted?'still':''}"><h1 class="soft d1">${hi} 👋</h1><p class="sub soft d1">${line}</p>
   <p class="soft d2" style="font-size:18px;margin-top:14px">${idea}</p>
-  <div class="soft d3">${choosing&&!draft?`<div class="tiles">${list.map(([k,n])=>`<button data-a="begin" data-v="${esc(k)}"><b>${esc(n)}</b></button>`).join('')}</div>`:`<button class="pri wide" data-a="${draft?'resume':'begin'}" data-v="${draft?'':esc(p.key)}">${draft?'Riprendi':'Mi piace, iniziamo'}</button>${draft?'':'<button class="wide" data-a="choose">Preferisco scegliere</button>'}`}
+  <div class="soft d3">${fatto?'':choosing&&!draft?`<div class="tiles">${list.map(([k,n])=>`<button data-a="begin" data-v="${esc(k)}"><b>${esc(n)}</b></button>`).join('')}</div>`:`<button class="pri wide" data-a="${draft?'resume':'begin'}" data-v="${draft?'':esc(p.key)}">${draft?'Riprendi':'Mi piace, iniziamo'}</button>${draft?'':'<button class="wide" data-a="choose">Preferisco scegliere</button>'}`}
   <button class="ghost wide" data-a="close">Faccio solo un giro</button></div></div>`,'welcome');
   greeted=true;
 }
@@ -1038,17 +1038,47 @@ function deload(){
   if(!(h[1].v>=h[0].v*.95&&h[2].v>=h[1].v*.95&&h[3].v>=h[2].v*.95&&h[3].v>=h[0].v*1.08))return null;
   return {from:h[0].v,to:h[3].v};
 }
+const todayDone=()=>all('workout').some(x=>new Date(x.date).toDateString()===new Date().toDateString());
+const kmOf=x=>x.ex.reduce((b,e)=>b+(muscle(e)===6?e.sets.reduce((c,q)=>c+(+q.kg||0),0):0),0);
+const setsOf=x=>x.ex.reduce((b,e)=>b+(muscle(e)===6?0:e.sets.length),0);
+const avgOf=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 function chal(){
   const w=all('workout'),now=+monday(Date.now()),g=goals(),wk=w.filter(x=>x.date>=now);
-  const prev=[1,2,3,4].map(k=>{const d=new Date(now);d.setDate(d.getDate()-7*k);const a=+monday(d);return w.filter(x=>x.date>=a&&x.date<a+7*864e5).reduce((s,x)=>s+vol(x),0)});
-  const avg=prev.reduce((a,b)=>a+b,0)/4/1000,tv=Math.max(2,Math.round((avg*1.05||6)*2)/2);
-  const done=g.claims?.[now]||[];
+  const hist=[1,2,3,4].map(k=>{const d=new Date(now);d.setDate(d.getDate()-7*k);const a=+monday(d),l=w.filter(x=>x.date>=a&&x.date<a+7*864e5);return {n:l.length,v:l.reduce((s,x)=>s+vol(x),0)/1000,pr:l.reduce((s,x)=>s+(x.prs||0),0),sets:l.reduce((s,x)=>s+setsOf(x),0),km:l.reduce((s,x)=>s+kmOf(x),0)}}).filter(h=>h.n>0);
+  const A=k=>avgOf(hist.map(h=>h[k])),has=hist.length>0,goal=g.weekly||4;
+  const tAlle=has?Math.max(1,Math.min(goal,Math.round(A('n')+.5))):goal,
+    tRec=has?Math.max(1,Math.min(6,Math.round(A('pr')*1.1+.3))):2,
+    tVol=Math.max(2,Math.round((A('v')*1.05||6)*2)/2),
+    tSets=has?Math.max(10,Math.round(A('sets')*1.05)):40,
+    avgKm=A('km'),cardio=avgKm>0;
+  const done=g.claims?.[now]||[],km=wk.reduce((a,x)=>a+kmOf(x),0);
   return [
-    ['alle','Allenamenti',wk.length,g.weekly||4,'',100],
-    ['rec','Record battuti',wk.reduce((a,x)=>a+(x.prs||0),0),2,'',100],
-    ['vol','Tonnellate sollevate',wk.reduce((a,x)=>a+vol(x),0)/1000,tv,'t',100],
-    ['car','Sessione cardio',wk.some(x=>x.ex.some(e=>muscle(e)===6))?1:0,1,'',50]
-  ].map(([id,n,v,t,u,xp])=>({id,n,v,t,u,xp,ok:v>=t,got:done.includes(id)}));
+    ['alle','Allenamenti',wk.length,tAlle,'',100],
+    ['serie','Serie completate',wk.reduce((a,x)=>a+setsOf(x),0),tSets,'',100],
+    ['vol','Tonnellate sollevate',wk.reduce((a,x)=>a+vol(x),0)/1000,tVol,'t',100],
+    ['rec','Record battuti',wk.reduce((a,x)=>a+(x.prs||0),0),tRec,'',100],
+    cardio?['car','Km di cardio',Math.round(km*10)/10,Math.max(2,Math.round(avgKm*1.1)),'km',100]:['car','Sessione cardio',wk.some(x=>x.ex.some(e=>muscle(e)===6))?1:0,1,'',50]
+  ].map(([id,n,v,t,u,xp])=>({id,n,v,t,u,xp,k:now,sc:'w',ok:v>=t,got:done.includes(id)}));
+}
+function dchal(){
+  const w=all('workout'),g=goals(),d0=new Date();d0.setHours(0,0,0,0);const day=+d0,td=w.filter(x=>x.date>=day),last=w.filter(x=>x.date<day).slice(-10);
+  const key='d'+day,done=g.claims?.[key]||[],car=last.filter(x=>kmOf(x)>0);
+  const tSets=last.length?Math.max(6,Math.min(30,Math.round(avgOf(last.map(setsOf))))):15,
+    tVol=last.length?Math.max(1,Math.round(avgOf(last.map(x=>vol(x)/1000))*2)/2):3;
+  const L=[
+    ['d_serie','Serie di oggi',td.reduce((a,x)=>a+setsOf(x),0),tSets,'',30],
+    ['d_vol','Tonnellate di oggi',td.reduce((a,x)=>a+vol(x),0)/1000,tVol,'t',30],
+    ['d_rec','Record di oggi',td.reduce((a,x)=>a+(x.prs||0),0),1,'',40]
+  ];
+  if(car.length)L.push(['d_car','Km di cardio oggi',Math.round(td.reduce((a,x)=>a+kmOf(x),0)*10)/10,Math.max(1,Math.min(15,Math.round(avgOf(car.map(kmOf))))),'km',30]);
+  return L.map(([id,n,v,t,u,xp])=>({id,n,v,t,u,xp,k:key,sc:'d',ok:v>=t,got:done.includes(id)}));
+}
+const chalItem=c=>`<div class="mission"><span>${c.n}</span><b class="num">${fmt(c.v)} / ${fmt(c.t)}${c.u?' '+c.u:''}</b></div><div class="bar"><i style="width:${Math.min(100,c.v/c.t*100)}%"></i></div>${c.ok?(c.got?`<div class="sub" style="margin:6px 0 2px">Riscattata, +${c.xp} XP</div>`:`<button class="pri wide" data-a="claim" data-v="${c.id}" style="margin-top:8px">Riscatta +${c.xp} XP</button>`):`<div class="sub" style="margin:4px 0 2px">Ricompensa: ${c.xp} XP</div>`}`;
+function chalPage(){
+  const wk=chal(),dy=dchal();
+  sheet(`<div class="row sp"><h3>Sfide</h3><button class="ghost" data-a="close">Chiudi</button></div>
+  <div class="label"><h3>Di oggi</h3></div><div class="card" style="margin-top:0">${dy.map(chalItem).join('')}</div><p class="sub">Si azzerano a mezzanotte. Gli obiettivi sono tarati sui tuoi ultimi allenamenti.</p>
+  <div class="label"><h3>Della settimana</h3></div><div class="card" style="margin-top:0">${wk.map(chalItem).join('')}</div><p class="sub">Si azzerano il lunedì. Gli obiettivi partono dalle tue ultime settimane di allenamento.</p><div style="height:40px"></div>`,'chal');
 }
 const seasonKey=d=>{const x=new Date(d),m=x.getMonth();return (m===11?x.getFullYear()+1:x.getFullYear())+'-'+Math.floor(((m+1)%12)/3)};
 const SEASON=['Inverno','Primavera','Estate','Autunno'];
@@ -1477,12 +1507,12 @@ function home(){
   const mis=chal(),dl=deload();
   return `${demoIds().length?'<div class="card row sp" style="margin:0 0 12px"><div><b>Dati di prova attivi</b><div class="sub">Numeri finti</div></div><button data-a="demoOff">Cancella</button></div>':''}
   ${/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&window.top===window?'<div class="card" style="margin:0 0 8px"><b>Usala a tutto schermo</b><div class="sub">In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.</div></div>':''}
-  <div class="card row sp" style="margin-top:0"><div><div class="sub">${draft?'In corso':'Se ti va, oggi'}</div><h2 style="margin:0">${esc(draft?draft.name:p.name)}</h2></div><button class="pri" data-a="${draft?'resume':'begin'}" data-v="${draft?'':esc(p.key)}">${draft?'Riprendi':'Gioca'}</button></div>
+  ${!draft&&todayDone()?'<div class="card" style="margin-top:0"><b>Allenamento di oggi completato ✓</b></div>':`<div class="card row sp" style="margin-top:0"><div><div class="sub">${draft?'In corso':'Se ti va, oggi'}</div><h2 style="margin:0">${esc(draft?draft.name:p.name)}</h2></div><button class="pri" data-a="${draft?'resume':'begin'}" data-v="${draft?'':esc(p.key)}">${draft?'Riprendi':'Gioca'}</button></div>`}
   <div class="player" data-a="xp" role="button" tabindex="0" style="margin-top:18px">${crest(o,'emblem')}<h2 style="color:${o?o.color:'var(--mute)'}">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`${HERO[o.i][0]}, rango medio di ${o.count} ${o.count===1?'muscolo':'muscoli'}`:'Registra un esercizio di riferimento per entrare in classifica'}</div></div>
   <div class="row sp" style="margin-top:18px"><b class="num">LV ${l.lv}</b><span class="sub">${l.xp} / ${l.to} XP</span></div><div class="xpwrap"><i style="width:${l.pct}%"></i></div>
   <button class="ghost wide" data-a="profile" style="margin-top:10px">Scheda giocatore ›</button>
   ${dl?`<div class="card deload"><h3>Settimana di scarico consigliata</h3><p class="sub">Da 4 settimane il volume sale (${fmt(dl.from/1000)} → ${fmt(dl.to/1000)} t a settimana). Questa settimana usa circa il 60% dei carichi o dimezza le serie.</p><button class="wide" data-a="deloadOk">Ok, capito</button></div>`:''}
-  <div class="card"><h3>Sfide della settimana</h3>${mis.map(c=>`<div class="mission"><span>${c.n}</span><b class="num">${fmt(c.v)} / ${fmt(c.t)}${c.u?' '+c.u:''}</b></div><div class="bar"><i style="width:${Math.min(100,c.v/c.t*100)}%"></i></div>${c.ok?(c.got?`<div class="sub" style="margin:6px 0 2px">Riscattata, +${c.xp} XP</div>`:`<button class="pri wide" data-a="claim" data-v="${c.id}" style="margin-top:8px">Riscatta +${c.xp} XP</button>`):`<div class="sub" style="margin:4px 0 2px">Ricompensa: ${c.xp} XP</div>`}`).join('')}</div>
+  ${(()=>{const L=[...dchal(),...chal()],n=L.filter(c=>c.ok).length,cl=L.filter(c=>c.ok&&!c.got).length;return `<div class="card row sp" data-a="chal" role="button" tabindex="0"><div style="min-width:0;flex:1"><h3 style="margin:0">Sfide</h3><div class="sub">${cl?`${cl} da riscattare`:`${n} / ${L.length} completate`} · oggi e settimana</div><div class="bar" style="margin-top:8px"><i style="width:${n/L.length*100}%"></i></div></div><b style="font-size:22px">›</b></div>`})()}
   <div class="label"><h3>Classifica muscoli</h3><button class="ghost" data-a="tab" data-v="2">Dettagli ›</button></div>
   <div class="ranks">${[0,1,2,3,4,5,6].map(m=>{const r=rankOf(m);return `<button data-a="muscle" data-v="${m}">${crest(r)}<b>${MUS[m]}</b><span>${r?r.full:'Ancora non valutato'}</span></button>`}).join('')}</div>
   <div class="label"><h3>Settimana</h3><button class="ghost" data-a="calendar">Calendario ›</button></div>
@@ -1515,7 +1545,7 @@ const NAV=[];
 function sheet(html,kind=''){const el=$('#sheet'),was=document.body.classList.contains('sheet'),prev=sheetKind;let back=null;
   if(!was)NAV.length=0;
   else if(prev!==kind){const top=NAV[NAV.length-1];if(top&&top.k===kind)back=NAV.pop().y;else NAV.push({k:prev,y:el.scrollTop})}
-  sheetKind=kind;el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='calc'||kind==='profile'||kind==='badge'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');if(was&&prev!==kind){el.scrollTop=back??0;if(back!=null)requestAnimationFrame(()=>{el.scrollTop=back})}queueMicrotask(syncNav)}
+  sheetKind=kind;el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='calc'||kind==='profile'||kind==='badge'||kind==='chal'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');if(was&&prev!==kind){el.scrollTop=back??0;if(back!=null)requestAnimationFrame(()=>{el.scrollTop=back})}queueMicrotask(syncNav)}
 const closeSheet=()=>{sheetKind='';NAV.length=0;$('#sheet').style.transform='';document.body.classList.remove('sheet');queueMicrotask(syncNav)};
 function picker(){
   sheet(`<div class="row sp"><h3>Aggiungi esercizio</h3><button class="ghost" data-a="${pickFor==='plan'||pickFor==='wedit'?'back':'close'}">Chiudi</button></div>${pickFor==='draft'?'<button class="wide snap" data-a="snap" style="margin-top:8px">📷 Fotografa un macchinario</button>':''}<input id="search" placeholder="Cerca" aria-label="Cerca esercizio" style="margin-top:8px"><div class="chips">${['Tutti',...MUS].map((m,i)=>`<button class="${i?'':'on'}" data-a="chip" data-v="${i-1}">${m}</button>`).join('')}</div>
@@ -1638,6 +1668,7 @@ const A={
   profile:()=>{pSlot=null;profile();$('#sheet').scrollTop=0;return false},
   shareCard:()=>{shareCard();return false},
   pchart:d=>{pChart=+d.v;const y=$('#sheet').scrollTop;profile();$('#sheet').scrollTop=y;return false},
+  chal:()=>{chalPage();$('#sheet').scrollTop=0;return false},
   pdet:d=>{badgeDetail(d.v);return false},
   pset:d=>{setSlot(+d.i,d.v);badgeDetail(d.v);return false},
   pslot:d=>{pSlot=pSlot===+d.v?null:+d.v;const y=$('#sheet').scrollTop;profile();$('#sheet').scrollTop=y;return false},
@@ -1656,7 +1687,7 @@ const A={
   restbar:()=>{write('settings',{...goals(),restbar:goals().restbar===false});if(goals().restbar===false)stopRest();themes();return false},
   alert:()=>{write('settings',{...goals(),alert:goals().alert===false});themes();return false},
   exportData:()=>{exportData();return false},
-  claim:d=>{const c=chal().find(x=>x.id===d.v);if(!c||!c.ok||c.got)return false;const k=+monday(Date.now()),g=goals();write('settings',{...g,bonus:(g.bonus||0)+c.xp,claims:{...(g.claims||{}),[k]:[...(g.claims?.[k]||[]),c.id]}});toast('+'+c.xp+' XP');return true},
+  claim:d=>{const c=[...chal(),...dchal()].find(x=>x.id===d.v);if(!c||!c.ok||c.got)return false;const k=c.k,g=goals();write('settings',{...g,bonus:(g.bonus||0)+c.xp,claims:{...(g.claims||{}),[k]:[...(g.claims?.[k]||[]),c.id]}});toast('+'+c.xp+' XP');if(sheetKind==='chal'){const y=$('#sheet').scrollTop;setTimeout(()=>{chalPage();$('#sheet').scrollTop=y},0)}return true},
   deloadOk:()=>{write('settings',{...goals(),deloadSeen:+monday(Date.now())});return true},
   resetPlans:()=>{if(armed!=='resetPlans'){armed='resetPlans';themes();return false}armed=null;write('settings',{...goals(),plansFrom:Date.now()});themes();toast('Schede ripristinate');return false},
   greet:()=>{const on=goals().greet===false;write('settings',{...goals(),greet:on});$('#sheet [data-a=greet]').setAttribute('aria-checked',on);return false},
