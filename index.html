@@ -57,7 +57,7 @@ nav button.on{color:#fff}
 #pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);background:var(--acc);border-radius:18px;transition:transform .5s var(--ease)}
 #rest{position:fixed;left:16px;right:16px;max-width:488px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 88px);background:var(--ink);color:var(--bg);border-radius:20px;padding:10px 14px;transform:translateY(220%);visibility:hidden;transition:transform .5s var(--ease),visibility .5s;z-index:2}
 #rest.on{transform:none;visibility:visible}#rest button{background:#8885;color:inherit;padding:8px 11px}
-#toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translate(-50%,-200%);visibility:hidden;background:var(--hot);color:#fff;padding:11px 18px;border-radius:30px;font-weight:700;transition:.5s var(--ease);z-index:5;width:max-content;max-width:92vw;text-align:center}
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translate(-50%,-200%);visibility:hidden;background:var(--hot);color:#1b0d06;padding:11px 18px;border-radius:30px;font-weight:700;transition:.5s var(--ease);z-index:5;width:max-content;max-width:92vw;text-align:center}
 #toast.on{transform:translate(-50%,0);visibility:visible}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tiles button{background:var(--card);text-align:left;padding:15px;border-radius:20px;min-width:0}
@@ -215,7 +215,7 @@ body.sheet{overflow:hidden}
 :root[data-skin^="ios"] #sheet{border-top:0;border-radius:14px 14px 0 0;background:var(--card)}
 :root[data-skin^="ios"] #sheet.full{background:var(--bg);border-radius:0}:root[data-skin^="ios"] #sheet.full .tiles button{background:var(--card)}
 :root[data-skin^="ios"] #rest{background:linear-gradient(90deg,var(--acc) var(--p,100%),#5a7fae var(--p,100%))}
-:root[data-skin="minimal"]{color-scheme:light;--bg:#fafaf8;--card:#fff;--ink:#111;--mute:#76767b;--line:#e7e7e3;--acc:#111;--acc2:#111;--on:#fff;--g1:#2b2b2b;--g2:#4a4a4a;--fd:Inter,-apple-system,system-ui,sans-serif;--fb:Inter,-apple-system,system-ui,sans-serif;--cut:none}
+:root[data-skin="minimal"]{color-scheme:light;--bg:#fafaf8;--card:#fff;--ink:#111;--mute:#68686d;--line:#e7e7e3;--acc:#111;--acc2:#111;--on:#fff;--g1:#2b2b2b;--g2:#4a4a4a;--fd:Inter,-apple-system,system-ui,sans-serif;--fb:Inter,-apple-system,system-ui,sans-serif;--cut:none}
 :root[data-skin="minimal"] body{background:var(--bg)}
 :root[data-skin="minimal"] h1,:root[data-skin="minimal"] h2,:root[data-skin="minimal"] h3,:root[data-skin="minimal"] .ranks b{text-transform:none;letter-spacing:-.015em;font-weight:600}
 :root[data-skin="minimal"] .card,:root[data-skin="minimal"] .tip,:root[data-skin="minimal"] .tiles button,:root[data-skin="minimal"] .themes button,:root[data-skin="minimal"] .item,:root[data-skin="minimal"] .crests,:root[data-skin="minimal"] .ranks button,:root[data-skin="minimal"] .today-card,:root[data-skin="minimal"] .pb,:root[data-skin="minimal"] .pslot,:root[data-skin="minimal"] .ladder{clip-path:none;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:none}
@@ -365,7 +365,7 @@ nav button.go{clip-path:none;border-radius:50%;width:64px;height:64px;margin-top
 .zoom svg{width:100%;height:230px}.zoom figcaption{font-size:12px;color:var(--mute)}
 .part{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:20px;padding:14px;margin-top:10px}
 .part>div{flex:1;min-width:0}
-.dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--fd);color:#fff;text-shadow:0 1px 2px #000a}
+.dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--fd);color:#111;text-shadow:none}
 .max{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.max:first-of-type{border-top:0}
 .rk[data-a]{cursor:pointer}
 html,body{overscroll-behavior-x:none}
@@ -408,7 +408,7 @@ input,select{text-align:center;text-align-last:center}
 .plist{display:grid;gap:8px;margin-top:8px}
 .pb{display:flex;gap:12px;align-items:center;width:100%;padding:12px;background:var(--card);border-radius:18px;color:var(--ink);text-align:left;font-weight:400}
 .pb.pick{outline:1.5px dashed var(--acc);outline-offset:-3px}
-.ladder{display:flex;gap:12px;align-items:center;padding:10px 12px;background:var(--card);border-radius:18px;opacity:.55}
+.ladder{display:flex;gap:12px;align-items:center;padding:10px 12px;background:var(--card);border-radius:18px;opacity:.8}
 .ladder.got{opacity:1}.ladder.next{opacity:1;outline:1.5px dashed var(--acc);outline-offset:-3px}
 .goalhint{display:flex;gap:10px;align-items:center;margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--acc) 14%,transparent);text-align:left}.goalhint>span{font-size:18px;color:var(--acc)}.goalhint b{font-size:14px}.deload{border:1px solid var(--hot)}
 .player .emblem{width:132px!important;height:132px!important;margin:4px auto 0!important}.player h2{font-size:24px}
@@ -434,6 +434,8 @@ input,select{text-align:center;text-align-last:center}
 .ranks button::after,.pbanner::after,.pslot::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle 150px at calc(50% + var(--px,var(--gx,0))*45%) calc(40% + var(--py,var(--gy,0))*45%),#ffffff30,transparent);mix-blend-mode:soft-light}
 .ranks button,.pbanner,.pslot{position:relative}
 }
+/* temi chiari: testi colorati dei rank più scuri per restare leggibili */
+:root[data-skin="minimal"] .player h2,:root[data-skin="minimal"] th[style],:root[data-skin="ios"] .player h2,:root[data-skin="ios"] th[style],:root[data-skin="aurora"] .player h2,:root[data-skin="aurora"] th[style],:root[data-skin="oceano"] .player h2,:root[data-skin="oceano"] th[style],:root[data-skin="partenone"] .player h2,:root[data-skin="partenone"] th[style],:root[data-skin="partenonealba"] .player h2,:root[data-skin="partenonealba"] th[style]{color:color-mix(in srgb,var(--c) 58%,#000)!important}
 </style>
 </head>
 <body>
@@ -794,7 +796,7 @@ const rankOf=m=>LIFTS[m].map(grade).filter(Boolean).sort((a,b)=>b.step-a.step)[0
 const steps=()=>MUS.map((_,m)=>rankOf(m)?.step??-1);
 function ranks(){
   return `<div class="card"><h3>Forza per muscolo</h3><p class="sub">1RM stimato rispetto a ${fmt(bodyKg())} kg di peso, standard maschili ricavati dai dati di Strength Level, corretti per il peso corporeo (chi pesa meno ha rapporti più alti). Contano le serie fino a 12 ripetizioni.</p>${[0,1,2,3,4,5,6].map(m=>{const r=rankOf(m);return `<div class="rk" data-a="muscle" data-v="${m}" role="button" tabindex="0">${crest(r)}<div><div class="row sp"><b>${MUS[m]}</b><b style="font-size:13px">${r?r.full:'Ancora non valutato'}</b></div>${r?`<div class="bar"><i style="width:${r.pct}%;background:${r.color}"></i></div><div class="sub">${r.name}, ${r.next}</div>`:''}</div></div>`}).join('')}<p class="sub" style="margin-top:14px">Il cardio conta la velocità media (km/h) o i minuti; core e corpo libero contano ripetizioni o secondi.</p></div>
-  <div class="card"><h3>Soglie per te (1RM)</h3><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px;white-space:nowrap;margin-top:8px"><tr><th></th>${RANKS.slice(1).map(r=>`<th style="color:${r[1]};padding:4px 6px">${r[0]}</th>`).join('')}</tr>${['Panca piana','Squat','Stacco da terra','Military press','Rematore bilanciere','Curl bilanciere','Trazioni'].map(n=>`<tr><td style="padding:5px 8px 5px 0">${n}</td>${cuts(n).slice(1).map(v=>`<td style="text-align:center">${n==='Trazioni'?Math.ceil(v)+' rip':Math.round(v*bodyKg())+' kg'}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+  <div class="card"><h3>Soglie per te (1RM)</h3><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px;white-space:nowrap;margin-top:8px"><tr><th></th>${RANKS.slice(1).map(r=>`<th style="--c:${r[1]};color:var(--c);padding:4px 6px">${r[0]}</th>`).join('')}</tr>${['Panca piana','Squat','Stacco da terra','Military press','Rematore bilanciere','Curl bilanciere','Trazioni'].map(n=>`<tr><td style="padding:5px 8px 5px 0">${n}</td>${cuts(n).slice(1).map(v=>`<td style="text-align:center">${n==='Trazioni'?Math.ceil(v)+' rip':Math.round(v*bodyKg())+' kg'}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
 }
 const ago=d=>{const a=new Date(d),b=new Date();a.setHours(12,0,0,0);b.setHours(12,0,0,0);return Math.round((b-a)/864e5)};
 const when=n=>n===0?'oggi':n===1?'ieri':n+' giorni fa';
@@ -1411,7 +1413,7 @@ function xpPage(){
   const {xp,lv}=level(),o=overall(),n=x=>x.toLocaleString('it-IT'),cur=XPT.filter(t=>xp>=t).length-1;
   sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div>
   <h1>Percorso dei rank</h1><p class="sub">Livello ${lv}, ${n(xp)} XP in totale</p>
-  <div class="player">${crest(o,'emblem')}<h2 style="color:${o?o.color:'var(--mute)'}">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`Come ${HERO[o.i][0]}. ${HERO[o.i][1]}`:'Rank medio attuale'}</div></div>
+  <div class="player">${crest(o,'emblem')}<h2 style="--c:${o?o.color:'var(--mute)'};color:var(--c)">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`Come ${HERO[o.i][0]}. ${HERO[o.i][1]}`:'Rank medio attuale'}</div></div>
   <div class="xt">${RANKS.map(([nm,col],i)=>{
     const last=i===7,f=last?0:Math.max(0,Math.min(1,(xp-XPT[i])/(XPT[i+1]-XPT[i]))),got=xp>=XPT[i];
     return `<div class="xr ${got?'':'lock'}" style="--f:${(f*100).toFixed(1)}%"><span class="mk">${crest({i,div:''})}</span><div class="tx"><b style="color:${col}">${nm}</b><div class="xp" style="color:var(--ink);opacity:.85">${HERO[i][0]}: ${HERO[i][1]}</div><div class="xp">${got?(i===cur&&last?'Livello massimo':'Raggiunto')+' a '+n(XPT[i])+' XP':n(XPT[i])+' XP, mancano '+n(XPT[i]-xp)}</div></div>${i===cur&&!last?`<span class="you" style="top:${(58+(104-58)*f).toFixed(0)}px">Tu, ${n(xp)} XP</span>`:''}</div>`}).join('')}</div>
@@ -1531,7 +1533,7 @@ function home(){
   return `${demoIds().length?'<div class="card row sp" style="margin:0 0 12px"><div><b>Dati di prova attivi</b><div class="sub">Numeri finti</div></div><button data-a="demoOff">Cancella</button></div>':''}
   ${/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&window.top===window?'<div class="card" style="margin:0 0 8px"><b>Usala a tutto schermo</b><div class="sub">In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.</div></div>':''}
   ${!draft&&todayDone()?'<div class="card" style="margin-top:0"><b>Allenamento di oggi completato ✓</b></div>':`<div class="card row sp" style="margin-top:0"><div><div class="sub">${draft?'In corso':'Se ti va, oggi'}</div><h2 style="margin:0">${esc(draft?draft.name:p.name)}</h2></div><button class="pri" data-a="${draft?'resume':'begin'}" data-v="${draft?'':esc(p.key)}">${draft?'Riprendi':'Gioca'}</button></div>`}
-  <div class="player" data-a="xp" role="button" tabindex="0" style="margin-top:18px">${crest(o,'emblem')}<h2 style="color:${o?o.color:'var(--mute)'}">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`${HERO[o.i][0]}, rango medio di ${o.count} ${o.count===1?'muscolo':'muscoli'}`:'Registra un esercizio di riferimento per entrare in classifica'}</div></div>
+  <div class="player" data-a="xp" role="button" tabindex="0" style="margin-top:18px">${crest(o,'emblem')}<h2 style="--c:${o?o.color:'var(--mute)'};color:var(--c)">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`${HERO[o.i][0]}, rango medio di ${o.count} ${o.count===1?'muscolo':'muscoli'}`:'Registra un esercizio di riferimento per entrare in classifica'}</div></div>
   <div class="row sp" style="margin-top:18px"><b class="num">LV ${l.lv}</b><span class="sub">${l.xp} / ${l.to} XP</span></div><div class="xpwrap"><i style="width:${l.pct}%"></i></div>
   <button class="ghost wide" data-a="profile" style="margin-top:10px">Scheda giocatore ›</button>
   ${dl?`<div class="card deload"><h3>Settimana di scarico consigliata</h3><p class="sub">Da 4 settimane il volume sale (${fmt(dl.from/1000)} → ${fmt(dl.to/1000)} t a settimana). Questa settimana usa circa il 60% dei carichi o dimezza le serie.</p><button class="wide" data-a="deloadOk">Ok, capito</button></div>`:''}
