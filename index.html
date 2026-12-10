@@ -482,7 +482,7 @@ function openPMenu(el,key){
 })();
 
 const timed=e=>/\(secondi\)/i.test(e.name||'');
-const NOKG=new Set(['Piegamenti','Dip su panca','Rematore inverso','Pull-apart con elastico','Crunch','Crunch inverso','Sit-up','Leg raise','Leg raise alla sbarra','Ab wheel','Mountain climber','Dead bug','Bicycle crunch','Glute bridge']);
+const NOKG=new Set(['Piegamenti','Dip su panca','Rematore inverso','Pull-apart con elastico','Crunch inverso','Leg raise','Leg raise alla sbarra','Ab wheel','Mountain climber','Dead bug','Bicycle crunch','Glute bridge']);
 const nokg=e=>NOKG.has(e?.name),nk=e=>timed(e)||nokg(e);
 const muscle=e=>e.m??EX[e.name]??4;
 const e1rm=s=>s.kg>0?s.kg*(1+(s.reps-1)/30):0;
