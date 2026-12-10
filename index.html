@@ -439,7 +439,7 @@ input,select{text-align:center;text-align-last:center}
 /* temi chiari: testi colorati dei rank più scuri per restare leggibili */
 :root[data-skin="minimal"] .player h2,:root[data-skin="minimal"] th[style],:root[data-skin="ios"] .player h2,:root[data-skin="ios"] th[style],:root[data-skin="aurora"] .player h2,:root[data-skin="aurora"] th[style],:root[data-skin="oceano"] .player h2,:root[data-skin="oceano"] th[style],:root[data-skin="partenone"] .player h2,:root[data-skin="partenone"] th[style],:root[data-skin="partenonealba"] .player h2,:root[data-skin="partenonealba"] th[style]{color:color-mix(in srgb,var(--c) 58%,#000)!important}
 .exg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.exg .card{margin:0;padding:10px;min-width:0}.exg h3{margin:6px 0 2px;font-size:14px}.exbig .exi{width:100%;height:auto;margin:0;display:block}.exgi{height:84px;display:flex;align-items:center;justify-content:center}.exgi .exi{width:100%;height:100%;margin:0}
-label.switch{font-weight:700;cursor:pointer;text-align:center}.sech{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:20px 4px 6px}.sech:first-of-type{margin-top:12px}
+label.switch{font-weight:700;cursor:pointer;text-align:center}.sech{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:12px;padding:14px;background:var(--bg);border-radius:14px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:left}.sech i{font-style:normal;font-size:20px;line-height:1;transition:transform .2s}.sech[aria-expanded=true] i{transform:rotate(90deg)}.sech[aria-expanded=true]{color:var(--ink)}.secb[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -956,25 +956,35 @@ function tint(){
 }
 function applySkin(){const k=goals().skin??'arena';if(SKINS[k])document.documentElement.dataset.skin=k;else delete document.documentElement.dataset.skin;tint();document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())}
 const PREV={minimal:['#fafaf8','#ffffff','#111111',10],partenonealba:['#f9e4dd','#ffffff','#c9894f',22],partenonescuro:['#1d1840','#2c2640','#e8bf62',22],partenone:['#f7f3ea','#ffffff','#c79a3a',22],ios:['#f2f2f7','#ffffff','#007aff',14],iosdark:['#000000','#1c1c1e','#0a84ff',14],arena:['#070a14','#101628','#2ee6ff',12],studio:['#0e0f14','#171920','#8b7cff',10],aurora:['#f1effb','#ffffff','#6246ea',10],notte:['#0b0e1a','#151a2c','#7c8cff',10],neon:['#07060d','#121020','#22e4ee',2],lava:['#120b0a','#1f1412','#ff6b35',6],oceano:['#e8f4f6','#ffffff','#006f8e',12],oro:['#0c0c0c','#181716','#e8b93c',4]};
+const setOpen=new Set();
 function themes(){
   sheet(`<div class="row sp">
 <h3>Impostazioni</h3>
 <button class="ghost" data-a="close">Chiudi</button></div>
-<div class="sech">Aspetto</div>
+<button class="sech" data-a="setsec" data-v="Aspetto" aria-expanded="${setOpen.has('Aspetto')}"><span>Aspetto</span><i>›</i></button>
+<div class="secb" ${setOpen.has('Aspetto')?'':'hidden'}>
 <button class="switch" data-a="skinPage"><span>Tema<br><span class="sub">${SKINS[goals().skin??'arena']?.[0]||'Come il telefono'}</span></span><b>›</b></button>
 <button class="switch" role="switch" aria-checked="${goals().tint!==false}" data-a="tint"><span>Colori del rank<br><span class="sub">${overall()?'Ora: '+overall().name:'Si attivano col primo rank'}</span></span><i></i></button>
 <button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button>
-<div class="sech">Allenamento</div>
+</div>
+<button class="sech" data-a="setsec" data-v="Allenamento" aria-expanded="${setOpen.has('Allenamento')}"><span>Allenamento</span><i>›</i></button>
+<div class="secb" ${setOpen.has('Allenamento')?'':'hidden'}>
 <button class="switch" role="switch" aria-checked="${goals().restbar!==false}" data-a="restbar"><span>Timer di recupero<br><span class="sub">Barra con il tempo tra le serie</span></span><i></i></button>
 <button class="switch" role="switch" aria-checked="${goals().alert!==false}" data-a="alert"><span>Suono e vibrazione<br><span class="sub">Avviso quando finisce il recupero</span></span><i></i></button>
 <button class="switch" data-a="exGuide"><span>Guida esercizi<br><span class="sub">Tutte le animazioni, con interruttore</span></span><b>›</b></button>
-<div class="sech">Strumenti</div>
+</div>
+<button class="sech" data-a="setsec" data-v="Strumenti" aria-expanded="${setOpen.has('Strumenti')}"><span>Strumenti</span><i>›</i></button>
+<div class="secb" ${setOpen.has('Strumenti')?'':'hidden'}>
 <button class="switch" data-a="calcPage"><span>Prova i massimali<br><span class="sub">Simula una serie e vedi 1RM e rank</span></span><b>›</b></button>
 <button class="switch" data-a="aiPage"><span>Riconoscimento avanzato<br><span class="sub">${getKey()?'Foto analizzate da Claude con la tua chiave':'Più preciso: Claude legge la foto del macchinario'}</span></span><b>›</b></button>
-<div class="sech">Dati</div>
+</div>
+<button class="sech" data-a="setsec" data-v="Dati" aria-expanded="${setOpen.has('Dati')}"><span>Dati</span><i>›</i></button>
+<div class="secb" ${setOpen.has('Dati')?'':'hidden'}>
 <button class="switch" data-a="exportData"><span>Esporta i dati<br><span class="sub">Salva un backup di allenamenti e impostazioni</span></span><b>⇪</b></button>
 <label class="switch" for="imp"><span>Importa i dati<br><span class="sub">Ripristina da un backup di Ferro</span></span><b>⇩</b></label><input id="imp" type="file" accept="application/json,.json" hidden>
-<button class="switch" data-a="resetPlans"><span>${armed==='resetPlans'?'Tocca ancora per confermare':'Ripristina le schede'}<br><span class="sub">Riparti dalle schede standard. Lo storico resta</span></span><b>↺</b></button>`);
+<button class="switch" data-a="resetPlans"><span>${armed==='resetPlans'?'Tocca ancora per confermare':'Ripristina le schede'}<br><span class="sub">Riparti dalle schede standard. Lo storico resta</span></span><b>↺</b></button>
+</div>
+`);
 }
 let calc={n:'Panca piana',kg:'',reps:''};
 const CALC_NO=new Set(['Leg raise alla sbarra','Ab wheel','Trazioni','Chin-up','Dip','Piegamenti','Leg raise']);
@@ -2004,7 +2014,8 @@ const A={
   pchart:d=>{pChart=+d.v;const y=$('#sheet').scrollTop;profile();$('#sheet').scrollTop=y;return false},
   exView:d=>{exView(d.v);$('#sheet').scrollTop=0;return false},
   exGuide:()=>{exGuide();$('#sheet').scrollTop=0;return false},
-  exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:on});const y=$('#sheet').scrollTop;exGuide();$('#sheet').scrollTop=y;return false},
+  setsec:d=>{const n=d.v,b=$('#sheet [data-a=setsec][data-v="'+n+'"]'),box=b.nextElementSibling,op=box.hidden;box.hidden=!op;b.setAttribute('aria-expanded',op);op?setOpen.add(n):setOpen.delete(n);return false},
+exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:on});const y=$('#sheet').scrollTop;exGuide();$('#sheet').scrollTop=y;return false},
   chal:()=>{chalPage();$('#sheet').scrollTop=0;return false},
   pdet:d=>{badgeDetail(d.v);return false},
   pset:d=>{setSlot(+d.i,d.v);badgeDetail(d.v);return false},
