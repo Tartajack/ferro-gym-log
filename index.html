@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="manubrio-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="claude:search" content="App per registrare gli allenamenti in palestra e la corsa: serie, chili e ripetizioni, timer di recupero, record personali, grafici, mappa dei muscoli, peso corporeo, livelli e streak. Grafica fluida da app mobile, simile ad Arrow, Hevy o Strong.">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Outfit:wght@500;600;700&family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Layout: una colonna da telefono, dock in basso con indicatore scorrevole */
 :root{--bg:#eef0f7;--card:#fff;--ink:#141728;--mute:#666c85;--line:#dfe2ee;--acc:#4b4ef5;--acc2:#00a88f;--hot:#ff6a3d;--fd:Outfit,system-ui,sans-serif;--fb:Manrope,system-ui,sans-serif;--ease:cubic-bezier(.22,1.2,.36,1)}
@@ -476,6 +476,31 @@ details.wk[open]>summary i{transform:rotate(-135deg)}
 details.wk .wkb{padding:0 16px 16px;animation:wkin .25s ease}
 .wsum{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent);font-size:.9rem}
 @keyframes wkin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+:root[data-skin="custom"][data-cs="tonda"] :is(.card,.tip,.crests,.item){border-radius:22px;clip-path:none}
+:root[data-skin="custom"][data-cs="tonda"] :is(.tiles button,.themes button){border-radius:20px;clip-path:none}
+:root[data-skin="custom"][data-cs="tonda"] button{border-radius:14px;clip-path:none}
+:root[data-skin="custom"][data-cs="tonda"] :is(.week button,.month button,.week div){border-radius:13px}
+:root[data-skin="custom"][data-cs="tonda"] nav{border-radius:24px;border-top:0}
+:root[data-skin="custom"][data-cs="tonda"] nav button{border-radius:14px}
+:root[data-skin="custom"][data-cs="tonda"] nav button.go{border-radius:50%;clip-path:none;width:62px;height:62px;margin-top:-26px;background:var(--acc);box-shadow:0 8px 24px -6px var(--acc),0 0 0 6px var(--bg)}
+:root[data-skin="custom"][data-cs="tonda"] :is(.bar,.bar i){border-radius:9px}
+:root[data-skin="custom"][data-cs="tonda"] .seg{border-radius:14px}
+:root[data-skin="custom"][data-cs="tonda"] .seg button{border-radius:10px}
+:root[data-skin="custom"][data-cs="tonda"] :is(input,select){border-radius:12px}
+:root[data-skin="custom"][data-cs="tonda"] .card{background:var(--card)}
+:root[data-skin="custom"]:not([data-cf="tecnico"]) :is(h1,h2,h3){text-transform:none;letter-spacing:0}
+:root[data-skin="custom"]:not([data-cf="tecnico"]) button.pri{text-transform:none;letter-spacing:0}
+:root[data-skin="custom"][data-cf="sistema"] :is(h1,h2,h3,.num){font-weight:700}
+:root[data-skin="custom"][data-cf="tecnico"] :is(h1,h2,h3){text-transform:uppercase;letter-spacing:.03em}
+:root[data-skin="custom"][data-cs="netto"] :is(.card,.tip,.crests,.tiles button,.themes button,.item,.ranks button,.switch){border-radius:0;clip-path:var(--cut)}
+:root[data-skin="custom"][data-cs="netto"] button{border-radius:0;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+:root[data-skin="custom"][data-cs="netto"] .card{background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 9%,var(--card)),var(--card) 45%)}
+:root[data-skin="custom"][data-cs="netto"] :is(input,select){border-radius:6px}
+:root[data-skin="custom"][data-cs="netto"] :is(.week button,.month button,.week div,.bar,.bar i,.seg,.seg button){border-radius:0}
+:root[data-skin="custom"][data-cs="netto"] nav{border-radius:0;clip-path:none;border-top:1px solid color-mix(in srgb,var(--acc) 55%,transparent)}
+:root[data-skin="custom"][data-cs="netto"] nav button{clip-path:none;border-radius:0}
+:root[data-skin="custom"][data-cs="netto"] nav button.go{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);width:66px;height:72px;box-shadow:none;margin-top:-30px;background:linear-gradient(160deg,var(--acc),var(--acc2))}
 </style>
 </head>
 <body>
@@ -1008,9 +1033,9 @@ function cuPalette(){
 }
 function cuBase(){
   const root=document.documentElement,P=cuPalette(),u=P.u;
-  const FD={moderno:"Outfit,system-ui,sans-serif",tecnico:"'Chakra Petch',system-ui,sans-serif",sistema:"Inter,-apple-system,system-ui,sans-serif"},FB={moderno:"Manrope,system-ui,sans-serif",tecnico:"Manrope,system-ui,sans-serif",sistema:"Inter,-apple-system,system-ui,sans-serif"};
+  const FD={moderno:"Outfit,ui-rounded,'SF Pro Rounded',Nunito,system-ui,sans-serif",tecnico:"'Chakra Petch',Bahnschrift,'DIN Alternate','Roboto Condensed','Arial Narrow',sans-serif",sistema:"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif"},FB={moderno:"Manrope,ui-rounded,system-ui,sans-serif",tecnico:"Manrope,system-ui,sans-serif",sistema:"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif"};
   const v={'--bg':P.bg,'--card':P.card,'--ink':P.ink,'--mute':P.mute,'--line':P.line,'--fd':FD[u.f]||FD.moderno,'--fb':FB[u.f]||FB.moderno,'--cut':u.s==='netto'?'polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)':'none'};
-  Object.entries(v).forEach(([k,x])=>root.style.setProperty(k,x));root.style.colorScheme=P.dark?'dark':'light';
+  Object.entries(v).forEach(([k,x])=>root.style.setProperty(k,x));root.style.colorScheme=P.dark?'dark':'light';root.dataset.cs=u.s==='netto'?'netto':'tonda';root.dataset.cf=FD[u.f]?u.f:'moderno';
 }
 function cuAccent(){
   const root=document.documentElement,P=cuPalette();
