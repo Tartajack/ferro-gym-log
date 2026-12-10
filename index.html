@@ -1511,8 +1511,12 @@ function known(){
   return Object.entries(k);
 }
 let sheetKind='';
-function sheet(html,kind=''){sheetKind=kind;const el=$('#sheet');el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='calc'||kind==='profile'||kind==='badge'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');queueMicrotask(syncNav)}
-const closeSheet=()=>{sheetKind='';$('#sheet').style.transform='';document.body.classList.remove('sheet');queueMicrotask(syncNav)};
+const NAV=[];
+function sheet(html,kind=''){const el=$('#sheet'),was=document.body.classList.contains('sheet'),prev=sheetKind;let back=null;
+  if(!was)NAV.length=0;
+  else if(prev!==kind){const top=NAV[NAV.length-1];if(top&&top.k===kind)back=NAV.pop().y;else NAV.push({k:prev,y:el.scrollTop})}
+  sheetKind=kind;el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='calc'||kind==='profile'||kind==='badge'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');if(was&&prev!==kind){el.scrollTop=back??0;if(back!=null)requestAnimationFrame(()=>{el.scrollTop=back})}queueMicrotask(syncNav)}
+const closeSheet=()=>{sheetKind='';NAV.length=0;$('#sheet').style.transform='';document.body.classList.remove('sheet');queueMicrotask(syncNav)};
 function picker(){
   sheet(`<div class="row sp"><h3>Aggiungi esercizio</h3><button class="ghost" data-a="${pickFor==='plan'||pickFor==='wedit'?'back':'close'}">Chiudi</button></div>${pickFor==='draft'?'<button class="wide snap" data-a="snap" style="margin-top:8px">📷 Fotografa un macchinario</button>':''}<input id="search" placeholder="Cerca" aria-label="Cerca esercizio" style="margin-top:8px"><div class="chips">${['Tutti',...MUS].map((m,i)=>`<button class="${i?'':'on'}" data-a="chip" data-v="${i-1}">${m}</button>`).join('')}</div>
   ${known().sort((a,b)=>a[1]-b[1]).map(([n,m])=>`<button class="item" data-a="add" data-v="${esc(n)}" data-m="${m}"><span>${esc(n)}</span><span class="sub">${MUS[m]}</span></button>`).join('')}
