@@ -994,7 +994,7 @@ function skinPage(){
   sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>${skinTab?'Stemmi':'Temi'}</h1>${tabs}${skinTab?embHtml:themesHtml}`,'skins');
 }
 // ===== Corpo 3D (BodyParts3D, CC BY-SA 2.1 JP, DBCLS) =====
-const B3={lock:localStorage.getItem('ferro.b3lock')==='1',st:0,cv:null,gl:null,cols:[],labs:[],yaw:.35,pitch:.05,zoom:1,sel:-1};
+const B3={off:localStorage.getItem('ferro.b3off')==='1',lock:localStorage.getItem('ferro.b3lock')==='1',st:0,cv:null,gl:null,cols:[],labs:[],yaw:.35,pitch:.05,zoom:1,sel:-1};
 function b3Load(){
   if(B3.st)return;B3.st=1;
   fetch('body.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{
@@ -1073,7 +1073,7 @@ function b3Input(cv){
 function b3Select(g){B3.sel=g;const el=document.getElementById('b3info');if(el)el.innerHTML=g<0?`<span class="sub">${B3.lock?'Tocca un muscolo · gesture disattivate':'Tocca un muscolo · trascina per ruotare · pizzica per ingrandire'}</span>`:`<b>${MUS[g]}</b> <span class="sub">${esc(B3.labs[g]||'')}</span> <button class="ghost" data-a="muscle" data-v="${g}">Dettagli ›</button>`;b3Req()}
 function b3Rgb(c){const t=document.createElement('i');t.style.color=c;document.body.appendChild(t);const m=getComputedStyle(t).color.match(/\d+(\.\d+)?/g);t.remove();return m?m.slice(0,3).map(x=>(+x/255)**2.2):null}
 function b3Mount(){
-  const host=document.getElementById('b3');if(!host)return;
+  const host=document.getElementById('b3');if(!host||B3.off)return;
   if(B3.st===0)b3Load();if(B3.st!==2)return;
   if(!B3.gl&&!b3Init())return;
   const RED=[.42,.06,.05],cols=B3.cols;
@@ -1091,7 +1091,7 @@ function muscles(count){
   const color=m=>rk?(rankOf(m)?.color||'var(--line)'):up?(t[m]==null?'var(--line)':t[m]>1?'#1fb574':t[m]<-1?'#ee4d5f':'#f2b01e'):(!count[m]?'var(--line)':count[m]<6?'#a9c4ff':count[m]<12?'#5b82f0':'#3438c9');
   const key=rk?RANKS.map(r=>[r[1],r[0]]):up?[['#1fb574','Migliorato (oltre +1%)'],['#f2b01e','Stabile'],['#ee4d5f','In calo (oltre −1%)'],['var(--line)','Servono 2 allenamenti']]:[['#a9c4ff','1–5 serie'],['#5b82f0','6–11 serie'],['#3438c9','12 o più'],['var(--line)','Non allenato']];
   const list=up?Object.entries(t).filter(([m])=>m<6).map(([m,v])=>`${MUS[m]} ${v>0?'+':''}${fmt(v)}%`).join(', '):'';
-  return `<div class="card"><h3>I tuoi muscoli</h3><div class="seg"><button class="${rk?'on':''}" data-a="map" data-v="rank">Rank</button><button class="${up?'on':''}" data-a="map" data-v="up">Miglioramento</button><button class="${up||rk?'':'on'}" data-a="map" data-v="vol">Serie</button></div>${(B3.cols=[0,1,2,3,4,5].map(color),B3.labs=[0,1,2,3,4,5].map(m=>rk?(rankOf(m)?.full||'Ancora non valutato'):up?(t[m]==null?'Servono 2 allenamenti':`${t[m]>0?'+':''}${fmt(t[m])}%`):`${count[m]||0} serie questa settimana`),'')}<div id="b3" class="b3">${body(color)}</div><div class="b3ctl"><div id="b3info" class="b3info"></div><div class="seg"><button data-a="b3f">Fronte</button><button data-a="b3b">Retro</button></div><button class="switch" role="switch" aria-checked="${!B3.lock}" data-a="b3lock" style="width:100%"><span>Gesture sul modello<br><span class="sub">Ruota e ingrandisci col dito</span></span><i></i></button><div class="b3credit">Modello 3D: BodyParts3D © DBCLS, CC BY-SA 2.1 JP</div></div><div class="legend">${key.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div><p class="sub" style="text-align:center;margin-top:8px">${rk?'Dal più basso (Rame) al più alto (Campione)':up?(list||'Confronta le ultime due volte di ogni esercizio'):'Conta le serie da lunedì a oggi'}</p></div>${rk?ranks():''}`;
+  return `<div class="card"><h3>I tuoi muscoli</h3><div class="seg"><button class="${rk?'on':''}" data-a="map" data-v="rank">Rank</button><button class="${up?'on':''}" data-a="map" data-v="up">Miglioramento</button><button class="${up||rk?'':'on'}" data-a="map" data-v="vol">Serie</button></div>${(B3.cols=[0,1,2,3,4,5].map(color),B3.labs=[0,1,2,3,4,5].map(m=>rk?(rankOf(m)?.full||'Ancora non valutato'):up?(t[m]==null?'Servono 2 allenamenti':`${t[m]>0?'+':''}${fmt(t[m])}%`):`${count[m]||0} serie questa settimana`),'')}<div id="b3" class="b3">${body(color)}</div><div class="b3ctl"><div id="b3info" class="b3info"></div><div class="seg"><button data-a="b3f">Fronte</button><button data-a="b3b">Retro</button></div><button class="switch" role="switch" aria-checked="${!B3.lock}" data-a="b3lock" style="width:100%"><span>Gesture sul modello<br><span class="sub">Ruota e ingrandisci col dito</span></span><i></i></button><div class="b3credit">Modello 3D: BodyParts3D © DBCLS, CC BY-SA 2.1 JP</div></div><button class="switch" role="switch" aria-checked="${!B3.off}" data-a="b3off" style="width:100%;margin-top:8px"><span>Vista 3D<br><span class="sub">${B3.off?'Ora: sagoma 2D':'Spegni per la sagoma 2D'}</span></span><i></i></button><div class="legend">${key.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div><p class="sub" style="text-align:center;margin-top:8px">${rk?'Dal più basso (Rame) al più alto (Campione)':up?(list||'Confronta le ultime due volte di ogni esercizio'):'Conta le serie da lunedì a oggi'}</p></div>${rk?ranks():''}`;
 }
 function level(){
   const w=all('workout'),xp=w.reduce((a,x)=>a+50+x.ex.reduce((b,e)=>b+e.sets.length*10,0)+(x.prs||0)*50,0)+(goals().bonus||0);
@@ -1513,7 +1513,7 @@ const A={
     else{open=0;draft={name:'Libero',start:Date.now(),ex:[exercise(name,+m)]};closeSheet();go(1)}
     return false},
   muscle:d=>{musclePage(+d.v);return false},
-  b3f:()=>{b3Turn(false);return false},b3lock:()=>{const el=document.querySelector('[data-a="b3lock"]');B3.lock=!B3.lock;localStorage.setItem('ferro.b3lock',B3.lock?'1':'0');if(B3.lock){B3.zoom=1}if(el)el.setAttribute('aria-checked',!B3.lock);if(B3.cv)B3.cv.style.touchAction=B3.lock?'pan-y':'none';b3Select(B3.sel);b3Draw();return false},b3b:()=>{b3Turn(true);return false},
+  b3off:()=>{B3.off=!B3.off;localStorage.setItem('ferro.b3off',B3.off?'1':'0')},b3f:()=>{b3Turn(false);return false},b3lock:()=>{const el=document.querySelector('[data-a="b3lock"]');B3.lock=!B3.lock;localStorage.setItem('ferro.b3lock',B3.lock?'1':'0');if(B3.lock){B3.zoom=1}if(el)el.setAttribute('aria-checked',!B3.lock);if(B3.cv)B3.cv.style.touchAction=B3.lock?'pan-y':'none';b3Select(B3.sel);b3Draw();return false},b3b:()=>{b3Turn(true);return false},
   tint:()=>{write('settings',{...goals(),tint:goals().tint===false});render();themes();return false},
   sec:d=>{const x=draft.ex[d.i].sets[d.j];x.reps=Math.max(0,(+x.reps||0)+ +d.v);$(`#s${d.i}-${d.j}-reps`).value=x.reps;return false},
   restbar:()=>{write('settings',{...goals(),restbar:goals().restbar===false});if(goals().restbar===false)stopRest();themes();return false},
