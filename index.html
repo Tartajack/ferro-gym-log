@@ -393,6 +393,22 @@ input,select{text-align:center;text-align-last:center}
 [data-item]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.shifty{transition:transform .22s cubic-bezier(.2,.8,.2,1)}.lifted{position:relative;z-index:5;transform-origin:50% 50%;box-shadow:0 18px 40px -8px #000c,0 0 0 2px var(--acc),0 0 26px -2px color-mix(in srgb,var(--acc) 70%,transparent)!important;opacity:.97;transition:box-shadow .2s;will-change:transform}body.dragging-now{overflow:hidden}
 .lp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #pmenu button:active{background:rgba(127,127,127,.2)}
+
+@media (prefers-reduced-motion:no-preference){
+.player,.ranks button,.pb,.pslot,.pbanner,.ladder{--ta:8;transform:perspective(650px) rotateX(calc(var(--py,var(--gy,0))*var(--ta)*-1deg)) rotateY(calc(var(--px,var(--gx,0))*var(--ta)*1deg));transform-style:preserve-3d;transition:transform .14s linear;will-change:transform}
+.pb,.ladder{--ta:3}.pbanner,.player{--ta:11}.pslot{--ta:10}
+.player .emblem{translate:calc(var(--px,var(--gx,0))*-9px) calc(var(--py,var(--gy,0))*-7px) 60px;filter:drop-shadow(calc(var(--px,var(--gx,0))*-8px) calc(var(--py,var(--gy,0))*-6px + 10px) 10px #0009)}
+.player h2{translate:calc(var(--px,var(--gx,0))*-5px) calc(var(--py,var(--gy,0))*-4px) 34px}
+.player .sub{translate:calc(var(--px,var(--gx,0))*-3px) 0 16px}
+.player::before{translate:calc(var(--px,var(--gx,0))*16px) calc(var(--py,var(--gy,0))*12px) -40px}
+.ranks button .crest{translate:calc(var(--px,var(--gx,0))*-6px) calc(var(--py,var(--gy,0))*-5px) 34px;filter:drop-shadow(calc(var(--px,var(--gx,0))*-5px) calc(var(--py,var(--gy,0))*-4px + 6px) 6px #0008)}
+.ranks button b{translate:0 0 16px}
+.pb svg,.pslot svg,.pbanner svg,.ladder svg{translate:calc(var(--px,var(--gx,0))*-7px) calc(var(--py,var(--gy,0))*-6px) 40px;filter:drop-shadow(calc(var(--px,var(--gx,0))*-6px) calc(var(--py,var(--gy,0))*-5px + 6px) 7px #000a)}
+.pbanner svg{translate:calc(var(--px,var(--gx,0))*-12px) calc(var(--py,var(--gy,0))*-10px) 70px}
+.bshn{transform:translateX(calc((var(--px,var(--gx,0)) + 1)*58px));transition:transform .14s linear}
+.ranks button::after,.pbanner::after,.pslot::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle 150px at calc(50% + var(--px,var(--gx,0))*45%) calc(40% + var(--py,var(--gy,0))*45%),#ffffff30,transparent);mix-blend-mode:soft-light}
+.ranks button,.pbanner,.pslot{position:relative}
+}
 </style>
 </head>
 <body>
@@ -1134,7 +1150,7 @@ function muscles(count){
   const color=m=>rk?(rankOf(m)?.color||'var(--line)'):up?(t[m]==null?'var(--line)':t[m]>1?'#1fb574':t[m]<-1?'#ee4d5f':'#f2b01e'):(!count[m]?'var(--line)':count[m]<6?'#a9c4ff':count[m]<12?'#5b82f0':'#3438c9');
   const bs=B3.off?'var(--line)':b3Base(),key=rk?[...RANKS.map(r=>[r[1],r[0]]),[bs,'Ancora non valutato']]:up?[['#1fb574','Migliorato (oltre +1%)'],['#f2b01e','Stabile'],['#ee4d5f','In calo (oltre −1%)'],[bs,'Servono 2 allenamenti']]:[['#a9c4ff','1–5 serie'],['#5b82f0','6–11 serie'],['#3438c9','12 o più'],[bs,'Non allenato']];
   const list=up?Object.entries(t).filter(([m])=>m<6).map(([m,v])=>`${MUS[m]} ${v>0?'+':''}${fmt(v)}%`).join(', '):'';
-  return `<div class="card"><h3>I tuoi muscoli</h3><div class="seg"><button class="${rk?'on':''}" data-a="map" data-v="rank">Rank</button><button class="${up?'on':''}" data-a="map" data-v="up">Miglioramento</button><button class="${up||rk?'':'on'}" data-a="map" data-v="vol">Serie</button></div>${(B3.cols=[0,1,2,3,4,5].map(color),B3.labs=[0,1,2,3,4,5].map(m=>rk?(rankOf(m)?.full||'Ancora non valutato'):up?(t[m]==null?'Servono 2 allenamenti':`${t[m]>0?'+':''}${fmt(t[m])}%`):`${count[m]||0} serie questa settimana`),'')}<div id="b3" class="b3">${body(color)}</div><div class="b3ctl"><div id="b3info" class="b3info"></div><div class="seg"><button data-a="b3f">Fronte</button><button data-a="b3b">Retro</button></div><button class="switch" role="switch" aria-checked="${!B3.lock}" data-a="b3lock" style="width:100%"><span>Gesture sul modello<br><span class="sub">Ruota e ingrandisci col dito</span></span><i></i></button><div class="b3credit">Modello 3D: BodyParts3D © DBCLS, CC BY-SA 2.1 JP</div></div><button class="switch" role="switch" aria-checked="${!B3.off}" data-a="b3off" style="width:100%;margin-top:8px"><span>Vista 3D<br><span class="sub">${B3.off?'Ora: sagoma 2D':'Spegni per la sagoma 2D'}</span></span><i></i></button><div class="legend">${key.map(([c,l])=>`<span><i style="background:${c};${c===bs?'box-shadow:inset 0 0 0 1px var(--line)':''}"></i>${l}</span>`).join('')}</div><p class="sub" style="text-align:center;margin-top:8px">${rk?'Dal più basso (Rame) al più alto (Campione)':up?(list||'Confronta le ultime due volte di ogni esercizio'):'Conta le serie da lunedì a oggi'}</p></div>${rk?ranks():''}`;
+  return `<div class="card"><h3>I tuoi muscoli</h3><div class="seg"><button class="${rk?'on':''}" data-a="map" data-v="rank">Rank</button><button class="${up?'on':''}" data-a="map" data-v="up">Miglioramento</button><button class="${up||rk?'':'on'}" data-a="map" data-v="vol">Serie</button></div>${(B3.cols=[0,1,2,3,4,5].map(color),B3.labs=[0,1,2,3,4,5].map(m=>rk?(rankOf(m)?.full||'Ancora non valutato'):up?(t[m]==null?'Servono 2 allenamenti':`${t[m]>0?'+':''}${fmt(t[m])}%`):`${count[m]||0} serie questa settimana`),'')}<div id="b3" class="b3">${body(color)}</div><div class="b3ctl"><div id="b3info" class="b3info"></div><div class="seg"><button data-a="b3f">Fronte</button><button data-a="b3b">Retro</button></div><button class="switch" role="switch" aria-checked="${!B3.lock}" data-a="b3lock" style="width:100%"><span>Gesture sul modello<br><span class="sub">Ruota e ingrandisci col dito</span></span><i></i></button><div class="b3credit">Modello 3D: BodyParts3D © DBCLS, CC BY-SA 2.1 JP</div></div><button class="switch" role="switch" aria-checked="${!B3.off}" data-a="b3off" style="width:100%;margin-top:8px"><span>Vista 3D<br><span class="sub">${B3.off?'Ora: sagoma 2D':'Spegni per la sagoma 2D'}</span></span><i></i></button><div class="legend">${key.map(([c,l])=>`<span><i style="background:${c};${c===bs?'box-shadow:inset 0 0 0 1px var(--line)':''}"></i>${l}</span>`).join('')}</div><p class="sub" style="text-align:center;margin-top:8px">${rk?'Dal più basso (Recluta) al più alto (Predatore)':up?(list||'Confronta le ultime due volte di ogni esercizio'):'Conta le serie da lunedì a oggi'}</p></div>${rk?ranks():''}`;
 }
 function level(){
   const w=all('workout'),xp=w.reduce((a,x)=>a+50+x.ex.reduce((b,e)=>b+e.sets.length*10,0)+(x.prs||0)*50,0)+(goals().bonus||0);
@@ -1184,10 +1200,11 @@ const BADGES=[
 ];
 const bstate=(b,s)=>{const v=b.get(s);let t=0;while(t<5&&v>=b.th[t])t++;return {v,t,next:t<5?b.th[t]:null}};
 const bfmt=(b,v)=>b.d?(Math.round(v*10**b.d)/10**b.d).toLocaleString('it-IT'):String(Math.floor(v));
+let BCID=0;
 function badgeSvg(b,t,size=64,sel){
   const [hi,mid,lo]=t?METAL[t]:['#7a84a6','#3d4666','#232a44'],g=t?`url(#m${t})`:'var(--line)';
   const pips=[0,1,2,3,4].map(k=>`<circle cx="${30+k*10}" cy="105" r="3.200" fill="${k<t?METAL[k+1][0]:'var(--line)'}" stroke="${k<t?METAL[k+1][2]:'none'}" stroke-width="1"/>`).join('');
-  return `<svg viewBox="0 0 100 114" width="${size}" height="${size*1.14}" style="width:${size}px;height:${size*1.14}px;flex:none" aria-hidden="true"><path d="M50 3L91 26V72L50 95L9 72V26Z" fill="${g}" stroke="${lo}" stroke-width="3" stroke-linejoin="round"/><path d="M50 12L83 31V67L50 86L17 67V31Z" fill="${t?lo:'var(--bg)'}" fill-opacity="${t?.55:.6}" stroke="${hi}" stroke-opacity=".6" stroke-width="1.500"/><g transform="translate(26 24) scale(2)" fill="none" stroke="${t?hi:'var(--mute)'}" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><path d="${ICO[b.ic]}"/></g>${pips}</svg>`;
+  return `<svg viewBox="0 0 100 114" width="${size}" height="${size*1.14}" style="width:${size}px;height:${size*1.14}px;flex:none" aria-hidden="true"><path d="M50 3L91 26V72L50 95L9 72V26Z" fill="${g}" stroke="${lo}" stroke-width="3" stroke-linejoin="round"/><path d="M50 12L83 31V67L50 86L17 67V31Z" fill="${t?lo:'var(--bg)'}" fill-opacity="${t?.55:.6}" stroke="${hi}" stroke-opacity=".6" stroke-width="1.500"/><g transform="translate(26 24) scale(2)" fill="none" stroke="${t?hi:'var(--mute)'}" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><path d="${ICO[b.ic]}"/></g>${pips}${t?`<clipPath id="bcl${++BCID}"><path d="M50 3L91 26V72L50 95L9 72V26Z"/></clipPath><g clip-path="url(#bcl${BCID})"><g class="bshn"><path d="M-30 0H-6L24 100H0Z" fill="#fff" fill-opacity=".38"/><path d="M-2 0H8L38 100H28Z" fill="#fff" fill-opacity=".2"/></g></g>`:''}</svg>`;
 }
 const BHOW={"sea":"Allenati il più possibile durante una stessa stagione (inverno, primavera, estate, autunno). Conta la tua stagione migliore.","alle": "Salva un allenamento completo. Ogni sessione terminata conta una volta.", "vol": "Somma di kg × ripetizioni di tutte le serie con i pesi. Il cardio non conta.", "serie": "Ogni serie completata in un esercizio con i pesi conta una volta.", "rec": "Batti il tuo migliore in un esercizio. Il record viene contato quando salvi l’allenamento.", "wk": "Raggiungi per più settimane di fila il numero di allenamenti settimanali che hai impostato come obiettivo.", "km": "Registra sessioni di cardio: contano i chilometri che inserisci.", "rank": "Alza il rank medio dei tuoi muscoli allenando gli esercizi di riferimento con carichi sempre più alti.", "mus": "Registra un esercizio di riferimento per ogni gruppo muscolare per ottenere un rank in ciascuno.", "rel": "Il tuo miglior 1RM tra panca, squat e stacco diviso il tuo peso corporeo, con serie fino a 12 ripetizioni.", "lv": "Guadagni XP con ogni allenamento (50), ogni serie (10) e ogni record (50): salendo di livello sblocchi i gradi."};
 function slotIds(){
@@ -1739,6 +1756,33 @@ function touchEnd(e){
 addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchEnd);
 render();if(goals().greet!==false)welcome();connect();
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+
+/* Effetto 3D e parallasse: inclinazione col dito/mouse o col giroscopio */
+(()=>{
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const SEL='.player,.ranks button,.pb,.pslot,.pbanner,.ladder',root=document.documentElement;
+  let cur=null,rel=0,gyro=false;
+  const clr=el=>{if(!el)return;el.style.removeProperty('--px');el.style.removeProperty('--py')};
+  const aim=(el,x,y)=>{const r=el.getBoundingClientRect();if(!r.width)return;
+    el.style.setProperty('--px',Math.max(-1,Math.min(1,(x-r.left)/r.width*2-1)).toFixed(3));
+    el.style.setProperty('--py',Math.max(-1,Math.min(1,(y-r.top)/r.height*2-1)).toFixed(3))};
+  const hit=(t,x,y)=>{const e=(t instanceof Element?t:null)&&t.closest(SEL);return e};
+  const move=(t,x,y)=>{const e=hit(t);if(e!==cur){clr(cur);cur=e}if(e){aim(e,x,y)}};
+  const end=()=>{clr(cur);cur=null};
+  document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')move(e.target,e.clientX,e.clientY)},{passive:true});
+  document.addEventListener('pointerleave',end);
+  document.addEventListener('touchstart',e=>{const t=e.touches[0];move(document.elementFromPoint(t.clientX,t.clientY),t.clientX,t.clientY)},{passive:true});
+  document.addEventListener('touchmove',e=>{const t=e.touches[0];move(document.elementFromPoint(t.clientX,t.clientY),t.clientX,t.clientY)},{passive:true});
+  document.addEventListener('touchend',()=>setTimeout(end,180),{passive:true});
+  document.addEventListener('touchcancel',end,{passive:true});
+  let raf=0,gx=0,gy=0;
+  const onori=e=>{if(e.gamma==null)return;gx=Math.max(-1,Math.min(1,e.gamma/28));gy=Math.max(-1,Math.min(1,((e.beta||0)-50)/28));
+    if(!raf)raf=requestAnimationFrame(()=>{raf=0;root.style.setProperty('--gx',gx.toFixed(3));root.style.setProperty('--gy',gy.toFixed(3))})};
+  const start=()=>{if(gyro)return;gyro=true;addEventListener('deviceorientation',onori,{passive:true})};
+  if(typeof DeviceOrientationEvent!=='undefined'){
+    if(typeof DeviceOrientationEvent.requestPermission==='function')document.addEventListener('touchend',()=>{DeviceOrientationEvent.requestPermission().then(p=>{if(p==='granted')start()}).catch(()=>{})},{once:true,passive:true});
+    else start()}
+})();
 </script>
 </body>
 </html>
