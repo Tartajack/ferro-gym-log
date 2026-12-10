@@ -1251,6 +1251,7 @@ const exFib=(P,Q,t0,t1,rf,off,s=1,m=4)=>{const dx=Q[0]-P[0],dy=Q[1]-P[1],L=Math.
 const exSp=pts=>{const n=pts.length,f=v=>v.toFixed(1);let d='M'+f(pts[0][0])+' '+f(pts[0][1]);for(let i=0;i<n;i++){const p0=pts[(i-1+n)%n],p1=pts[i],p2=pts[(i+1)%n],p3=pts[(i+2)%n];d+=`C${f(p1[0]+(p2[0]-p0[0])/6)} ${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)} ${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])} ${f(p2[1])}`}return d+'Z'};
 const exMus=(pts,o)=>['y',pts,o],exFibL=(pts,o)=>['k',pts,o];
 const exShoe=(A,dir,far)=>[exCap([A[0]-4*dir,A[1]+1],[A[0]+14*dir,A[1]+5],4.8,3.4,far?exCol.shoed:exCol.shoe),exCap([A[0]-4*dir,A[1]+6.2],[A[0]+14.4*dir,A[1]+6.6],1.2,1.2,'#7c84a6')];
+const BENCHV='<ellipse cx="140" cy="172" rx="96" ry="4.5" fill="#000" opacity=".28"/><g stroke="#8892b0" stroke-linecap="round"><path d="M80 132L80 172M200 132L200 172" stroke-width="5"/><path d="M62 172L98 172M182 172L218 172" stroke-width="4" opacity=".6"/></g><rect x="66" y="124" width="150" height="10" rx="5" fill="#59607d"/><rect x="66" y="124" width="150" height="5" rx="2.5" fill="#7c84a6" opacity=".7"/>';
 const EXD={
 'Panca piana':{vb:'46 24 200 154',tl:exA2,mus:['Pettorali','Deltoidi anteriori','Tricipiti'],st:'<ellipse cx="140" cy="172" rx="96" ry="4.5" fill="#000" opacity=".28"/><g stroke="#8892b0" stroke-linecap="round"><path d="M80 132L80 172M200 132L200 172" stroke-width="5"/><path d="M62 172L98 172M182 172L218 172" stroke-width="4" opacity=".6"/></g><rect x="66" y="124" width="150" height="10" rx="5" fill="#59607d"/><rect x="66" y="124" width="150" height="5" rx="2.5" fill="#7c84a6" opacity=".7"/><g stroke="#8892b0" stroke-linecap="round" fill="none"><path d="M90 40L90 124" stroke-width="6"/><path d="M76 172L104 172" stroke-width="0"/><path d="M90 52L104 52L104 45" stroke-width="4"/><path d="M90 108L112 108" stroke-width="4" opacity=".75"/><g stroke-width="1.5" opacity=".5">'+Array.from({length:6},(_,i)=>`<path d="M87 ${50+i*12}L93 ${50+i*12}"/>`).join('')+'</g></g>',
  f:a=>{const C=exCol,S=[104,114],H=[168,114],A=[194,168],K=exIK(H,A,36,40,-1),hd=[86,112],Hh=[S[0]+3+11*a,S[1]-16-36*(1-a)],E=exIK(S,Hh,28,26,1),Kf=[K[0]+4,K[1]],ex=.06+.9*a,tr=t=>5-.8*t,W=exL(S,H,.55);
@@ -1295,7 +1296,7 @@ const EXD={
 'Leg extension':{ma:['quad'],face:[1,0],leg:1,mus:['Quadricipiti'],vb:'90 50 130 140',st:exFl+'<g stroke="var(--mute)" stroke-width="4" stroke-linecap="round" opacity=".6"><path d="M116 150L150 150"/><path d="M118 100L116 150"/><path d="M132 150L132 172"/></g>',
  f:a=>{const H=[130,140],K=[166,142],S=[122,98],hd=[121,84],th=a*84*Math.PI/180,F=[K[0]+38*Math.sin(th),K[1]+38*Math.cos(th)];
   return [exB(exP(H,K,F),9),exB(exP(H,S),13),exH(hd,9),exM(exP(exL(H,K,.15),exL(H,K,.9)),8,.2+.75*a),exR([F[0]+3,F[1]-1],5)]}},
-'Leg curl':{fm:[0,1],ma:['ham','calf'],face:[1,0],leg:1,k3:1,mus:['Femorali','Polpacci'],vb:'70 104 190 70',st:exFl+'<g stroke="#8892b0" stroke-linecap="round"><rect x="84" y="158" width="130" height="9" rx="4" fill="#8892b0" stroke="none"/><path d="M96 167L96 172M204 167L204 172" stroke-width="4"/><path d="M96 158L96 146" stroke-width="3"/></g>',
+'Leg curl sdraiato':{fm:[0,1],ma:['ham','calf'],face:[1,0],leg:1,k3:1,mus:['Femorali','Polpacci'],vb:'70 104 190 70',st:exFl+'<g stroke="#8892b0" stroke-linecap="round"><rect x="84" y="158" width="130" height="9" rx="4" fill="#8892b0" stroke="none"/><path d="M96 167L96 172M204 167L204 172" stroke-width="4"/><path d="M96 158L96 146" stroke-width="3"/></g>',
  f:a=>{const S=[104,148],H=[150,148],K=[190,148],th=a*105*Math.PI/180,F=[K[0]+38*Math.cos(th),K[1]-38*Math.sin(th)],hd=[92,138],Hd=[112,156];
   return [exB(exP(S,[S[0]+2,S[1]+8],Hd),6),exB(exP(S,H),13),exB(exP(H,K),9),exB(exP(K,F),9),exH(hd,9),exM(exP(exL(H,K,.2),exL(H,K,.85)),5,.2+.75*a),exM(exP(exL(K,F,.1),exL(K,F,.55)),5,.2+.7*a),exR([F[0]-(F[0]-K[0])*.12,F[1]+(K[1]-F[1])*.12],5)]}},
 'Hip thrust':{ma:['glute','ham'],face:[.35,-.9],leg:1,mus:['Glutei','Femorali'],vb:'60 70 160 112',st:exFl+'<rect x="62" y="136" width="44" height="30" rx="4" fill="var(--mute)" opacity=".4"/>'+exFoot.replace('132 170','160 170').replace('154 170','182 170'),
@@ -1331,7 +1332,46 @@ const EXD={
 'Estensioni sopra la testa':{ma:['triceps','forearm'],face:[1,0],leg:1,mus:['Tricipiti'],vb:'80 0 140 180',st:exFl+exFoot,
  f:a=>{const S=[140,52],E=[141,28],be=(150-150*a)*Math.PI/180,Hh=[E[0]-24*Math.sin(be),E[1]-24*Math.cos(be)];
   return [exB(exP([140,170],[142,132],[140,94],S),9),exB(exP([140,94],S),13),exB(exP(S,E,Hh),7),exH([141,36],9),exM(exP([S[0]-5,S[1]-3],[E[0]-5,E[1]+3]),6,.2+.75*a),exM(exP(exL(E,Hh,.1),exL(E,Hh,.6)),5,.2+.6*a),exR(Hh,8)]}}
-
+,
+'Leg curl':{ma:['ham','calf'],face:[1,0],leg:1,mus:['Femorali','Polpacci'],vb:'90 50 140 130',st:exFl+'<g stroke="#8892b0" stroke-linecap="round" fill="none"><rect x="110" y="138" width="66" height="9" rx="4" fill="#8892b0" stroke="none"/><path d="M112 144L108 76" stroke-width="9" opacity=".75"/><path d="M144 147L144 172" stroke-width="6"/><path d="M118 172L170 172" stroke-width="4" opacity=".6"/></g>',
+ f:a=>{const H=[130,130],K=[168,132],S=[124,88],hd=[123,74],th=(8+92*a)*Math.PI/180,F=[K[0]+38*Math.cos(th),K[1]+38*Math.sin(th)],Hh=[150,112],E=exIK(S,Hh,24,24,1),Pd=exL(K,F,.85);
+  return [exB(exP(H,K,F),9),exB(exP(H,S),13),exB(exP(S,E,Hh),7),exH(hd,9),exM(exP(exL(H,K,.2),exL(H,K,.85)),5,.2+.75*a),exM(exP(exL(K,F,.1),exL(K,F,.55)),5,.2+.7*a),exR(Pd,5)]}},
+'Alzate frontali':{ma:['delt'],face:[1,0],leg:1,mus:['Deltoidi anteriori'],vb:'80 10 140 168',st:exFl+exFoot,
+ f:a=>{const S=[140,52],al=a*88*Math.PI/180,Hh=[S[0]+46*Math.sin(al),S[1]+46*Math.cos(al)],E=exIK(S,Hh,24,24,1);
+  return [exB(exP([140,170],[142,132],[140,94]),9),exB(exP([140,94],S),13),exB(exP(S,E,Hh),7),exH([141,36],9),exM('M144 50L144.1 50',13,.2+.75*a),exR(Hh,6)]}},
+'Pulldown a braccia tese':{ma:['lat'],face:[1,0],leg:1,mus:['Gran dorsale','Tricipiti (capo lungo)'],vb:'80 0 140 180',st:exFl+exFoot+exG('<path d="M180 2L180 14" stroke-width="5"/>'),
+ f:a=>{const S=[146,54],ph=(148-136*a)*Math.PI/180,Hh=[S[0]+46*Math.sin(ph),S[1]+46*Math.cos(ph)],E=exIK(S,Hh,24,24,1);
+  return [exB(exP([140,170],[142,132],[136,94]),9),exB(exP([136,94],S),13),exB(exP(S,E,Hh),7),exH([156,40],9),exB(exP(Hh,[180,4]),1.6),exM(exP(exL([136,94],S,.3),exL([136,94],S,.85)),8,.2+.75*a),exR(Hh,5)]}},
+'Face pull':{ma:['delt'],face:[1,0],leg:1,mus:['Deltoidi posteriori','Romboidi'],vb:'90 10 160 168',st:exFl+exFoot+exG('<path d="M240 20L240 172" stroke-width="3" opacity=".6"/>'),
+ f:a=>{const S=[140,52],Hh=[184-30*a,50-6*a],E=exIK(S,Hh,24,24,-1);
+  return [exB(exP([140,170],[142,132],[140,94]),9),exB(exP([140,94],S),13),exB(exP(S,E,Hh),7),exH([141,36],9),exB(exP(Hh,[240,46]),1.6),exM('M144 50L144.1 50',13,.2+.75*a),exR(Hh,5)]}},
+'Curl panca Scott':{ma:['biceps','forearm'],face:[1,0],leg:1,mus:['Bicipiti','Brachiale'],vb:'80 50 140 128',st:exFl+'<g stroke="#8892b0" stroke-linecap="round" fill="none"><rect x="96" y="136" width="52" height="8" rx="4" fill="#8892b0" stroke="none"/><path d="M122 144L122 172" stroke-width="5"/><path d="M142 108L170 144" stroke-width="11" stroke="#59607d"/><path d="M158 144L168 172" stroke-width="5"/></g>',
+ f:a=>{const H=[116,132],K=[154,132],A=[156,170],S=[122,92],E=[S[0]+17,S[1]+17],be=(30+120*a)*Math.PI/180,Hh=[E[0]+24*Math.sin(be),E[1]+24*Math.cos(be)];
+  return [exB(exP(A,K,H),9),exB(exP(H,S),13),exB(exP(S,E,Hh),7),exH([124,78],9),exM(exP(exL(S,E,.2),exL(S,E,.85)),6,.2+.75*a),exM(exP(exL(E,Hh,.1),exL(E,Hh,.6)),5,.15+.55*a),exR(Hh,6)]}},
+'Calf seduto':{ma:['calf'],face:[1,0],leg:1,mus:['Polpacci (soleo)'],vb:'80 52 140 124',st:exFl+'<g stroke="#8892b0" stroke-linecap="round" fill="none"><rect x="96" y="136" width="66" height="8" rx="4" fill="#8892b0" stroke="none"/><path d="M110 144L110 172M150 144L150 172" stroke-width="5"/><path d="M146 172L180 172" stroke-width="5" opacity=".7"/></g>',
+ f:a=>{const u=7*a,K=[154,130-u],H=[116,128-u],A=[154,168],S=[112,86-u],Pk=[K[0]-2,K[1]-5];
+  return [exB(exP(H,K,A),9),exB(exP(H,S),13),exH([113,72-u],9),exM(exP(exL(K,A,.15),exL(K,A,.75)),9,.2+.75*a),exR(Pk,11)]}},
+'Iperestensioni':{ma:['erec','glute:0','ham:0'],face:[.85,.5],fm:[.7,.7],mus:['Erettori lombari','Glutei','Femorali'],vb:'56 56 150 124',st:exFl+'<g stroke="#8892b0" stroke-linecap="round" fill="none"><path d="M140 114L98 156" stroke-width="10" stroke="#59607d"/><path d="M112 140L112 172M82 160L82 172" stroke-width="5"/><path d="M70 150L84 164" stroke-width="5"/></g>',
+ f:a=>{const H=[130,110],K=[103,137],A=[76,164],ps=(-68+108*a)*Math.PI/180,dr=[Math.cos(ps),-Math.sin(ps)],S=[H[0]+42*dr[0],H[1]+42*dr[1]],hd=[S[0]+13*dr[0],S[1]+13*dr[1]],Hh=[S[0]+8*dr[0]-5*dr[1],S[1]+8*dr[1]+5*dr[0]];
+  return [exB(exP(A,K,H),9),exB(exP(H,S),13),exB(exP(S,Hh),6),exH(hd,9),exM(exP(exL(H,S,.1),exL(H,S,.7)),8,.2+.75*a)]}},
+'Good morning':{ma:['ham','erec','glute:0'],face:[1,0],leg:1,mus:['Femorali','Glutei','Erettori lombari'],vb:'70 20 150 162',st:exFl+exFoot,
+ f:a=>{const r=Math.PI/180,A=[140,170],th=a*5*r,ph=a*8*r,ta=a*80*r,K=[A[0]+38*Math.sin(th),A[1]-38*Math.cos(th)],H=[K[0]-38*Math.sin(ph),K[1]-38*Math.cos(ph)],u=[Math.sin(ta),-Math.cos(ta)],fw=[Math.cos(ta),Math.sin(ta)],S=[H[0]+42*u[0],H[1]+42*u[1]],hd=[S[0]+13*Math.sin(ta*.7),S[1]-13*Math.cos(ta*.7)],E=[S[0]-12*u[0]*-1-9*fw[0],S[1]-12*u[1]*-1-9*fw[1]],Hh=[S[0]-10*fw[0]+3*u[0],S[1]-10*fw[1]+3*u[1]];
+  return [exB(exP(A,K,H),9),exB(exP(H,S),13),exB(exP(S,[S[0]-8*fw[0]-10*u[0]*-1,S[1]-8*fw[1]-10*u[1]*-1],Hh),6),exH(hd,9),exM(exP(exL(K,H,.1),exL(K,H,.9)),8,.25+.7*a),exM(exP(exL(H,S,.1),exL(H,S,.6)),9,.25+.7*a),exR(Hh,12)]}},
+'Kickback glutei':{ma:['glute','ham'],face:[1,0],mus:['Glutei','Femorali'],vb:'84 36 150 142',st:exFl+exG('<path d="M178 96L218 96L218 172" stroke-width="3" opacity=".55"/><path d="M200 172L230 172" stroke-width="3" opacity=".55"/>'),
+ f:a=>{const r=Math.PI/180,A=[150,170],K=[148,134],H=[140,98],S=[167,66],g=(-14+54*a)*r,g2=g+5*r,K2=[H[0]-38*Math.sin(g),H[1]+38*Math.cos(g)],A2=[K2[0]-38*Math.sin(g2),K2[1]+38*Math.cos(g2)],Hh=[181,100];
+  return [exB(exP(A,K,H),9),exB(exP(A2,K2,H),9),exB(exP(H,S),13),exB(exP(S,Hh),7),exH([178,54],9),exB(exP(A2,[216,170]),1.6),exM(exP(H,[H[0]+.1,H[1]]),14,.2+.75*a),exM(exP(exL(H,K2,.15),exL(H,K2,.9)),8,.2+.7*a)]}},
+'Scrollate bilanciere':{ma:['trap'],face:[1,0],leg:1,mus:['Trapezio','Avambracci'],vb:'80 10 140 168',st:exFl+exFoot,
+ f:a=>{const u=6*a,S=[140,52-u],Hh=[146,100-u];
+  return [exB(exP([140,170],[142,132],[140,94]),9),exB(exP([140,94],S),13),exB(exP(S,Hh),7),exH([141,36-u],9),exM('M139 46L140 50',8,.2+.75*a),exR(Hh,11)]}},
+'Ab wheel':{ma:['abs','delt'],face:[1,0],mus:['Addominali','Deltoidi'],vb:'56 84 150 96',st:exFl,
+ f:a=>{const r=Math.PI/180,K=[104,166],A=[66,165],th=a*51*r,t2=(75-21*a)*r,H=[K[0]+38*Math.sin(th),K[1]-38*Math.cos(th)],S=[H[0]+42*Math.sin(t2),H[1]-42*Math.cos(t2)],hd=[S[0]+13*Math.sin(t2-.26),S[1]-13*Math.cos(t2-.26)],Hh=[S[0]+8-5*a,162],E=exIK(S,Hh,24,24,1);
+  return [exB(exP(A,K,H),9),exB(exP(H,S),13),exB(exP(S,E,Hh),7),exH(hd,9),exM(exP(exL(H,S,.1),exL(H,S,.7)),8,.2+.75*a),exM('M144 50L144.1 50',8,.2+.6*a),exR(Hh,8)]}},
+'French press':{ma:['triceps'],face:[0,-1],fm:[0,-1],mus:['Tricipiti'],vb:'50 70 180 110',st:BENCHV,
+ f:a=>{const S=[104,114],H=[168,114],A=[194,168],K=exIK(H,A,36,40,-1),hd=[86,112];const E=[S[0]+2,S[1]-24],be=a*100*Math.PI/180,Hh=[E[0]-24*Math.sin(be),E[1]-24*Math.cos(be)];
+  return [exB(exP(A,K,H),9),exB(exP(H,S),13),exB(exP(S,E,Hh),7),exH(hd,9),exM(exP(exL(S,E,.2),exL(S,E,.9)),6,.2+.75*a),exR(Hh,6)]}},
+'Pullover manubrio':{ma:['lat','pec'],face:[0,-1],fm:[0,-1],mus:['Gran dorsale','Pettorali'],vb:'50 56 180 124',st:BENCHV,
+ f:a=>{const S=[104,114],H=[168,114],A=[194,168],K=exIK(H,A,36,40,-1),hd=[86,112];const b=a*68*Math.PI/180,Hh=[S[0]-46*Math.sin(b),S[1]-46*Math.cos(b)],E=exIK(S,Hh,24,24,-1);
+  return [exB(exP(A,K,H),9),exB(exP(H,S),13),exB(exP(S,E,Hh),7),exH(hd,9),exM(exP(exL(H,S,.3),exL(H,S,.85)),8,.2+.75*a),exM(exP(exL(H,S,.55),exL(H,S,.95)),8,.2+.6*a),exR(Hh,8)]}}
 };
 const EXAL={'Panca piana manubri':'Panca piana','Panca piana manubrio singolo':'Panca piana','Chest press':'Panca piana','Chest press a braccio singolo':'Panca piana','Panca inclinata bilanciere':'Panca piana','Panca inclinata manubri':'Panca piana','Chest press inclinata':'Panca piana','Panca declinata':'Panca piana',
 'Curl manubri':'Curl bilanciere','Hammer curl a braccio singolo':'Curl bilanciere','Curl ai cavi a braccio singolo':'Curl bilanciere','Curl manubri a braccio singolo':'Curl bilanciere','Bayesian curl':'Curl bilanciere','Curl inverso':'Curl bilanciere',
@@ -1342,6 +1382,7 @@ const EXAL={'Panca piana manubri':'Panca piana','Panca piana manubrio singolo':'
 'Pulley a presa larga':'Pulley','Pulley a braccio singolo':'Pulley','Row machine':'Pulley','Row machine a braccio singolo':'Pulley','Rematore ai cavi a braccio singolo':'Pulley',
 'Good morning':'Stacco rumeno','Hip thrust monolaterale':'Hip thrust','Glute bridge':'Hip thrust','Calf raise monolaterale':'Calf raise',
 'Sit-up':'Crunch','Crunch inverso':'Crunch','Leg curl seduto':'Leg curl','Squat al multipower':'Squat','Hack squat':'Squat','Chin-up':'Trazioni','Estensioni sopra la testa a braccio singolo':'Estensioni sopra la testa','Dip su panca':'Dip'};
+Object.assign(EXAL,{'Curl panca Scott a braccio singolo':'Curl panca Scott','Face pull a braccio singolo':'Face pull','Alzate frontali ai cavi a braccio singolo':'Alzate frontali','Kickback ai cavi a braccio singolo':'Kickback glutei','Scrollate manubri':'Scrollate bilanciere','Leg curl seduto':'Leg curl','Leg curl monolaterale':'Leg curl'});
 
 // Converte le vecchie figure a tratti nel nuovo stile (corpo, vestiti, muscoli, dettagli)
 function exMuscles(names,ms,SG,fd,cs,P){
@@ -1362,6 +1403,7 @@ function exMuscles(names,ms,SG,fd,cs,P){
       else if(nn==='abs')mk(exSpin(T.H,T.S,.12,.74,er,.95,.14,sf),exFib(T.H,T.S,.18,.68,er,.55,sf));
       else if(nn==='pec')mk(exSpin(T.H,T.S,.6,.98,er,1.0,-.1,sf,6,.5),exFib(T.H,T.S,.66,.94,er,.5,sf));
       else mk(exSpin(T.H,T.S,.32,.96,er,1.02,-.05,bk,6,.5),exFib(T.H,T.S,.4,.9,er,.55,bk))}
+    else if(nn==='trap'){if(!T){mk(exEll(mc,5,7,0,14));return}const tn=nrm(T.H,T.S),sf=dot(tn,fd)>=0?1:-1,bk=-sf,u=[T.S[0]-T.H[0],T.S[1]-T.H[1]],ul=Math.hypot(u[0],u[1])||1;mk(exEll([T.S[0]+bk*tn[0]*3.4-u[0]/ul*6,T.S[1]+bk*tn[1]*3.4-u[1]/ul*6],5.4,9,Math.atan2(u[1],u[0])+.3*bk*sf,14))}
     else if(nn==='delt'){if(!T){mk(exEll(mc,5,7,0,14));return}const tn=nrm(T.H,T.S),sf=dot(tn,fd)>=0?1:-1,u=[T.S[0]-T.H[0],T.S[1]-T.H[1]],ul=Math.hypot(u[0],u[1])||1;mk(exEll([T.S[0]+sf*tn[0]*3.2-u[0]/ul*1.5,T.S[1]+sf*tn[1]*3.2-u[1]/ul*1.5],5.6,7.4,Math.atan2(u[1],u[0])+1.57,14))}
     else if(nn==='biceps'||nn==='triceps'||nn==='forearm'){const g=pick(SG.arm,'m'+i);if(!g){mk(exEll(mc,3,6,0,14));return}const n=nrm(g.S,g.E),m=mid(g.S,g.E),d=dot(n,[g.Hd[0]-m[0],g.Hd[1]-m[1]]),sB=Math.abs(d)>4?(d>=0?1:-1):sideD(g.S,g.E,fd);
       if(nn==='biceps')mk(exSpin(g.S,g.E,.14,.88,ar,.95,-.1,sB),exFib(g.S,g.E,.2,.8,ar,.5,sB));
