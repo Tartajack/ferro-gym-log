@@ -2086,13 +2086,21 @@ function overall(){
   const {i,d}=tierOfStep(Math.floor(st.reduce((a,b)=>a+b,0)/st.length));
   return {i,color:RANKS[i][1],div:i>5?'':DIV[d],name:RANKS[i][0],count:st.length};
 }
+function todayCard(){
+  const t=onDay(Date.now()),rest=isRest(Date.now());
+  const card=(a,b,c)=>`<div class="card tcard" style="margin-top:0"><div class="sub">${a}</div><h2 style="margin:0">${b}</h2>${c}</div>`;
+  const done=()=>{const ex=t.flatMap(x=>x.ex),min=t.reduce((n,x)=>n+(+x.min||0),0),prs=t.reduce((n,x)=>n+(x.prs||0),0);return `<p class="wsum" style="margin-top:8px">${esc(wSum({ex}))}${min?' · '+min+' min':''}${prs?' · '+prs+' record':''}</p>`};
+  if(draft){const n=draft.ex.reduce((a,e)=>a+e.sets.filter(x=>x.done).length,0);return card('Oggi · in corso',esc(draft.name),`<div class="sub" style="margin-top:4px">${n} ${n===1?'serie fatta':'serie fatte'} finora</div>${t.length?'<div class="sub" style="margin-top:8px">Già fatto oggi:</div>'+done():''}`)}
+  if(t.length)return card(rest?'Oggi · extra nel giorno di riposo':'Oggi',t.map(x=>esc(x.name)).join(' + ')+' ✓',done());
+  if(rest)return card('Oggi · giorno di riposo','Si recupera ☾',`<div class="sub" style="margin-top:4px">Si riparte ${nextTrainDay()}.</div>`);
+  return card('Oggi','Ancora nessun allenamento','')}
 function home(){
   const w=all('workout'),now=monday(Date.now()),week=w.filter(x=>x.date>=+now),g=goals(),l=level(),p=draft?null:suggest(),o=overall();
   const prs=week.reduce((a,x)=>a+(x.prs||0),0),run=week.some(x=>x.ex.some(e=>muscle(e)===6));
   const mis=chal(),dl=deload();
   return `${demoIds().length?'<div class="card row sp" style="margin:0 0 12px"><div><b>Dati di prova attivi</b><div class="sub">Numeri finti</div></div><button data-a="demoOff">Cancella</button></div>':''}
   ${/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&window.top===window?'<div class="card" style="margin:0 0 8px"><b>Usala a tutto schermo</b><div class="sub">In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.</div></div>':''}
-  ${!draft&&todayDone()?'<div class="card" style="margin-top:0"><b>Allenamento di oggi completato ✓</b></div>':!draft&&isRest(Date.now())?`<div class="card row sp restcard" style="margin-top:0"><div><div class="sub">Giorno di riposo</div><h2 style="margin:0">Oggi si recupera ☾</h2><div class="sub" style="margin-top:4px">Si riparte ${nextTrainDay()}.</div></div><button data-a="begin" data-v="${esc(p.key)}">Allenati lo stesso</button></div>`:`<div class="card row sp" style="margin-top:0"><div><div class="sub">${draft?'In corso':'Se ti va, oggi'}</div><h2 style="margin:0">${esc(draft?draft.name:p.name)}</h2></div><button class="pri" data-a="${draft?'resume':'begin'}" data-v="${draft?'':esc(p.key)}">${draft?'Riprendi':'Gioca'}</button></div>`}
+  ${todayCard()}
   <div class="player" data-a="xp" role="button" tabindex="0" style="margin-top:18px">${crest(o,'emblem')}<h2 style="--c:${o?o.color:'var(--mute)'};color:var(--c)">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`${HERO[o.i][0]}, rango medio di ${o.count} ${o.count===1?'muscolo':'muscoli'}`:'Registra un esercizio di riferimento per entrare in classifica'}</div></div>
   <div class="row sp" style="margin-top:18px"><b class="num">LV ${l.lv}</b><span class="sub">${l.xp} / ${l.to} XP</span></div><div class="xpwrap"><i style="width:${l.pct}%"></i></div>
   <button class="ghost wide" data-a="profile" style="margin-top:10px">Scheda giocatore ›</button>
