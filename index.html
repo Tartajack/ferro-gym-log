@@ -2121,9 +2121,9 @@ function progress(){
   const wk={};w.forEach(x=>{const k=+monday(x.date);wk[k]=(wk[k]||0)+vol(x)});
   const bw=all('weight');
   return `<h1>Progressi</h1>${muscles(weekSets())}
-  <div class="card"><h3>Forza per esercizio</h3>${names.length?`<select id="chartEx" style="margin:10px 0">${names.map(n=>`<option ${n===chartEx?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}${chart(pts,m===6?'km':timed({name:chartEx})?'secondi':weighted?'kg (1RM stimato)':'ripetizioni')}</div>
-  <div class="card"><h3>Volume settimanale</h3>${chart(Object.entries(wk).slice(-12).map(([k,v])=>[+k,v]),'kg')}</div>
-  <div class="card"><h3>Peso corporeo</h3>${chart(bw.map(x=>[x.date,x.kg]),'kg',g.goal)}
+  <div class="card"><div class="row sp"><h3>Forza per esercizio</h3>${proTag}</div>${names.length?`<select id="chartEx" style="margin:10px 0">${names.map(n=>`<option ${n===chartEx?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}${chart(pts,m===6?'km':timed({name:chartEx})?'secondi':weighted?'kg (1RM stimato)':'ripetizioni')}</div>
+  <div class="card"><div class="row sp"><h3>Volume settimanale</h3>${proTag}</div>${chart(Object.entries(wk).slice(-12).map(([k,v])=>[+k,v]),'kg')}</div>
+  <div class="card"><div class="row sp"><h3>Peso corporeo</h3>${proTag}</div>${chart(bw.map(x=>[x.date,x.kg]),'kg',g.goal)}
   <div class="row" style="margin-top:10px"><input id="bw" type="number" inputmode="decimal" step="0.1" placeholder="Peso di oggi (kg)" aria-label="Peso di oggi"><button class="pri" data-a="weigh">Salva</button></div></div>
   <div class="card"><h3>Obiettivi</h3><div class="grid2" style="margin-top:10px"><label class="sub">Peso obiettivo (kg)<input id="goal" type="number" step="0.5" value="${g.goal}"></label><label class="sub">Allenamenti a settimana<input id="weekly" type="number" min="1" max="7" value="${g.weekly}"></label></div></div>${proStats()}`;
 }
