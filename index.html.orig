@@ -1786,24 +1786,31 @@ const ICO={
   run:'M14 4a2 2 0 1 0 0 4a2 2 0 0 0 0-4ZM9 21l3-6 3 2v4M12 15l-1-5 4 1 2 3M8 12l3-3'
 };
 const RDN=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'],RDS=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
-const restDays=()=>goals().offDays||[],dkey=d=>new Date(d).toLocaleDateString('sv'),wdRest=d=>restDays().includes((new Date(d).getDay()+6)%7);
-const isRest=d=>{const o=goals().dayOv||{},k=dkey(d);return k in o?o[k]:wdRest(d)};
-const restSub=t=>{const o=goals().dayOv||{},r=isRest(t);return (r?'\u263e Nessun allenamento previsto':'Giorno di allenamento')+(dkey(t) in o?' \u00b7 solo per questo giorno':'')};
-const restLabel=()=>restDays().length?[...restDays()].sort().map(i=>RDS[i]).join(', '):'Nessuno: ti alleni quando vuoi';
-function nextTrainDay(){for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()+i);if(!isRest(d))return i===1?'domani':RDN[(d.getDay()+6)%7].toLowerCase()}return 'domani'}
+const dkey=d=>new Date(d).toLocaleDateString('sv'),restSet=()=>new Set(goals().restDates||[]);
+const isRest=d=>restSet().has(dkey(d));
+const restSub=t=>isRest(t)?'☾ Nessun allenamento previsto':'Giorno di allenamento';
+let restWk=+monday(Date.now());
+const wkDays=m=>Array.from({length:7},(_,i)=>{const d=new Date(m);d.setDate(d.getDate()+i);d.setHours(12);return d});
+function restLabel(){const r=wkDays(+monday(Date.now())).filter(isRest).map(d=>RDS[(d.getDay()+6)%7]);return r.length?'Questa settimana: '+r.join(', '):'Nessuno questa settimana'}
+function nextTrainDay(){for(let i=1;i<=14;i++){const d=new Date();d.setDate(d.getDate()+i);if(!isRest(d))return i===1?'domani':RDN[(d.getDay()+6)%7].toLowerCase()}return 'domani'}
+function restWrite(list){
+  const lim=dkey(Date.now()-120*864e5),keep=[...new Set(list)].filter(k=>k>=lim).sort();
+  write('settings',{...goals(),restDates:keep})}
 function restPage(){
-  const r=restDays(),n=7-r.length,w=goals().weekly||4;
+  const days=wkDays(restWk),cur=restWk===+monday(Date.now()),rs=restSet(),n=days.filter(d=>!rs.has(dkey(d))).length,w=goals().weekly||4;
+  const dd=d=>d.toLocaleDateString('it-IT',{day:'numeric',month:'short'});
   sheet(`<div class="row sp"><h3>Giorni di riposo</h3><button class="ghost" data-a="close">Chiudi</button></div>
-  <p class="sub">Scegli i giorni in cui non ti alleni. Ferro li segna nella settimana e nel calendario, e in quei giorni ti propone di recuperare.</p>
-  <div class="rdays" role="group" aria-label="Giorni di riposo">${RDN.map((n,i)=>`<button class="rd${r.includes(i)?' on':''}" data-a="offDay" data-v="${i}" aria-pressed="${r.includes(i)}" aria-label="${n}"><span>${RDS[i]}</span><i aria-hidden="true">☾</i></button>`).join('')}</div>
-  <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="ghost" data-a="offSet" data-v="">Nessuno</button><button class="ghost" data-a="offSet" data-v="6">Solo domenica</button><button class="ghost" data-a="offSet" data-v="5,6">Weekend</button><button class="ghost" data-a="offSet" data-v="2,6">Mer + Dom</button></div>
-  <div class="card" style="margin-top:14px"><div class="row sp"><span>Giorni di allenamento</span><b class="num">${n}</b></div><div class="row sp" style="margin-top:8px"><span>Obiettivo settimanale</span><b class="num">${w}</b></div>${r.length?`<p class="sub" style="margin-top:10px">Allenarti in un giorno di riposo non è un problema: conta comunque per la serie.</p>`:''}</div>`,'rest')}
-function restApply(list){
-  list=[...new Set(list)].filter(i=>i>=0&&i<7).sort();
-  if(list.length>6)return toast('Serve almeno un giorno di allenamento'),false;
-  const g=goals(),n=7-list.length,o={...g,offDays:list};
-  if((g.weekly||4)>n){o.weekly=n;toast('Obiettivo settimanale portato a '+n)}
-  write('settings',o);restPage();render();return false}
+  <p class="sub">Scegli i giorni di riposo di ogni settimana: puoi cambiarli quando vuoi e pianificare anche la prossima.</p>
+  <div class="row sp" style="margin-top:12px"><button aria-label="Settimana precedente" data-a="offWk" data-v="-1">‹</button><b>${cur?'Questa settimana':restWk>+monday(Date.now())?'Prossima settimana':'Settimana scorsa'}<br><span class="sub">${dd(days[0])} – ${dd(days[6])}</span></b><button aria-label="Settimana successiva" data-a="offWk" data-v="1">›</button></div>
+  <div class="rdays" role="group" aria-label="Giorni di riposo della settimana">${days.map((d,i)=>{const on=rs.has(dkey(d));return `<button class="rd${on?' on':''}" data-a="offDay" data-v="${+d}" aria-pressed="${on}" aria-label="${RDN[i]} ${d.getDate()}"><span>${RDS[i]}<br>${d.getDate()}</span><i aria-hidden="true">☾</i></button>`}).join('')}</div>
+  <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="ghost" data-a="offSet" data-v="copy">Come la settimana prima</button><button class="ghost" data-a="offSet" data-v="none">Nessuno</button></div>
+  <div class="card" style="margin-top:14px"><div class="row sp"><span>Giorni di allenamento</span><b class="num">${n}</b></div><div class="row sp" style="margin-top:8px"><span>Obiettivo settimanale</span><b class="num">${w}</b></div>${n<w?`<p class="sub" style="margin-top:10px">Con questi riposi non arrivi all’obiettivo di ${w} allenamenti: libera un giorno o abbassa l’obiettivo in Progressi.</p>`:'<p class="sub" style="margin-top:10px">Allenarti in un giorno di riposo non è un problema: conta comunque per la serie.</p>'}</div>`,'rest')}
+function restToggle(t){
+  const k=dkey(t),r=[...restSet()],i=r.indexOf(k);
+  if(i>=0)r.splice(i,1);else{
+    const m=+monday(t),inWk=wkDays(m).filter(d=>restSet().has(dkey(d))).length;
+    if(inWk>=6)return toast('Serve almeno un giorno di allenamento'),false;r.push(k)}
+  restWrite(r);return true}
 const wkStreak=()=>{
   const g=goals().weekly||4,w=all('workout'),cnt=k=>w.filter(x=>+monday(x.date)===k).length,prev=k=>{const d=new Date(k);d.setDate(d.getDate()-7);return +monday(d)};
   let k=+monday(Date.now()),n=0;if(cnt(k)>=g)n++;k=prev(k);
@@ -2409,15 +2416,15 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   b3off:()=>{B3.off=!B3.off;localStorage.setItem('ferro.b3off',B3.off?'1':'0')},b3f:()=>{b3Turn(false);return false},b3lock:()=>{const el=document.querySelector('[data-a="b3lock"]');B3.lock=!B3.lock;localStorage.setItem('ferro.b3lock',B3.lock?'1':'0');if(B3.lock){B3.zoom=1}if(el)el.setAttribute('aria-checked',!B3.lock);if(B3.cv)B3.cv.style.touchAction=B3.lock?'pan-y':'none';b3Select(B3.sel);b3Draw();return false},b3b:()=>{b3Turn(true);return false},
   tint:()=>{write('settings',{...goals(),tint:goals().tint===false});render();themes();return false},
   sec:d=>{const x=draft.ex[d.i].sets[d.j];x.reps=Math.max(0,(+x.reps||0)+ +d.v);$(`#s${d.i}-${d.j}-reps`).value=x.reps;return false},
-  restPage:()=>{restPage();return false},
-  dayRest:d=>{const t=+d.v,k=dkey(t),now=!isRest(t),ov={...(goals().dayOv||{})};
-    if(now===wdRest(t))delete ov[k];else ov[k]=now;
-    const lim=dkey(Date.now()-120*864e5);Object.keys(ov).forEach(x=>{if(x<lim)delete ov[x]});
-    write('settings',{...goals(),dayOv:ov});
-    const b=$('#sheet [data-a=dayRest]');if(b){b.setAttribute('aria-checked',now);$('#drsub').textContent=restSub(t)}
+  restPage:()=>{restWk=+monday(Date.now());restPage();return false},
+  dayRest:d=>{const t=+d.v;if(!restToggle(t))return false;
+    const b=$('#sheet [data-a=dayRest]');if(b){b.setAttribute('aria-checked',isRest(t));$('#drsub').textContent=restSub(t)}
     render();return false},
-  offDay:d=>{const i=+d.v,r=restDays();return restApply(r.includes(i)?r.filter(x=>x!==i):[...r,i])},
-  offSet:d=>restApply(d.v===''?[]:d.v.split(',').map(Number)),
+  offDay:d=>{if(restToggle(+d.v)){restPage();render()}return false},
+  offWk:d=>{restWk=+monday(restWk+ +d.v*7*864e5+864e5);restPage();return false},
+  offSet:d=>{const days=wkDays(restWk),keys=new Set(days.map(dkey)),r=(goals().restDates||[]).filter(k=>!keys.has(k));
+    if(d.v==='copy'){wkDays(+monday(restWk-6*864e5)).forEach((p,i)=>{if(restSet().has(dkey(p)))r.push(dkey(days[i]))})}
+    restWrite(r);restPage();render();return false},
   restbar:()=>{write('settings',{...goals(),restbar:goals().restbar===false});if(goals().restbar===false)stopRest();themes();return false},
   alert:()=>{write('settings',{...goals(),alert:goals().alert===false});themes();return false},
   exportData:()=>{exportData();return false},

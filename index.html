@@ -51,10 +51,10 @@ input:focus{border-color:var(--acc);outline:0}
 svg{display:block;width:100%;height:auto}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid2 .card{margin:0}
 .big{font-size:28px;font-weight:800}
-nav{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 12px);max-width:488px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);padding:6px;border-radius:24px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 32px -12px #0006;z-index:3}
+nav{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 12px);max-width:488px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;border-radius:24px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 32px -12px #0006;z-index:3}
 nav button{background:none;position:relative;color:var(--mute);padding:12px 0;font-size:13px}
 nav button.on{color:#fff}
-#pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/6);background:var(--acc);border-radius:18px;transition:transform .5s var(--ease)}
+#pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);background:var(--acc);border-radius:18px;transition:transform .5s var(--ease)}
 #rest{position:fixed;left:16px;right:16px;max-width:488px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 88px);background:var(--ink);color:var(--bg);border-radius:20px;padding:10px 14px;transform:translateY(220%);visibility:hidden;transition:transform .5s var(--ease),visibility .5s;z-index:2}
 #rest.on{transform:none;visibility:visible}#rest button{background:#8885;color:inherit;padding:8px 11px}
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translate(-50%,-200%);visibility:hidden;background:var(--hot);color:#1b0d06;padding:11px 18px;border-radius:30px;font-weight:700;transition:.5s var(--ease);z-index:5;width:max-content;max-width:92vw;text-align:center}
@@ -126,7 +126,7 @@ h1{font-size:28px}h2{margin-top:30px}
 .crests{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;background:var(--card);padding:16px 6px;border-radius:20px;font-weight:400}
 .crests span{display:grid;justify-items:center;gap:6px;font-size:11px;color:var(--mute)}
 .crest{width:46px;height:50px;flex:none;overflow:visible}
-nav{grid-template-columns:repeat(6,1fr);border-radius:28px;background:color-mix(in srgb,var(--card) 92%,transparent)}
+nav{grid-template-columns:repeat(5,1fr);border-radius:28px;background:color-mix(in srgb,var(--card) 92%,transparent)}
 #pill{display:none}
 nav button.on{color:var(--acc)}
 nav button.go{color:var(--on);background:var(--acc);width:62px;height:62px;border-radius:50%;margin:-26px auto 0;align-content:center;box-shadow:0 8px 24px -6px var(--acc),0 0 0 6px var(--bg)}
@@ -527,6 +527,18 @@ details.wk .wkb{padding:0 16px 16px;animation:wkin .25s ease}
 .rd i{position:absolute;left:0;right:0;bottom:3px;font-style:normal;font-size:10px;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s}
 .rd.on{background:color-mix(in srgb,var(--acc) 22%,var(--bg));color:var(--ink);box-shadow:inset 0 0 0 2px var(--acc)}.rd.on i{opacity:1;transform:none}.rd:active{transform:scale(.94)}
 .restcard{background:linear-gradient(120deg,color-mix(in srgb,var(--acc2) 22%,var(--card)),var(--card))}
+#bigGo{--edge:color-mix(in srgb,var(--acc) 46%,#000);position:fixed;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:calc(var(--navtop,66px) + 18px);max-width:488px;margin:0 auto;z-index:3;height:62px;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:22px;border:0;clip-path:none;overflow:hidden;font:800 17px/1 var(--fd);letter-spacing:.09em;text-transform:uppercase;color:var(--on);-webkit-tap-highlight-color:transparent;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 62%,#fff) 0%,var(--acc) 48%,color-mix(in srgb,var(--acc2,var(--acc)) 78%,#000) 100%);
+ box-shadow:inset 0 2px 0 #ffffff70,inset 0 -4px 8px #0000002e,0 7px 0 var(--edge),0 16px 22px -6px color-mix(in srgb,var(--acc) 65%,transparent),0 24px 34px -12px #000b;
+ transition:transform .14s var(--ease),box-shadow .14s var(--ease),opacity .3s,visibility .3s;transform:translateZ(0)}
+#bigGo svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 0 #0003)}
+#bigGo .bgt{text-shadow:0 1px 0 #ffffff4d,0 2px 2px #0002}
+#bigGo::after{content:'';position:absolute;top:-10%;bottom:-10%;left:-45%;width:34%;background:linear-gradient(100deg,transparent,#ffffff66,transparent);transform:skewX(-22deg);animation:bgsheen 4.8s ease-in-out infinite;pointer-events:none}
+@keyframes bgsheen{0%,55%{left:-45%}100%{left:130%}}
+#bigGo:active{transform:translateY(6px) perspective(500px) rotateX(5deg);box-shadow:inset 0 2px 0 #ffffff55,inset 0 -2px 6px #00000040,0 1px 0 var(--edge),0 6px 12px -4px color-mix(in srgb,var(--acc) 60%,transparent),0 10px 18px -10px #000a}
+#bigGo.hide{opacity:0;visibility:hidden;transform:translateY(30px);pointer-events:none}
+body.hasgo{padding-bottom:calc(env(safe-area-inset-bottom) + 196px)}
+@media (prefers-reduced-motion:reduce){#bigGo::after{animation:none}}
 </style>
 </head>
 <body>
@@ -543,7 +555,8 @@ details.wk .wkb{padding:0 16px 16px;animation:wkin .25s ease}
 <div id="veil" data-a="close"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
-<nav><span id="pill"></span><button class="on" data-a="tab" data-v="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M6 10v10h12V10"/></svg><span>Home</span></button><button data-a="tab" data-v="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l6-7 4 4 6-9"/></svg><span>Progressi</span></button><button class="go" data-a="tab" data-v="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10"/></svg><span>Inizia</span></button><button data-a="tab" data-v="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18"/></svg><span>Storico</span></button><button data-a="tab" data-v="4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 100-6 3 3 0 000 6M3 19c0-3 3-5 6-5s6 2 6 5M16 5.5a3 3 0 010 5M18 14c2 .6 3 2.200 3 5"/></svg><span>Amici</span></button><button data-a="themes" data-v=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg><span>Opzioni</span></button></nav>
+<nav><span id="pill"></span><button class="on" data-a="tab" data-v="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M6 10v10h12V10"/></svg><span>Home</span></button><button data-a="tab" data-v="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l6-7 4 4 6-9"/></svg><span>Progressi</span></button><button data-a="tab" data-v="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18"/></svg><span>Storico</span></button><button data-a="tab" data-v="4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 100-6 3 3 0 000 6M3 19c0-3 3-5 6-5s6 2 6 5M16 5.5a3 3 0 010 5M18 14c2 .6 3 2.200 3 5"/></svg><span>Amici</span></button><button data-a="themes" data-v=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg><span>Impostazioni</span></button></nav>
+<button id="bigGo" data-a="tab" data-v="1" aria-label="Inizia allenamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 7v10M17 7v10M21 10v4M7 12h10"/></svg><span class="bgt">Inizia allenamento</span></button>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -2225,7 +2238,9 @@ function storico(){
   return `<h1>Storico</h1>${w.length?w.map(x=>`<details class="card wk" data-wid="${esc(x.id)}" ${openW.has(x.id)?'open':''}><summary><span>${esc(wDate(x.date))}</span><i aria-hidden="true"></i></summary><div class="wkb"><h3>${esc(x.name)}</h3><div class="sub">${x.min} min${x.prs?' · '+x.prs+' record':''}</div><p class="wsum">${esc(wSum(x))}</p>${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:timed(e)?`${fmt(s.reps)} s`:nokg(e)&&!(s.kg>0)?`${fmt(s.reps)} rip`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}<div class="row" style="margin-top:12px"><button class="ghost" data-a="weOpen" data-v="${esc(x.id)}">Modifica</button><button class="ghost" data-a="delW" data-v="${esc(x.id)}">${armed===x.id?'Conferma':'Elimina'}</button></div></div></details>`).join(''):'<div class="card"><p>Qui trovi gli allenamenti salvati.</p><button class="pri wide" data-a="tab" data-v="1">Fai il primo</button></div>'}`;
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('wk')){d.open?openW.add(d.dataset.wid):openW.delete(d.dataset.wid)}},true);
-function render(){applySkin();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join('')+METAL.map(([h,m],i)=>`<linearGradient id="m${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${h}"/><stop offset=".55" stop-color="${m}"/><stop offset=".7" stop-color="${h}"/><stop offset="1" stop-color="${m}"/></linearGradient>`).join('')+'<radialGradient id="vol" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>');$('#v'+tab).innerHTML=[home,train,progress,storico,frHtml][tab]();if(tab===1)place();if(tab===2)b3Mount()}
+function render(){applySkin();bigSync();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join('')+METAL.map(([h,m],i)=>`<linearGradient id="m${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${h}"/><stop offset=".55" stop-color="${m}"/><stop offset=".7" stop-color="${h}"/><stop offset="1" stop-color="${m}"/></linearGradient>`).join('')+'<radialGradient id="vol" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>');$('#v'+tab).innerHTML=[home,train,progress,storico,frHtml][tab]();if(tab===1)place();if(tab===2)b3Mount()}
+function bigSync(){const b=$('#bigGo');if(!b)return;b.classList.toggle('hide',tab===1);document.body.classList.toggle('hasgo',tab!==1);const t=draft?'Continua allenamento':'Inizia allenamento';const e=b.querySelector('.bgt');if(e.textContent!==t){e.textContent=t;b.setAttribute('aria-label',t)}}
+{const nv=document.querySelector('nav'),m=()=>document.documentElement.style.setProperty('--navtop',(innerHeight-nv.getBoundingClientRect().top)+'px');addEventListener('resize',m);addEventListener('load',m);if(window.ResizeObserver)new ResizeObserver(m).observe(nv);m()}
 function go(n){tab=n;document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n));document.querySelectorAll('nav [data-a=tab]').forEach(b=>b.classList.toggle('on',+b.dataset.v===n));if(n===4)frPrep();render();if(n===4)frKick();scrollTo(0,0);queueMicrotask(syncNav)}
 
 function exercise(name,m,n){
