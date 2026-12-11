@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://ciaauvlxhmsotawfvhui.supabase.co https://api.anthropic.com https://tartajack.github.io https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://*.projectnaptha.com data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://ciaauvlxhmsotawfvhui.supabase.co https://api.anthropic.com https://tartajack.github.io https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://*.projectnaptha.com data: blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ferro Gym Log</title>
@@ -2062,7 +2062,7 @@ function aiPage(){
 async function readPhoto(file,invert){
   const bmp=await createImageBitmap(file),k=Math.min(1,1500/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');
   cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);const x=cv.getContext('2d');x.filter=invert?'grayscale(1) invert(1) contrast(1.4)':'grayscale(1) contrast(1.4)';x.drawImage(bmp,0,0,cv.width,cv.height);
-  if(!window.Tesseract)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+  if(!window.Tesseract)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';e.onload=ok;e.onerror=no;document.head.appendChild(e)});
   const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));
   const bar=m=>{const i=$('#ocr i');if(i&&m.progress!=null)i.style.width=Math.round(m.progress*100)+'%';const t=$('#ocrt');if(t)t.textContent=m.status==='recognizing text'?'Leggo il testo…':'Preparo il lettore (solo la prima volta)…'};
   return (await Tesseract.recognize(blob,'eng+ita',{logger:bar})).data.text||'';
