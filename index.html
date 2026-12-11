@@ -539,6 +539,7 @@ details.wk .wkb{padding:0 16px 16px;animation:wkin .25s ease}
 #bigGo.hide{opacity:0;visibility:hidden;transform:translateY(30px);pointer-events:none}
 body.hasgo{padding-bottom:calc(env(safe-area-inset-bottom) + 196px)}
 @media (prefers-reduced-motion:reduce){#bigGo::after{animation:none}}
+.pro{font-size:10px;font-weight:800;letter-spacing:.08em;padding:3px 8px;border-radius:999px;background:var(--acc);color:var(--bg);flex:none}
 </style>
 </head>
 <body>
@@ -2123,7 +2124,44 @@ function progress(){
   <div class="card"><h3>Volume settimanale</h3>${chart(Object.entries(wk).slice(-12).map(([k,v])=>[+k,v]),'kg')}</div>
   <div class="card"><h3>Peso corporeo</h3>${chart(bw.map(x=>[x.date,x.kg]),'kg',g.goal)}
   <div class="row" style="margin-top:10px"><input id="bw" type="number" inputmode="decimal" step="0.1" placeholder="Peso di oggi (kg)" aria-label="Peso di oggi"><button class="pri" data-a="weigh">Salva</button></div></div>
-  <div class="card"><h3>Obiettivi</h3><div class="grid2" style="margin-top:10px"><label class="sub">Peso obiettivo (kg)<input id="goal" type="number" step="0.5" value="${g.goal}"></label><label class="sub">Allenamenti a settimana<input id="weekly" type="number" min="1" max="7" value="${g.weekly}"></label></div></div>`;
+  <div class="card"><h3>Obiettivi</h3><div class="grid2" style="margin-top:10px"><label class="sub">Peso obiettivo (kg)<input id="goal" type="number" step="0.5" value="${g.goal}"></label><label class="sub">Allenamenti a settimana<input id="weekly" type="number" min="1" max="7" value="${g.weekly}"></label></div></div>${proStats()}`;
+}
+// ===== Statistiche avanzate (Pro) =====
+const isPro=()=>true; // in sviluppo: tutte le statistiche Pro sono visibili. Il blocco arriva con l'acquisto.
+const proTag='<span class="pro">PRO</span>';
+function proStats(){
+  const w=all('workout'),DAY=864e5,now=Date.now();
+  const head=t=>`<div class="row sp"><h3>${t}</h3>${proTag}</div>`;
+  if(!w.length)return `<div class="card">${head('Statistiche avanzate')}<p class="sub" style="margin-top:8px">Compaiono dopo i primi allenamenti salvati.</p></div>`;
+  const sets=x=>x.ex.reduce((a,e)=>a+e.sets.length,0);
+  const dstr=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+  // 1) record personali
+  const best={};
+  w.forEach(x=>x.ex.forEach(e=>{if(muscle(e)===6||timed(e))return;e.sets.forEach(st=>{if(!(st.reps>0))return;const v=score(e,st);if(!best[e.name]||v>best[e.name].v)best[e.name]={v,st,date:x.date}})}));
+  const prs=Object.entries(best).sort((a,b)=>b[1].date-a[1].date).slice(0,8);
+  const prH=`<div class="card">${head('Record personali')}${prs.length?prs.map(([n,r])=>`<div class="row sp" style="padding:9px 0;border-top:1px solid var(--line);gap:10px"><span style="min-width:0;text-align:left"><b>${esc(n)}</b><br><span class="sub">${r.st.kg>0?fmt(r.st.kg)+' × '+r.st.reps+' · ':''}${dstr(r.date)}</span></span><b class="num">${r.st.kg>0?fmt(r.v)+' kg':Math.round(r.v)+' rip'}</b></div>`).join(''):'<p class="sub" style="margin-top:8px">Nessun record ancora.</p>'}<p class="sub" style="margin-top:8px">Il massimale è la stima del 1RM. Qui vedi gli ultimi 8 record battuti.</p></div>`;
+  // 2) serie per muscolo, media delle ultime 4 settimane
+  const m0=+monday(now),from=m0-21*DAY,cnt=MUS.slice(0,6).map(()=>0),cur=cnt.slice();
+  w.forEach(x=>{if(x.date<from)return;x.ex.forEach(e=>{const m=muscle(e);if(m>5)return;cnt[m]+=e.sets.length;if(x.date>=m0)cur[m]+=e.sets.length})});
+  const mx=Math.max(1,...cnt);
+  const mH=`<div class="card">${head('Serie per muscolo')}<p class="sub" style="margin-top:4px">Media a settimana nelle ultime 4 settimane, tra parentesi questa settimana.</p>${cnt.map((c,m)=>`<div style="display:grid;grid-template-columns:70px 1fr 78px;align-items:center;gap:10px;margin-top:10px"><span>${MUS[m]}</span><span style="height:10px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(c/mx*100)}%;background:var(--acc)"></i></span><span class="num" style="text-align:right">${fmt(c/4)} <span class="sub">(${cur[m]})</span></span></div>`).join('')}</div>`;
+  // 3) ultimi 30 giorni contro i 30 precedenti
+  const agg=(a,b)=>{const l=w.filter(x=>x.date>=a&&x.date<b);return {n:l.length,s:l.reduce((t,x)=>t+sets(x),0),v:l.reduce((t,x)=>t+vol(x),0),m:l.reduce((t,x)=>t+(+x.min||0),0)}};
+  const P=agg(now-60*DAY,now-30*DAY),C=agg(now-30*DAY,now+1);
+  const dl=(c,p)=>{if(!p)return c?'<span class="sub">nuovo</span>':'<span class="sub">–</span>';const d=Math.round((c-p)/p*100);return d===0?'<span class="sub">=</span>':`<b style="color:color-mix(in srgb,${d>0?'#1fb574':'#ee4d5f'} 70%,var(--ink))">${d>0?'▲':'▼'} ${Math.abs(d)}%</b>`};
+  const cr=(n,k,u)=>`<div style="display:grid;grid-template-columns:1fr 66px 96px 60px;gap:6px;padding:8px 0;border-top:1px solid var(--line);align-items:center"><span>${n}</span><span class="num sub" style="white-space:nowrap">${fmt(P[k])}${u}</span><b class="num" style="white-space:nowrap">${fmt(C[k])}${u}</b><span style="text-align:right;white-space:nowrap">${dl(C[k],P[k])}</span></div>`;
+  const cH=`<div class="card">${head('Ultimi 30 giorni')}<div style="display:grid;grid-template-columns:1fr 66px 96px 60px;gap:6px;margin-top:8px" class="sub"><span></span><span>Prima</span><span>Ora</span><span></span></div>${cr('Allenamenti','n','')}${cr('Serie','s','')}${cr('Volume','v',' kg')}${cr('Minuti','m','')}</div>`;
+  // 4) costanza: mappa delle ultime 26 settimane, serie di settimane e abitudini
+  const byDay={};w.forEach(x=>{const k=dIso(x.date);byDay[k]=(byDay[k]||0)+sets(x)});
+  const s0=m0-25*7*DAY;let cells='';
+  for(let c=0;c<26;c++)for(let r=0;r<7;r++){const t=new Date(s0+(c*7+r)*DAY);if(+t>now)continue;const n=byDay[dIso(+t)]||0,o=n?(n<10?.35:n<20?.65:1):0;cells+=`<rect x="${c*13}" y="${r*13}" width="11" height="11" rx="3" fill="${o?'var(--acc)':'var(--line)'}" ${o?`fill-opacity="${o}"`:''}/>`}
+  const wk=goals().weekly||3,perW={};w.forEach(x=>{const k=+monday(x.date);perW[k]=(perW[k]||0)+1});
+  let streak=0,k=m0;if((perW[k]||0)<wk)k-=7*DAY;while((perW[k]||0)>=wk){streak++;k-=7*DAY}
+  const wd=[0,0,0,0,0,0,0],slot=[0,0,0];w.forEach(x=>{const d=new Date(x.date);wd[d.getDay()]++;const h=d.getHours();slot[h<12?0:h<18?1:2]++});
+  const DN=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'],SN=['la mattina','il pomeriggio','la sera'];
+  const fav=w.length>=5?`<p class="sub" style="margin-top:10px">Ti alleni più spesso di <b>${DN[wd.indexOf(Math.max(...wd))]}</b>, di solito <b>${SN[slot.indexOf(Math.max(...slot))]}</b>.</p>`:'';
+  const kH=`<div class="card">${head('Costanza')}<p class="sub" style="margin-top:4px">${streak?`<b>${streak}</b> ${streak===1?'settimana':'settimane'} di fila con almeno ${wk} ${wk===1?'allenamento':'allenamenti'}.`:`Nessuna serie di settimane con ${wk} ${wk===1?'allenamento':'allenamenti'}: puoi iniziarla questa settimana.`}</p><svg viewBox="0 0 337 90" style="width:100%;margin-top:10px" role="img" aria-label="Mappa degli allenamenti delle ultime 26 settimane">${cells}</svg><p class="sub" style="margin-top:4px">Ultime 26 settimane: più il colore è intenso, più serie hai fatto.</p>${fav}</div>`;
+  return `<h2 style="margin-top:26px">Statistiche avanzate</h2>${prH}${mH}${cH}${kH}`;
 }
 // ===== Modifica di un allenamento salvato =====
 let wed=null,wedDay=null;
