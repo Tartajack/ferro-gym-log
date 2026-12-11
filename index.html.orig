@@ -2229,13 +2229,16 @@ function frMine(){
   return {level:l.lv,xp:Math.round(l.xp),rank:o?o.name+(o.div?' '+o.div:''):null,vol:Math.round(all('workout').reduce((a,x)=>a+vol(x),0)),card}}
 function frScore(c){
   const a=dayMs(c.starts_at),b=dayMs(c.ends_at)+864e5,ws=all('workout').filter(w=>w.date>=a&&w.date<b);
-  if(c.kind==='volume')return Math.round(ws.reduce((t,w)=>t+vol(w),0));
+  const bw=bodyKg(),r2=v=>Math.round(v*100)/100;
+  if(c.kind==='volume')return r2(ws.reduce((t,w)=>t+vol(w),0)/bw);
   if(c.kind==='xp')return ws.reduce((t,w)=>t+wXp(w),0);
-  return Math.max(0,...ws.flatMap(w=>w.ex.filter(e=>e.name===c.exercise).flatMap(e=>e.sets.filter(x=>x.reps>0).map(x=>+x.kg||0))))}
+  return r2(Math.max(0,...ws.flatMap(w=>w.ex.filter(e=>e.name===c.exercise).flatMap(e=>e.sets.filter(x=>x.reps>0).map(x=>+x.kg||0))))/bw)}
 async function frSync(){
   if(!sbS||!goals().fnick||demoIds().length)return;
   const now=new Date().toISOString();
   await sbUp('profiles','id',{id:sbS.uid,nick:goals().fnick,...frMine(),updated_at:now});
+  const gs=await sbq(`/members?select=group_id&user_id=eq.${sbS.uid}`);
+  await Promise.all(gs.map(m=>sbRpc('ensure_auto_challenges',{p_group:m.group_id}).catch(()=>{})));
   const cs=await sbq('/challenges?select=*&ends_at=gte.'+ymd(Date.now()-864e5));
   if(cs.length)await sbUp('scores','challenge_id,user_id',cs.map(c=>({challenge_id:c.id,user_id:sbS.uid,value:frScore(c),updated_at:now})))}
 async function frLoad(){
@@ -2247,6 +2250,7 @@ async function frLoad(){
     if(fr.gid&&!fr.groups.some(g=>g.id===fr.gid))fr.gid=null;
     fr.g=null;
     if(fr.gid){
+      await sbRpc('ensure_auto_challenges',{p_group:fr.gid}).catch(()=>{});
       const mem=await sbq(`/members?select=user_id&group_id=eq.${fr.gid}`),ids=mem.map(x=>x.user_id);
       const [pr,ch]=await Promise.all([sbq(`/profiles?select=*&id=in.(${ids.join(',')})`),sbq(`/challenges?select=*&group_id=eq.${fr.gid}&order=ends_at.desc`)]);
       const sc=ch.length?await sbq(`/scores?select=*&challenge_id=in.(${ch.map(c=>c.id).join(',')})`):[];
@@ -2254,10 +2258,12 @@ async function frLoad(){
   }catch(e){fr.err=frMsg(e)}
   fr.busy=false;frDraw()}
 const FRK={volume:'Volume totale',lift:'Record su un esercizio',xp:'XP guadagnati'};
-const frUnit=c=>c.kind==='volume'?' kg':c.kind==='xp'?' XP':' kg';
-function frBoard(rows,unit){
+const fmt2=n=>(Math.round(n*100)/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+const frVal=c=>v=>c.kind==='xp'?fmt(v)+' XP':'\u00d7'+fmt2(v);
+const FRX={volume:'kg sollevati \u00f7 peso corporeo',lift:'carico massimo \u00f7 peso corporeo',xp:'XP guadagnati'};
+function frBoard(rows,fn){
   if(!rows.length)return '<p class="sub">Ancora nessun punteggio.</p>';
-  return rows.map((r,i)=>`<div class="lbr${r.me?' me':''}"><span class="n">${['🥇','🥈','🥉'][i]||i+1}</span><span>${esc(r.nick)}${r.sub?`<br><span class="sub">${esc(r.sub)}</span>`:''}</span><b>${fmt(r.v)}${unit}</b></div>`).join('')}
+  return rows.map((r,i)=>`<div class="lbr${r.me?' me':''}"><span class="n">${['🥇','🥈','🥉'][i]||i+1}</span><span>${esc(r.nick)}${r.sub?`<br><span class="sub">${esc(r.sub)}</span>`:''}</span><b>${fn(r.v)}</b></div>`).join('')}
 const frTier=s=>{const t=tierOfStep(s);return {n:RANKS[t.i][0]+(t.i>5?'':' '+DIV[t.d]),c:RANKS[t.i][1]}};
 const frCr=(c)=>c&&c.i!=null?{i:c.i,div:c.div||'',color:RANKS[c.i][1],name:RANKS[c.i][0]}:null;
 function frTile(p,me){
@@ -2280,6 +2286,13 @@ function frVs(me,fx){
   const rk=MUS.map((n,i)=>row(n,A.rk[i]??-1,B.rk[i]??-1,stn(A.rk[i]??-1),stn(B.rk[i]??-1))).join('');
   const lf=['Panca','Squat','Stacco'].map((n,i)=>row(n,A.lf[i]||0,B.lf[i]||0,kg(A.lf[i]||0),kg(B.lf[i]||0))).join('');
   return `<div class="card" id="frvs"><h3>Tu vs ${esc(fx.nick)}</h3><div class="vh">${head('Tu',A)}${head(fx.nick,B)}</div><p class="sub" style="text-align:center;margin-top:10px">Vinci in ${w} su ${t} sfide dirette</p>${rows}<h4>Attributi</h4>${att}<h4>Rank muscolare</h4>${rk}<h4>Massimali stimati</h4>${lf}</div>`}
+function frChal(c,D,nick,mine,today){
+  const rows=D.sc.filter(x=>x.challenge_id===c.id).sort((a,b)=>b.value-a.value).map(x=>({nick:nick(x.user_id),v:+x.value,me:x.user_id===sbS.uid})),over=c.ends_at<today,dd=x=>new Date(dayMs(x)).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+  return `<div class="card"><div class="row sp"><h3>${esc(c.title)}</h3><span class="sub">${over?'Conclusa':'In corso'}</span></div><p class="sub">${FRX[c.kind]}${c.kind==='lift'?' \u00b7 '+esc(c.exercise):''} \u00b7 ${c.starts_at===c.ends_at?'oggi':dd(c.starts_at)+' \u2192 '+dd(c.ends_at)}</p>${over&&rows.length?`<p>\ud83c\udfc6 Vince <b>${esc(rows[0].nick)}</b></p>`:''}${frBoard(rows,frVal(c))}${mine&&!c.auto_key?`<button class="ghost" data-a="frDelCh" data-v="${esc(c.id)}" style="margin-top:10px">${fr.arm===c.id?'Conferma eliminazione':'Elimina sfida'}</button>`:''}</div>`}
+function frChals(D,nick,mine,today){
+  const live=D.ch.filter(c=>!c.auto_key||c.ends_at>=today),day=live.filter(c=>c.auto_key&&c.auto_key[0]==='d'),wk=live.filter(c=>c.auto_key&&c.auto_key[0]==='w'),man=D.ch.filter(c=>!c.auto_key);
+  const sec=(t,sub,l)=>l.length?`<div class="label"><h3>${t}</h3></div><p class="sub">${sub}</p>${l.map(c=>frChal(c,D,nick,mine,today)).join('')}`:'';
+  return `<p class="sub" style="margin-top:14px">Nelle sfide di volume e di record il punteggio \u00e8 il rapporto con il tuo peso corporeo (${fmt(bodyKg())} kg, aggiornalo in Progressi): vince chi \u00e8 pi\u00f9 forte in proporzione. Il peso non viene condiviso.</p>`+sec('Sfida del giorno','Nuova ogni giorno, la crea Ferro.',day)+sec('Sfide della settimana','Da luned\u00ec a domenica.',wk)+sec('Sfide del gruppo','Lanciate da chi ha creato il gruppo.',man)+(man.length?'':`<p class="sub" style="margin-top:12px">${mine?'Puoi lanciare anche sfide tue qui sotto.':''}</p>`)}
 function frHtml(){
   const head=t=>`<h1>${t}</h1>`;
   if(!sbS||!goals().fnick)return head('Amici e sfide')+`<div class="card"><p>Sfida i tuoi amici su volume, record e XP. Condividi solo nickname, livello, rank e punteggi delle sfide: gli allenamenti restano sul tuo telefono.</p><input id="fnick" placeholder="Il tuo nickname" maxlength="20" aria-label="Nickname" value="${esc(goals().fnick||'')}" style="margin-top:10px"><button class="pri wide" data-a="frStart" style="margin-top:10px">Crea il profilo</button>${fr.err?`<p class="sub" style="margin-top:10px;color:#ff8a8a">${esc(fr.err)}</p>`:''}${fr.busy?'<p class="sub">Un attimo…</p>':''}</div>`;
@@ -2298,11 +2311,10 @@ ${!fr.groups.length&&!fr.busy&&!fr.err?'<p class="sub" style="margin-top:12px">N
   if(D){
     const tbl=[...D.pr].sort((a,b)=>b.xp-a.xp).map(p=>({nick:p.nick,sub:'Lv '+p.level+(p.rank?' · '+p.rank:''),v:p.xp,me:p.id===sbS.uid}));
     const today=ymd(Date.now());
-    body=frRanking(D)+`<div class="card"><h3>Classifica XP</h3><p class="sub">Per XP totali</p>${frBoard(tbl,' XP')}</div>`+(D.ch.length?D.ch.map(c=>{
-      const rows=D.sc.filter(x=>x.challenge_id===c.id).sort((a,b)=>b.value-a.value).map(x=>({nick:nick(x.user_id),v:+x.value,me:x.user_id===sbS.uid})),over=c.ends_at<today;
-      return `<div class="card"><div class="row sp"><h3>${esc(c.title)}</h3><span class="sub">${over?'Conclusa':'In corso'}</span></div><p class="sub">${FRK[c.kind]}${c.kind==='lift'?': '+esc(c.exercise):''} · ${new Date(dayMs(c.starts_at)).toLocaleDateString('it-IT',{day:'numeric',month:'short'})} → ${new Date(dayMs(c.ends_at)).toLocaleDateString('it-IT',{day:'numeric',month:'short'})}</p>${over&&rows.length?`<p>🏆 Vince <b>${esc(rows[0].nick)}</b></p>`:''}${frBoard(rows,frUnit(c))}${mine?`<button class="ghost" data-a="frDelCh" data-v="${esc(c.id)}" style="margin-top:10px">${fr.arm===c.id?'Conferma eliminazione':'Elimina sfida'}</button>`:''}</div>`}).join(''):'<p class="sub" style="margin-top:12px">Nessuna sfida. '+(mine?'Creane una qui sotto.':'Il creatore del gruppo può lanciarne una.')+'</p>')}
+    body=frRanking(D)+`<div class="card"><h3>Classifica XP</h3><p class="sub">Per XP totali</p>${frBoard(tbl,v=>fmt(v)+' XP')}</div>`+frChals(D,nick,mine,today)
+  }
   const ex=known().filter(([n,m])=>m!==6).map(([n])=>n);
-  const form=mine?(fr.form?`<div class="card"><h3>Nuova sfida</h3><select id="chk" aria-label="Tipo di sfida" style="margin-top:8px"><option value="volume">Volume totale (kg sollevati)</option><option value="lift">Record su un esercizio</option><option value="xp">XP guadagnati</option></select><select id="che" aria-label="Esercizio per il record" style="margin-top:8px">${ex.map(n=>`<option>${esc(n)}</option>`).join('')}</select><p class="sub">L’esercizio conta solo per il record.</p><select id="chd" aria-label="Durata" style="margin-top:8px"><option value="7">Una settimana</option><option value="14">Due settimane</option><option value="30">Un mese</option></select><input id="cht" placeholder="Nome (facoltativo)" maxlength="40" style="margin-top:8px" aria-label="Nome della sfida"><div class="row" style="margin-top:10px"><button class="ghost" data-a="frForm">Annulla</button><button class="pri" data-a="frMk">Lancia la sfida</button></div></div>`:'<button class="pri wide" data-a="frForm" style="margin-top:12px">Nuova sfida</button>'):'';
+  const form=mine?(fr.form?`<div class="card"><h3>Nuova sfida</h3><select id="chk" aria-label="Tipo di sfida" style="margin-top:8px"><option value="volume">Volume ÷ peso corporeo</option><option value="lift">Record ÷ peso corporeo</option><option value="xp">XP guadagnati</option></select><select id="che" aria-label="Esercizio per il record" style="margin-top:8px">${ex.map(n=>`<option>${esc(n)}</option>`).join('')}</select><p class="sub">L’esercizio conta solo per il record.</p><select id="chd" aria-label="Durata" style="margin-top:8px"><option value="7">Una settimana</option><option value="14">Due settimane</option><option value="30">Un mese</option></select><input id="cht" placeholder="Nome (facoltativo)" maxlength="40" style="margin-top:8px" aria-label="Nome della sfida"><div class="row" style="margin-top:10px"><button class="ghost" data-a="frForm">Annulla</button><button class="pri" data-a="frMk">Lancia la sfida</button></div></div>`:'<button class="pri wide" data-a="frForm" style="margin-top:12px">Nuova sfida</button>'):'';
   return `<div class="row sp"><button class="ghost" data-a="frHome">‹ Gruppi</button></div><h1>${esc(g.name)}</h1>${err}${busy}
 <div class="card" style="text-align:center"><span class="sub">Codice d’invito</span><div class="code">${esc(g.code)}</div><div class="row" style="margin-top:10px;justify-content:center"><button class="ghost" data-a="frShare" data-v="${esc(g.code)}">Condividi</button><button class="ghost" data-a="frRefresh">Aggiorna</button></div></div>${body}${form}
 <button class="ghost wide" data-a="${mine?'frDelGroup':'frLeave'}" style="margin-top:16px">${fr.arm==='grp'?'Conferma':mine?'Elimina il gruppo':'Esci dal gruppo'}</button>`}
