@@ -414,6 +414,7 @@ html,body{overscroll-behavior-x:none}
 .seg button{flex:1;padding:9px 6px;border-radius:11px;background:transparent;color:var(--ink);font-weight:600;box-shadow:none}
 .seg button.on{background:var(--acc);color:var(--on)}
 .embs{display:grid;gap:10px;margin-top:6px}
+.hrow{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.hrow span{display:flex;flex-direction:column;font-size:11px;color:var(--mute);line-height:1.25;padding-left:10px;position:relative}.hrow i{position:absolute;left:0;top:2px;bottom:2px;width:3px;border-radius:2px;background:var(--c)}.hrow b{font-size:14px;color:var(--ink);margin:0}.embs .emb{text-align:left}
 .emb{display:block;width:100%;text-align:left;padding:14px;border-radius:22px;background:var(--card);color:var(--ink)}
 .emb.on{outline:3px solid var(--acc)}.emb b{display:block;margin-bottom:6px}
 .emb .rk4{display:flex;justify-content:space-between;align-items:flex-end}.emb .crest{width:62px!important;height:70px!important}
@@ -867,7 +868,10 @@ const RANKS=[['Recluta','#8a6d4a'],['Bronzo','#c27a3a'],['Argento','#9ba8ba'],['
 // stile Apex: Recluta…Diamante hanno 4 divisioni (IV→I), Master e Predatore no
 const DIV=['IV','III','II','I'];
 // un guerriero della mitologia greca o romana per ogni grado
-const HERO=[['Patroclo','Il giovane che indossa l’armatura di Achille e scende in battaglia.'],['Aiace Telamonio','Il difensore dal grande scudo, muro dei Greci a Troia.'],['Pentesilea','Regina delle Amazzoni, guerriera fiera e velocissima.'],['Enea','L’eroe che fugge da Troia e dà origine a Roma.'],['Odisseo','Raro per astuzia più che per forza: l’idea del cavallo è sua.'],['Achille','Invulnerabile, tranne il tallone. Il più forte dei Greci.'],['Eracle','Il maestro della forza, quello delle dodici fatiche.'],['Marte','Il dio romano della guerra, in cima a tutto.']];
+let HERO;
+const HEROSETS={storico:{n:'Storico',d:'Eroi della guerra di Troia e dei miti greci e romani.',l:[['Patroclo','Il giovane che indossa l’armatura di Achille e scende in battaglia.'],['Aiace Telamonio','Il difensore dal grande scudo, muro dei Greci a Troia.'],['Pentesilea','Regina delle Amazzoni, guerriera fiera e velocissima.'],['Enea','L’eroe che fugge da Troia e dà origine a Roma.'],['Odisseo','Raro per astuzia più che per forza: l’idea del cavallo è sua.'],['Achille','Invulnerabile, tranne il tallone. Il più forte dei Greci.'],['Eracle','Il maestro della forza, quello delle dodici fatiche.'],['Marte','Il dio romano della guerra, in cima a tutto.']]},
+anime:{n:'Anime',d:'Guerrieri e combattenti dei manga, dal comprimario al più forte di tutti.',l:[['Yamcha','Partito forte, poi superato da tutti: il classico comprimario.'],['Rock Lee','Senza talento naturale, ma con un allenamento durissimo e costante.'],['Crilin','Il più umano del gruppo: piccolo, tenace, sempre in prima fila.'],['Zoro','Spadaccino instancabile, si allena fino allo sfinimento per diventare il migliore.'],['Levi','Rapido e preciso, il soldato più forte dell’umanità.'],['Vegeta','Orgoglio da principe: ogni limite superato è una rivincita.'],['Goku','Vive per allenarsi e diventare sempre più forte.'],['Saitama','Un allenamento semplice, ripetuto ogni giorno, fino a non avere rivali.']]}};
+HERO=HEROSETS.storico.l;
 const tierOfStep=s=>s<24?{i:s>>2,d:s%4}:{i:s===24?6:7,d:0};
 // uomini, 1RM / peso corporeo: principiante, novizio, intermedio, avanzato, elite. Trazioni in ripetizioni.
 const STD={'Panca piana':[.7,.94,1.22,1.54,1.88],'Squat':[.94,1.27,1.65,2.09,2.56],'Stacco da terra':[1.12,1.49,1.93,2.43,2.97],'Military press':[.42,.58,.78,1,1.26],'Rematore bilanciere':[.6,.83,1.1,1.42,1.75],'Curl bilanciere':[.25,.4,.6,.8,1.05],'Trazioni':[1,7,13,21,29]};
@@ -1082,7 +1086,7 @@ function cuAccent(){
   const root=document.documentElement,P=cuPalette();
   [['--acc',P.aa],['--acc2',P.ab],['--on',P.on],['--g1',P.g1],['--g2',P.g2]].forEach(([k,x])=>root.style.setProperty(k,x));
 }
-function applySkin(){
+function applySkin(){HERO=(HEROSETS[goals().hero]||HEROSETS.storico).l;
   const root=document.documentElement;let k=goals().skin;
   if(k===undefined)k='custom';
   else if(CU_OLD[k]){write('settings',{...goals(),skin:'custom',cu:{...CU_OLD[k]}});k='custom'}
@@ -1315,7 +1319,7 @@ const seasonNow=()=>{const k=seasonKey(Date.now());return {name:SEASON[+k.split(
 let skinTab=0;
 function skinPage(){
   const k=goals().skin??'custom',e=goals().emb||'rombo',u=cuGet(),P=cuPalette(),tintOn=goals().tint!==false;
-  const tabs=`<div class="seg" role="tablist"><button class="${skinTab?'':'on'}" data-a="skinTab" data-v="0" role="tab">Temi</button><button class="${skinTab?'on':''}" data-a="skinTab" data-v="1" role="tab">Stemmi</button></div>`;
+  const tabs=`<div class="seg" role="tablist"><button class="${skinTab===0?'on':''}" data-a="skinTab" data-v="0" role="tab">Temi</button><button class="${skinTab===1?'on':''}" data-a="skinTab" data-v="1" role="tab">Stemmi</button><button class="${skinTab===2?'on':''}" data-a="skinTab" data-v="2" role="tab">Personaggi</button></div>`;
   const prevC=[P.bg,P.card,P.aa,u.s==='netto'?2:14];
   const tiles=Object.entries(PREV).map(([id,[bg,card,acc,r]])=>[id,bg,card,acc,r]).concat([['custom',...prevC]]);
   const themesHtml=`<p class="sub">Tocca un’anteprima per applicarla.</p><div class="skins">${tiles.map(([id,bg,card,acc,r])=>`<button class="${k===id?'on':''}" data-a="skin" data-v="${id}" aria-pressed="${k===id}"><span class="mini" style="background:${bg}"><i style="width:55%;background:${acc};border-radius:${r}px"></i><i style="height:48px;background:${card};border-radius:${r}px"></i><i style="height:26px;background:${card};border-radius:${r}px"></i><i style="height:22px;background:${acc};border-radius:${r}px"></i></span>${SKINS[id][0]}</button>`).join('')}</div>
@@ -1329,7 +1333,9 @@ function skinPage(){
   <button class="ghost wide" data-a="cuReset">Ripristina il tema predefinito</button></div>
   <button class="ghost wide" data-a="skin" data-v="">Segui il tema del telefono</button>`;
   const embHtml=`<p class="sub">Scegli lo stile degli stemmi. Vale per tutti i rank.</p><div class="embs">${Object.entries(EMB).map(([id,nm])=>`<button class="emb ${e===id?'on':''}" data-a="emb" data-v="${id}" aria-pressed="${e===id}"><b>${nm}</b><div class="rk4">${[1,3,5,7].map(i=>crest({i,div:i>5?'':'II'},'crest',id)).join('')}</div></button>`).join('')}</div>`;
-  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>${skinTab?'Stemmi':'Temi'}</h1>${tabs}${skinTab?embHtml:themesHtml}`,'skins');
+  const hk=goals().hero&&HEROSETS[goals().hero]?goals().hero:'storico';
+  const heroHtml=`<p class="sub">Scegli i personaggi che accompagnano i rank: compaiono nella scheda, nella Home e nelle notifiche di avanzamento.</p><div class="embs">${Object.entries(HEROSETS).map(([id,h])=>`<button class="emb ${hk===id?'on':''}" data-a="hero" data-v="${id}" aria-pressed="${hk===id}"><b>${h.n}</b><div class="sub" style="margin:2px 0 8px">${h.d}</div><div class="hrow">${h.l.map((x,i)=>`<span style="--c:${RANKS[i][1]}"><i></i>${RANKS[i][0]}<b>${esc(x[0])}</b></span>`).join('')}</div></button>`).join('')}</div>`;
+  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>${['Temi','Stemmi','Personaggi'][skinTab]}</h1>${tabs}${[themesHtml,embHtml,heroHtml][skinTab]}`,'skins');
   [['cuColor','a'],['cuColor2','b']].forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.onchange=()=>A.cu({v:key+':'+el.value})});
 }
 // ===== Corpo 3D (BodyParts3D, CC BY-SA 2.1 JP, DBCLS) =====
@@ -2495,6 +2501,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   frDelGroup:()=>{if(fr.arm!=='grp'){fr.arm='grp';frDraw();return false}fr.arm='';const id=fr.gid;fr.gid=null;frDo(()=>sbDel('/groups?id=eq.'+id));return false},
   frShare:d=>{const t=`Entra nel mio gruppo su Ferro Gym Log con il codice ${d.v}: https://tartajack.github.io/ferro-gym-log/`;
     if(navigator.share)navigator.share({text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Testo copiato'),()=>toast('Codice: '+d.v));else toast('Codice: '+d.v);return false},
+  hero:d=>{write('settings',{...goals(),hero:d.v});applySkin();const y=$('#sheet').scrollTop;skinPage();$('#sheet').scrollTop=y;render();return false},
   skinTab:d=>{skinTab=+d.v;skinPage();$('#sheet').scrollTop=0;return false},
   emb:d=>{write('settings',{...goals(),emb:d.v});render();const y=$('#sheet').scrollTop;skinPage();$('#sheet').scrollTop=y;return false},
   start:d=>{open=0;draft={name:PN(d.v),start:Date.now(),ex:fromLast(PN(d.v),()=>PLANS[d.v].map(n=>exercise(n)))};scrollTo(0,0)},
