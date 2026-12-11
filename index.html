@@ -868,7 +868,7 @@ const RANKS=[['Recluta','#8a6d4a'],['Bronzo','#c27a3a'],['Argento','#9ba8ba'],['
 // stile Apex: Recluta…Diamante hanno 4 divisioni (IV→I), Master e Predatore no
 const DIV=['IV','III','II','I'];
 // un guerriero della mitologia greca o romana per ogni grado
-let HERO;const HERO_PICK=false; // liste di personaggi in pausa: riattivare mettendo true
+let HERO;const HERO_ON=false,HERO_PICK=false; // liste di personaggi in pausa: riattivare mettendo true
 const HEROSETS={storico:{n:'Storico',d:'Eroi della guerra di Troia e dei miti greci e romani.',l:[['Patroclo','Il giovane che indossa l’armatura di Achille e scende in battaglia.'],['Aiace Telamonio','Il difensore dal grande scudo, muro dei Greci a Troia.'],['Pentesilea','Regina delle Amazzoni, guerriera fiera e velocissima.'],['Enea','L’eroe che fugge da Troia e dà origine a Roma.'],['Odisseo','Raro per astuzia più che per forza: l’idea del cavallo è sua.'],['Achille','Invulnerabile, tranne il tallone. Il più forte dei Greci.'],['Eracle','Il maestro della forza, quello delle dodici fatiche.'],['Marte','Il dio romano della guerra, in cima a tutto.']]},
 anime:{n:'Anime',d:'Un personaggio per ogni anime, dal principiante al più forte di tutti.',l:[['Rock Lee','Naruto: senza talento naturale, ma con un allenamento durissimo e costante.'],['Tanjiro','Demon Slayer: parte da zero e migliora con fatica, un giorno dopo l’altro.'],['Yuji Itadori','Jujutsu Kaisen: fisico fuori dal comune e tanta voglia di crescere.'],['Zoro','One Piece: spadaccino instancabile, si allena fino allo sfinimento.'],['Levi','L’attacco dei Giganti: rapido e preciso, il soldato più forte dell’umanità.'],['Baki','Baki: vive solo per allenarsi e diventare il combattente più forte.'],['Goku','Dragon Ball: si allena sempre per superare i propri limiti.'],['Saitama','One-Punch Man: un allenamento semplice, ripetuto ogni giorno, fino a non avere rivali.']]},
 norreno:{n:'Mitologia norrena',d:'Dei ed eroi del Nord, dal messaggero veloce fino al padre di tutti gli dei.',l:[['Thjalfi','Il giovane servitore di Thor, famoso per la sua corsa velocissima.'],['Sigurd','L’eroe che uccide il drago Fafnir con la sua spada.'],['Skadi','Dea della caccia e dell’inverno, cammina sugli sci tra le montagne.'],['Freyja','Guerriera e signora delle Valchirie, sceglie metà dei caduti in battaglia.'],['Tyr','Il dio più coraggioso: mette la mano in bocca al lupo per tenerlo legato.'],['Heimdall','Il guardiano sempre sveglio, vede e sente tutto da lontano.'],['Thor','Il dio del tuono, con il martello più potente del mondo.'],['Odino','Il padre degli dei: sapienza e guerra, in cima a tutti.']]},
@@ -1939,7 +1939,7 @@ function shareSvg(){
   <text x="500" y="128" font-family="${F}" font-weight="700" font-size="20" letter-spacing="6" fill="${col}">SCHEDA PERSONAGGIO</text>
   <text x="500" y="206" font-family="${FD}" font-weight="700" font-size="${(g.name||'Atleta').length>11?58:74}" fill="${ink}">${esc(g.name||'Atleta')}</text>
   <text x="500" y="252" font-family="${F}" font-weight="700" font-size="32" fill="${col}">${cls}</text>
-  <text x="500" y="292" font-family="${F}" font-size="26" fill="${mute}">${o?esc(o.name+' '+o.div+' · come '+HERO[o.i][0]):'Senza rank'}</text>
+  <text x="500" y="292" font-family="${F}" font-size="26" fill="${mute}">${o?esc(o.name+' '+o.div+(HERO_ON?' · come '+HERO[o.i][0]:'')):'Senza rank'}</text>
   <text x="500" y="348" font-family="${F}" font-weight="800" font-size="40" fill="${ink}">LV ${l.lv}</text><text x="990" y="348" text-anchor="end" font-family="${F}" font-size="24" fill="${mute}">${l.xp} / ${l.to} XP</text>
   <rect x="500" y="362" width="490" height="16" rx="8" fill="${line}"/><rect x="500" y="362" width="${Math.max(16,4.9*l.pct)}" height="16" rx="8" fill="${acc}"/>
   ${sec(440,'ATTRIBUTI')}${stats}${sec(646,'RANK MUSCOLARE')}${rows}${sec(1060,'MASSIMALI')}${lifts}${sec(1268,'RELIQUIE')}${badges}
@@ -1968,7 +1968,7 @@ function profile(){
   const tile=(n,u)=>`<div class="ptile"><b class="num">${n}</b><span class="sub">${u}</span></div>`;
   const done=st.reduce((a,x)=>a+x.t,0);
   sheet(`<div class="row sp"><button class="ghost" data-a="shareCard">Condividi ⇪</button><button class="ghost" data-a="close">Chiudi</button></div>
-  <div class="pbanner" style="--rc:${col}"><div class="pcrest">${crest(o,'emblem')}</div><input id="pName" class="pname" maxlength="20" value="${esc(g.name||'Atleta')}" aria-label="Il tuo nome" placeholder="Il tuo nome"><div class="pcls" style="color:${col}">${cs.cls}</div><div class="sub">${o?`${esc(o.name)} ${o.div} · come ${esc(HERO[o.i][0])}`:'Senza rank'}</div><div class="row sp" style="margin-top:14px"><b class="num">LV ${l.lv}</b><span class="sub">${l.xp} / ${l.to} XP</span></div><div class="xpwrap"><i style="width:${l.pct}%"></i></div></div>
+  <div class="pbanner" style="--rc:${col}"><div class="pcrest">${crest(o,'emblem')}</div><input id="pName" class="pname" maxlength="20" value="${esc(g.name||'Atleta')}" aria-label="Il tuo nome" placeholder="Il tuo nome"><div class="pcls" style="color:${col}">${cs.cls}</div><div class="sub">${o?`${esc(o.name)} ${o.div}${HERO_ON?' · come '+esc(HERO[o.i][0]):''}`:'Senza rank'}</div><div class="row sp" style="margin-top:14px"><b class="num">LV ${l.lv}</b><span class="sub">${l.xp} / ${l.to} XP</span></div><div class="xpwrap"><i style="width:${l.pct}%"></i></div></div>
   <div class="label"><h3>Attributi</h3></div><div class="patt">${cs.ATT.map(([n,v])=>`<div class="pa"><span class="sub">${n}</span><b class="num">${v}</b><div class="bar"><i style="width:${Math.max(4,v)}%;background:${col}"></i></div></div>`).join('')}</div>
   <div class="label"><h3>Rank muscolare</h3></div><div class="card" style="margin-top:8px">${cs.rk.map((r,m)=>`<div class="prk"><span>${MUS[m]}</span><div class="bar"><i style="width:${r?Math.max(5,(r.step+1)/25*100):0}%;background:${r?r.color:'var(--line)'}"></i></div><b style="color:${r?r.color:'var(--mute)'}">${r?esc(r.full):'—'}</b></div>`).join('')}</div>
   <div class="label"><h3>Massimali</h3></div><div class="ptiles">${cs.lifts.map(x=>`<div class="ptile"><b class="num">${x.kg?fmt(x.kg)+' kg':'—'}</b><span class="sub">${x.n}${x.v?' · ×'+fmt(Math.round(x.v*100)/100):''}</span></div>`).join('')}</div>
@@ -1981,10 +1981,10 @@ function xpPage(){
   const {xp,lv}=level(),o=overall(),n=x=>x.toLocaleString('it-IT'),cur=XPT.filter(t=>xp>=t).length-1;
   sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div>
   <h1>Percorso dei rank</h1><p class="sub">Livello ${lv}, ${n(xp)} XP in totale</p>
-  <div class="player">${crest(o,'emblem')}<h2 style="--c:${o?o.color:'var(--mute)'};color:var(--c)">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`Come ${HERO[o.i][0]}. ${HERO[o.i][1]}`:'Rank medio attuale'}</div></div>
+  <div class="player">${crest(o,'emblem')}<h2 style="--c:${o?o.color:'var(--mute)'};color:var(--c)">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o&&HERO_ON?`Come ${HERO[o.i][0]}. ${HERO[o.i][1]}`:'Rank medio attuale'}</div></div>
   <div class="xt">${RANKS.map(([nm,col],i)=>{
     const last=i===7,f=last?0:Math.max(0,Math.min(1,(xp-XPT[i])/(XPT[i+1]-XPT[i]))),got=xp>=XPT[i];
-    return `<div class="xr ${got?'':'lock'}" style="--f:${(f*100).toFixed(1)}%"><span class="mk">${crest({i,div:''})}</span><div class="tx"><b style="color:${col}">${nm}</b><div class="xp" style="color:var(--ink);opacity:.85">${HERO[i][0]}: ${HERO[i][1]}</div><div class="xp">${got?(i===cur&&last?'Livello massimo':'Raggiunto')+' a '+n(XPT[i])+' XP':n(XPT[i])+' XP, mancano '+n(XPT[i]-xp)}</div></div>${i===cur&&!last?`<span class="you" style="top:${(58+(104-58)*f).toFixed(0)}px">Tu, ${n(xp)} XP</span>`:''}</div>`}).join('')}</div>
+    return `<div class="xr ${got?'':'lock'}" style="--f:${(f*100).toFixed(1)}%"><span class="mk">${crest({i,div:''})}</span><div class="tx"><b style="color:${col}">${nm}</b><div class="xp" style="color:var(--ink);opacity:.85">${HERO_ON?HERO[i][0]+': '+HERO[i][1]:''}</div><div class="xp">${got?(i===cur&&last?'Livello massimo':'Raggiunto')+' a '+n(XPT[i])+' XP':n(XPT[i])+' XP, mancano '+n(XPT[i]-xp)}</div></div>${i===cur&&!last?`<span class="you" style="top:${(58+(104-58)*f).toFixed(0)}px">Tu, ${n(xp)} XP</span>`:''}</div>`}).join('')}</div>
   <p class="sub" style="margin-top:16px">Guadagni 50 XP per ogni allenamento, 10 per ogni serie e 50 per ogni record battuto. Il rank medio dell'emblema dipende invece dalla tua forza nei muscoli.</p>`,'xp');
   $('#sheet').scrollTop=0;
 }
@@ -2009,7 +2009,7 @@ function home(){
   return `${demoIds().length?'<div class="card row sp" style="margin:0 0 12px"><div><b>Dati di prova attivi</b><div class="sub">Numeri finti</div></div><button data-a="demoOff">Cancella</button></div>':''}
   ${/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&window.top===window?'<div class="card" style="margin:0 0 8px"><b>Usala a tutto schermo</b><div class="sub">In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.</div></div>':''}
   ${todayCard()}
-  <div class="player" data-a="xp" role="button" tabindex="0" style="margin-top:18px">${crest(o,'emblem')}<h2 style="--c:${o?o.color:'var(--mute)'};color:var(--c)">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`${HERO[o.i][0]}, rango medio di ${o.count} ${o.count===1?'muscolo':'muscoli'}`:'Registra un esercizio di riferimento per entrare in classifica'}</div></div>
+  <div class="player" data-a="xp" role="button" tabindex="0" style="margin-top:18px">${crest(o,'emblem')}<h2 style="--c:${o?o.color:'var(--mute)'};color:var(--c)">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`${HERO_ON?HERO[o.i][0]+', rango':'Rango'} medio di ${o.count} ${o.count===1?'muscolo':'muscoli'}`:'Registra un esercizio di riferimento per entrare in classifica'}</div></div>
   <div class="row sp" style="margin-top:18px"><b class="num">LV ${l.lv}</b><span class="sub">${l.xp} / ${l.to} XP</span></div><div class="xpwrap"><i style="width:${l.pct}%"></i></div>
   <button class="ghost wide" data-a="profile" style="margin-top:10px">Scheda giocatore ›</button>
   ${dl?`<div class="card deload"><h3>Settimana di scarico consigliata</h3><p class="sub">Da 4 settimane il volume sale (${fmt(dl.from/1000)} → ${fmt(dl.to/1000)} t a settimana). Questa settimana usa circa il 60% dei carichi o dimezza le serie.</p><button class="wide" data-a="deloadOk">Ok, capito</button></div>`:''}
@@ -2448,7 +2448,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
     badge.textContent=done(e)+'/'+e.sets.length;
     const tot=draft.ex.reduce((a,x)=>a+x.sets.length,0),fatte=draft.ex.reduce((a,x)=>a+done(x),0);
     $('#sessn').textContent=fatte+' / '+tot+' serie';$('#sessbar').style.width=fatte/tot*100+'%';badge.classList.toggle('full',done(e)===e.sets.length);
-    if(s.done&&muscle(e)!==6&&!timed(e)){const mi=muscle(e),now=steps()[mi],r=rankOf(mi);if(r&&now>was)toast(was<0?`Prima valutazione ${MUS[mi]}: ${r.full}`:`${MUS[mi]} sale a ${r.full}${tierOfStep(now).i>tierOfStep(was).i?', come '+HERO[tierOfStep(now).i][0]:''}`);else if(r&&was<0)toast(`${MUS[mi]}: ${r.full}`)}
+    if(s.done&&muscle(e)!==6&&!timed(e)){const mi=muscle(e),now=steps()[mi],r=rankOf(mi);if(r&&now>was)toast(was<0?`Prima valutazione ${MUS[mi]}: ${r.full}`:`${MUS[mi]} sale a ${r.full}${tierOfStep(now).i>tierOfStep(was).i&&HERO_ON?', come '+HERO[tierOfStep(now).i][0]:''}`);else if(r&&was<0)toast(`${MUS[mi]}: ${r.full}`)}
     if(!s.done&&restAt?.i===+d.i&&restAt.j===+d.j)stopRest();
     if(s.done&&muscle(e)!==6){rest(+d.i,+d.j,restFor(e));const b=best(e.name);if(b&&score(e,{kg:+s.kg,reps:+s.reps})>b)toast('Nuovo record: '+e.name)}
     if(done(e)===e.sets.length){const n=draft.ex.findIndex(x=>done(x)<x.sets.length);if(n>=0)A.open({i:n===open?-1:n})}
@@ -2465,7 +2465,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
     const before=steps();
     const id='w'+Date.now();write(id,{id,type:'workout',name:draft.name,date:draft.start,min:Math.max(1,Math.round((Date.now()-draft.start)/60000)),prs,ex});
     if(sbS)setTimeout(()=>frSync().catch(()=>{}),600);
-    draft=null;stopRest();keep();go(0);const up=steps().map((v,m)=>v>before[m]?MUS[m]+': '+rankOf(m).full+(tierOfStep(v).i>tierOfStep(before[m]).i?', come '+HERO[tierOfStep(v).i][0]:''):null).filter(Boolean);
+    draft=null;stopRest();keep();go(0);const up=steps().map((v,m)=>v>before[m]?MUS[m]+': '+rankOf(m).full+(tierOfStep(v).i>tierOfStep(before[m]).i&&HERO_ON?', come '+HERO[tierOfStep(v).i][0]:''):null).filter(Boolean);
     toast(up.length?up.join(', '):prs?`Salvato, ${prs} record battuti`:'Allenamento salvato');
   },
   weigh:()=>{const kg=+$('#bw').value;if(!(kg>0))return toast('Inserisci il peso in kg');const id='bw'+new Date().toLocaleDateString('sv');write(id,{type:'weight',date:Date.now(),kg});toast('Peso salvato')},
