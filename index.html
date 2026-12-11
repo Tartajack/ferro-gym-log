@@ -2116,8 +2116,7 @@ function home(){
   <div class="ranks">${[0,1,2,3,4,5,6].map(m=>{const r=rankOf(m);return `<button data-a="muscle" data-v="${m}">${crest(r)}<b>${MUS[m]}</b><span>${r?r.full:'Ancora non valutato'}</span></button>`}).join('')}</div>
   <div class="label"><h3>Settimana</h3><span><button class="ghost" data-a="restPage">Riposo ☾</button> <button class="ghost" data-a="calendar">Calendario ›</button></span></div>
   <div class="week">${'LMMGVSD'.split('').map((letter,i)=>{const d=new Date(now);d.setDate(d.getDate()+i);const k=d.toDateString();return `<button class="${week.some(x=>new Date(x.date).toDateString()===k)?'did':''} ${k===new Date().toDateString()?'today':''} ${isRest(d)?'rest':''}" data-a="day" data-v="${+d}"${isRest(d)?' aria-label="Giorno di riposo"':''}>${letter}<br>${d.getDate()}</button>`}).join('')}</div>
-  <p class="sub" style="margin-top:20px;text-align:center">${esc(sync)}</p>
-  ${demoIds().length?'':'<button class="ghost wide" data-a="demoOn">Sviluppo: genera dati di prova</button>'}`;
+  <p class="sub" style="margin-top:20px;text-align:center">${esc(sync)}</p>`;
 }
 const done=e=>e.sets.filter(s=>s.done).length;
 function train(){
@@ -2469,7 +2468,6 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   allHistory:()=>{closeSheet();go(3);return false},
   resume:()=>{closeSheet();go(1);return false},
   begin:d=>{closeSheet();if(PLANS[d.v])A.start(d);else A.mine(d);keep();go(1);return false},
-  demoOn:()=>{demo(true);return false},
   demoOff:()=>{demo(false);return false},
   cu:d=>{const [k,...vv]=d.v.split(':'),v=vv.join(':'),g=goals(),cu={...cuGet(),...(g.cu||{})};
     if(k==='a'&&v==='rank'){write('settings',{...g,skin:'custom',cu,tint:true})}
