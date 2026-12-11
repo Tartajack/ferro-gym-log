@@ -501,6 +501,8 @@ details.wk .wkb{padding:0 16px 16px;animation:wkin .25s ease}
 :root[data-skin="custom"][data-cs="netto"] nav{border-radius:0;clip-path:none;border-top:1px solid color-mix(in srgb,var(--acc) 55%,transparent)}
 :root[data-skin="custom"][data-cs="netto"] nav button{clip-path:none;border-radius:0}
 :root[data-skin="custom"][data-cs="netto"] nav button.go{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);width:66px;height:72px;box-shadow:none;margin-top:-30px;background:linear-gradient(160deg,var(--acc),var(--acc2))}
+.lbr{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--bg);margin-top:6px;text-align:left}.lbr.me{box-shadow:inset 0 0 0 2px var(--acc)}.lbr b{margin-left:auto;white-space:nowrap}.lbr .n{min-width:24px;text-align:center}
+.code{font:700 1.6rem/1.2 ui-monospace,monospace;letter-spacing:.25em;margin-top:4px}
 </style>
 </head>
 <body>
@@ -1070,6 +1072,7 @@ function themes(){
 </div></div>
 <button class="sech" data-a="setsec" data-v="Strumenti" aria-expanded="${setOpen.has('Strumenti')}"><span>Strumenti</span><i>›</i></button>
 <div class="secb${setOpen.has('Strumenti')?' open':''}"><div>
+<button class="switch" data-a="frOpen"><span>Amici e sfide<br><span class="sub">${goals().fnick?'Gruppi e classifiche di '+esc(goals().fnick):'Sfida i tuoi amici su volume, record e XP'}</span></span><b>›</b></button>
 <button class="switch" data-a="calcPage"><span>Prova i massimali<br><span class="sub">Simula una serie e vedi 1RM e rank</span></span><b>›</b></button>
 <button class="switch" data-a="aiPage"><span>Riconoscimento avanzato<br><span class="sub">${getKey()?'Foto analizzate da Claude con la tua chiave':'Più preciso: Claude legge la foto del macchinario'}</span></span><b>›</b></button>
 </div></div>
@@ -2188,6 +2191,91 @@ function fromLast(name,fallback){
   return hyper(w.ex).map(e=>({name:e.name,m:e.m,sets:e.sets.map(x=>({kg:nk(e)?0:x.kg??'',reps:x.reps??'',done:false}))}));
 }
 const keep=()=>LS.set('ferro.draft',draft);
+// ===== Amici e sfide (Supabase) =====
+const SB_URL='https://ciaauvlxhmsotawfvhui.supabase.co',SB_KEY='sb_publishable_98iy1uv_WSWdcdK2ZY5G6w_oJxg8XVs';
+let sbS=null,fr={gid:null,busy:false,err:'',form:false,arm:'',groups:[],g:null};
+try{sbS=JSON.parse(localStorage.getItem('ferro.sb')||'null')}catch(e){}
+const sbSave=v=>{sbS=v;try{v?localStorage.setItem('ferro.sb',JSON.stringify(v)):localStorage.removeItem('ferro.sb')}catch(e){}};
+const sbSess=j=>({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,uid:(j.user&&j.user.id)||(sbS&&sbS.uid)});
+async function sbRaw(path,o={},tok){
+  const r=await fetch(SB_URL+path,{...o,headers:{apikey:SB_KEY,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{}),...(o.headers||{})}});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok){const er=new Error((j&&(j.message||j.msg||j.error_description||j.error))||('Errore '+r.status));er.status=r.status;er.code=j&&(j.error_code||j.code);throw er}
+  return j}
+async function sbLogin(){const j=await sbRaw('/auth/v1/signup',{method:'POST',body:'{}'});sbSave(sbSess(j))}
+async function sbTok(){
+  if(!sbS)return null;
+  if(Date.now()>sbS.exp){
+    try{const j=await sbRaw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:sbS.rt})});sbSave(sbSess(j))}
+    catch(e){if(e.status>=400&&e.status<500){sbSave(null);return null}throw e}}
+  return sbS.at}
+async function sbq(path,o={}){const t=await sbTok();if(!t)throw new Error('Accesso scaduto: crea di nuovo il profilo');return sbRaw('/rest/v1'+path,o,t)}
+const sbUp=(table,conf,row)=>sbq(`/${table}?on_conflict=${conf}`,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(row)});
+const sbIns=(table,row)=>sbq('/'+table,{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)});
+const sbDel=path=>sbq(path,{method:'DELETE'});
+const sbRpc=(fn,args)=>sbq('/rpc/'+fn,{method:'POST',body:JSON.stringify(args)});
+const frMsg=e=>/anonymous|signups? not allowed|signup_disabled/i.test((e.code||'')+' '+e.message)?'L’accesso anonimo è disattivato su Supabase: attivalo in Authentication → Sign In / Providers.':e instanceof TypeError?'Connessione non riuscita. Riprova tra poco.':e.message;
+const ymd=d=>new Date(d).toLocaleDateString('sv'),dayMs=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getTime()};
+const wXp=w=>50+w.ex.reduce((b,e)=>b+e.sets.length*10,0)+(w.prs||0)*50;
+function frMine(){const o=overall(),l=level();return {level:l.lv,xp:Math.round(l.xp),rank:o?o.name+(o.div?' '+o.div:''):null,vol:Math.round(all('workout').reduce((a,x)=>a+vol(x),0))}}
+function frScore(c){
+  const a=dayMs(c.starts_at),b=dayMs(c.ends_at)+864e5,ws=all('workout').filter(w=>w.date>=a&&w.date<b);
+  if(c.kind==='volume')return Math.round(ws.reduce((t,w)=>t+vol(w),0));
+  if(c.kind==='xp')return ws.reduce((t,w)=>t+wXp(w),0);
+  return Math.max(0,...ws.flatMap(w=>w.ex.filter(e=>e.name===c.exercise).flatMap(e=>e.sets.filter(x=>x.reps>0).map(x=>+x.kg||0))))}
+async function frSync(){
+  if(!sbS||!goals().fnick||demoIds().length)return;
+  const now=new Date().toISOString();
+  await sbUp('profiles','id',{id:sbS.uid,nick:goals().fnick,...frMine(),updated_at:now});
+  const cs=await sbq('/challenges?select=*&ends_at=gte.'+ymd(Date.now()-864e5));
+  if(cs.length)await sbUp('scores','challenge_id,user_id',cs.map(c=>({challenge_id:c.id,user_id:sbS.uid,value:frScore(c),updated_at:now})))}
+async function frLoad(){
+  fr.busy=true;fr.err='';frDraw();
+  try{
+    await frSync();
+    const ms=await sbq(`/members?select=group_id,groups(id,name,code,owner)&user_id=eq.${sbS.uid}`);
+    fr.groups=ms.map(m=>m.groups).filter(Boolean);
+    if(fr.gid&&!fr.groups.some(g=>g.id===fr.gid))fr.gid=null;
+    fr.g=null;
+    if(fr.gid){
+      const mem=await sbq(`/members?select=user_id&group_id=eq.${fr.gid}`),ids=mem.map(x=>x.user_id);
+      const [pr,ch]=await Promise.all([sbq(`/profiles?select=*&id=in.(${ids.join(',')})`),sbq(`/challenges?select=*&group_id=eq.${fr.gid}&order=ends_at.desc`)]);
+      const sc=ch.length?await sbq(`/scores?select=*&challenge_id=in.(${ch.map(c=>c.id).join(',')})`):[];
+      fr.g={pr,ch,sc}}
+  }catch(e){fr.err=frMsg(e)}
+  fr.busy=false;frDraw()}
+const FRK={volume:'Volume totale',lift:'Record su un esercizio',xp:'XP guadagnati'};
+const frUnit=c=>c.kind==='volume'?' kg':c.kind==='xp'?' XP':' kg';
+function frBoard(rows,unit){
+  if(!rows.length)return '<p class="sub">Ancora nessun punteggio.</p>';
+  return rows.map((r,i)=>`<div class="lbr${r.me?' me':''}"><span class="n">${['🥇','🥈','🥉'][i]||i+1}</span><span>${esc(r.nick)}${r.sub?`<br><span class="sub">${esc(r.sub)}</span>`:''}</span><b>${fmt(r.v)}${unit}</b></div>`).join('')}
+function frHtml(){
+  const head=t=>`<div class="row sp"><h3>${t}</h3><button class="ghost" data-a="close">Chiudi</button></div>`;
+  if(!sbS||!goals().fnick)return head('Amici e sfide')+`<div class="card"><p>Sfida i tuoi amici su volume, record e XP. Condividi solo nickname, livello, rank e punteggi delle sfide: gli allenamenti restano sul tuo telefono.</p><input id="fnick" placeholder="Il tuo nickname" maxlength="20" aria-label="Nickname" value="${esc(goals().fnick||'')}" style="margin-top:10px"><button class="pri wide" data-a="frStart" style="margin-top:10px">Crea il profilo</button>${fr.err?`<p class="sub" style="margin-top:10px;color:#ff8a8a">${esc(fr.err)}</p>`:''}${fr.busy?'<p class="sub">Un attimo…</p>':''}</div>`;
+  const err=fr.err?`<div class="card" style="border:1px solid #ff8a8a66"><p>${esc(fr.err)}</p><button class="ghost" data-a="frRefresh">Riprova</button></div>`:'',busy=fr.busy?'<p class="sub" style="text-align:center">Aggiorno…</p>':'';
+  const g=fr.groups.find(x=>x.id===fr.gid);
+  if(!g){
+    const me=frMine();
+    return head('Amici e sfide')+err+busy+`<div class="card"><b>${esc(goals().fnick)}</b><br><span class="sub">Livello ${me.level}${me.rank?' · '+esc(me.rank):''} · ${fmt(me.xp)} XP</span></div>
+${fr.groups.map(x=>`<button class="item" data-a="frGroup" data-v="${esc(x.id)}"><span>${esc(x.name)}<br><span class="sub">Codice ${esc(x.code)}</span></span><b>›</b></button>`).join('')}
+${!fr.groups.length&&!fr.busy&&!fr.err?'<p class="sub" style="margin-top:12px">Non sei in nessun gruppo. Creane uno e invita gli amici col codice, oppure entra con il codice di un amico.</p>':''}
+<div class="card"><h3>Crea un gruppo</h3><div class="row" style="margin-top:8px"><input id="fgn" placeholder="Nome del gruppo" maxlength="30" aria-label="Nome del gruppo"><button class="pri" data-a="frNew">Crea</button></div></div>
+<div class="card"><h3>Entra con un codice</h3><div class="row" style="margin-top:8px"><input id="fgc" placeholder="Codice di 6 caratteri" maxlength="6" autocapitalize="characters" aria-label="Codice gruppo"><button class="pri" data-a="frJoin">Entra</button></div></div>`}
+  const D=fr.g,nick=id=>{const p=D&&D.pr.find(x=>x.id===id);return p?p.nick:'Atleta'},mine=g.owner===sbS.uid;
+  let body='';
+  if(D){
+    const tbl=[...D.pr].sort((a,b)=>b.xp-a.xp).map(p=>({nick:p.nick,sub:'Lv '+p.level+(p.rank?' · '+p.rank:''),v:p.xp,me:p.id===sbS.uid}));
+    const today=ymd(Date.now());
+    body=`<div class="card"><h3>Classifica del gruppo</h3><p class="sub">Per XP totali</p>${frBoard(tbl,' XP')}</div>`+(D.ch.length?D.ch.map(c=>{
+      const rows=D.sc.filter(x=>x.challenge_id===c.id).sort((a,b)=>b.value-a.value).map(x=>({nick:nick(x.user_id),v:+x.value,me:x.user_id===sbS.uid})),over=c.ends_at<today;
+      return `<div class="card"><div class="row sp"><h3>${esc(c.title)}</h3><span class="sub">${over?'Conclusa':'In corso'}</span></div><p class="sub">${FRK[c.kind]}${c.kind==='lift'?': '+esc(c.exercise):''} · ${new Date(dayMs(c.starts_at)).toLocaleDateString('it-IT',{day:'numeric',month:'short'})} → ${new Date(dayMs(c.ends_at)).toLocaleDateString('it-IT',{day:'numeric',month:'short'})}</p>${over&&rows.length?`<p>🏆 Vince <b>${esc(rows[0].nick)}</b></p>`:''}${frBoard(rows,frUnit(c))}${mine?`<button class="ghost" data-a="frDelCh" data-v="${esc(c.id)}" style="margin-top:10px">${fr.arm===c.id?'Conferma eliminazione':'Elimina sfida'}</button>`:''}</div>`}).join(''):'<p class="sub" style="margin-top:12px">Nessuna sfida. '+(mine?'Creane una qui sotto.':'Il creatore del gruppo può lanciarne una.')+'</p>')}
+  const ex=known().filter(([n,m])=>m!==6).map(([n])=>n);
+  const form=mine?(fr.form?`<div class="card"><h3>Nuova sfida</h3><select id="chk" aria-label="Tipo di sfida" style="margin-top:8px"><option value="volume">Volume totale (kg sollevati)</option><option value="lift">Record su un esercizio</option><option value="xp">XP guadagnati</option></select><select id="che" aria-label="Esercizio per il record" style="margin-top:8px">${ex.map(n=>`<option>${esc(n)}</option>`).join('')}</select><p class="sub">L’esercizio conta solo per il record.</p><select id="chd" aria-label="Durata" style="margin-top:8px"><option value="7">Una settimana</option><option value="14">Due settimane</option><option value="30">Un mese</option></select><input id="cht" placeholder="Nome (facoltativo)" maxlength="40" style="margin-top:8px" aria-label="Nome della sfida"><div class="row" style="margin-top:10px"><button class="ghost" data-a="frForm">Annulla</button><button class="pri" data-a="frMk">Lancia la sfida</button></div></div>`:'<button class="pri wide" data-a="frForm" style="margin-top:12px">Nuova sfida</button>'):'';
+  return `<div class="row sp"><button class="ghost" data-a="frHome">‹ Gruppi</button><button class="ghost" data-a="close">Chiudi</button></div><h1>${esc(g.name)}</h1>${err}${busy}
+<div class="card" style="text-align:center"><span class="sub">Codice d’invito</span><div class="code">${esc(g.code)}</div><div class="row" style="margin-top:10px;justify-content:center"><button class="ghost" data-a="frShare" data-v="${esc(g.code)}">Condividi</button><button class="ghost" data-a="frRefresh">Aggiorna</button></div></div>${body}${form}
+<button class="ghost wide" data-a="${mine?'frDelGroup':'frLeave'}" style="margin-top:16px">${fr.arm==='grp'?'Conferma':mine?'Elimina il gruppo':'Esci dal gruppo'}</button>`}
+function frDraw(){sheet(frHtml(),'amici')}
+async function frDo(fn,after){fr.busy=true;fr.err='';frDraw();try{await fn()}catch(e){fr.err=frMsg(e);after=false}fr.busy=false;if(after!==false)await frLoad();else frDraw()}
 const A={
   tab:d=>go(+d.v),
   themes:()=>{themes();return false},
@@ -2247,6 +2335,24 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   keyDel:()=>{try{localStorage.removeItem('ferro.key')}catch{}toast('Chiave rimossa');aiPage();return false},
   calcPage:()=>{calcPage();$('#sheet').scrollTop=0;return false},
   skinPage:()=>{skinPage();$('#sheet').scrollTop=0;return false},
+  frOpen:()=>{fr.gid=null;fr.form=false;fr.arm='';if(sbS&&goals().fnick){fr.groups=fr.groups||[];frLoad()}else frDraw();$('#sheet').scrollTop=0;return false},
+  frStart:()=>{const n=($('#fnick').value||'').trim();if(n.length<2)return toast('Il nickname deve avere almeno 2 caratteri'),false;
+    frDo(async()=>{if(!sbS)await sbLogin();await write('settings',{...goals(),fnick:n});await frSync()},false).then(()=>{if(sbS&&goals().fnick)frLoad()});return false},
+  frNew:()=>{const n=($('#fgn').value||'').trim();if(n.length<2)return toast('Dai un nome al gruppo'),false;
+    frDo(async()=>{const g=await sbRpc('create_group',{p_name:n});fr.gid=g.id});return false},
+  frJoin:()=>{const c=($('#fgc').value||'').trim();if(c.length<6)return toast('Il codice ha 6 caratteri'),false;
+    frDo(async()=>{const g=await sbRpc('join_group',{p_code:c});fr.gid=g.id});return false},
+  frGroup:d=>{fr.gid=d.v;fr.form=false;fr.arm='';frLoad();$('#sheet').scrollTop=0;return false},
+  frHome:()=>{fr.gid=null;fr.form=false;fr.arm='';frLoad();return false},
+  frRefresh:()=>{frLoad();return false},
+  frForm:()=>{fr.form=!fr.form;frDraw();return false},
+  frMk:()=>{const k=$('#chk').value,e=$('#che').value,days=+$('#chd').value,t=($('#cht').value||'').trim()||(FRK[k]+(k==='lift'?' '+e:''));
+    frDo(async()=>{await sbIns('challenges',{group_id:fr.gid,kind:k,exercise:k==='lift'?e:null,title:t.slice(0,40),starts_at:ymd(Date.now()),ends_at:ymd(Date.now()+(days-1)*864e5),created_by:sbS.uid});fr.form=false});return false},
+  frDelCh:d=>{if(fr.arm!==d.v){fr.arm=d.v;frDraw();return false}fr.arm='';frDo(()=>sbDel('/challenges?id=eq.'+d.v));return false},
+  frLeave:()=>{if(fr.arm!=='grp'){fr.arm='grp';frDraw();return false}fr.arm='';const id=fr.gid;fr.gid=null;frDo(()=>sbDel(`/members?group_id=eq.${id}&user_id=eq.${sbS.uid}`));return false},
+  frDelGroup:()=>{if(fr.arm!=='grp'){fr.arm='grp';frDraw();return false}fr.arm='';const id=fr.gid;fr.gid=null;frDo(()=>sbDel('/groups?id=eq.'+id));return false},
+  frShare:d=>{const t=`Entra nel mio gruppo su Ferro Gym Log con il codice ${d.v}: https://tartajack.github.io/ferro-gym-log/`;
+    if(navigator.share)navigator.share({text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Testo copiato'),()=>toast('Codice: '+d.v));else toast('Codice: '+d.v);return false},
   skinTab:d=>{skinTab=+d.v;skinPage();$('#sheet').scrollTop=0;return false},
   emb:d=>{write('settings',{...goals(),emb:d.v});render();const y=$('#sheet').scrollTop;skinPage();$('#sheet').scrollTop=y;return false},
   start:d=>{open=0;draft={name:PN(d.v),start:Date.now(),ex:fromLast(PN(d.v),()=>PLANS[d.v].map(n=>exercise(n)))};scrollTo(0,0)},
@@ -2308,6 +2414,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
     ex.forEach(e=>{const b=best(e.name);if(b&&e.sets.some(s=>score(e,s)>b))prs++});
     const before=steps();
     const id='w'+Date.now();write(id,{id,type:'workout',name:draft.name,date:draft.start,min:Math.max(1,Math.round((Date.now()-draft.start)/60000)),prs,ex});
+    if(sbS)setTimeout(()=>frSync().catch(()=>{}),600);
     draft=null;stopRest();keep();go(0);const up=steps().map((v,m)=>v>before[m]?MUS[m]+': '+rankOf(m).full+(tierOfStep(v).i>tierOfStep(before[m]).i?', come '+HERO[tierOfStep(v).i][0]:''):null).filter(Boolean);
     toast(up.length?up.join(', '):prs?`Salvato, ${prs} record battuti`:'Allenamento salvato');
   },
