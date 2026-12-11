@@ -2,6 +2,8 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://ciaauvlxhmsotawfvhui.supabase.co https://api.anthropic.com https://tartajack.github.io https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://*.projectnaptha.com data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ferro Gym Log</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -762,6 +764,7 @@ function body(color){
 }
 const METAL=[['#b9946f','#6d5439','#2e2217'],['#f0b27a','#b8692f','#5a2a10'],['#f1f5fa','#9ba8ba','#465065'],['#ffe680','#e3a51c','#775000'],['#b0f3f0','#2fa9b2','#0d5560'],['#b4ceff','#3d72e6','#122c78'],['#e6c2ff','#9b4de3','#3d177c'],['#ffa488','#e24329','#6a1108']];
 function crestRombo(r,cls='crest'){
+  if(r&&!(Number.isInteger(r.i)&&r.i>=0&&r.i<RANKS.length))r=null;if(r)r={...r,div:['I','II','III','IV'].includes(r.div)?r.div:''};
   const i=r?r.i:-1,[hi,mid,lo]=i<0?['#7a84a6','#3d4666','#232a44']:METAL[i],g=i<0?mid:`url(#m${i})`,big=cls==='emblem';
   // rombo allungato con la punta in basso
   const cy=94,K=k=>`M100 ${cy-84*k}L${100+80*k} ${cy}L100 ${cy+98*k}L${100-80*k} ${cy}Z`;
@@ -794,6 +797,7 @@ function crestRombo(r,cls='crest'){
 const EMB={rombo:'Rombo',scudo:'Scudo alato',medaglia:'Medaglia',elmo:'Elmo',spade:'Spade incrociate',stendardo:'Stendardo legionario',fulmine:'Fulmine di Zeus',sole:'Sole raggiante',militare:'Gradi militari',esagono:'Esagono con alloro'};
 const star5=(cx,cy,R,q)=>'M'+Array.from({length:10},(_,k)=>{const d=k%2?q:R;return (cx+d*Math.sin(k*Math.PI/5)).toFixed(1)+' '+(cy-d*Math.cos(k*Math.PI/5)).toFixed(1)}).join('L')+'Z';
 function crest(r,cls='crest',style){
+  if(r&&!(Number.isInteger(r.i)&&r.i>=0&&r.i<RANKS.length))r=null;if(r)r={...r,div:['I','II','III','IV'].includes(r.div)?r.div:''};
   const st=style||goals().emb||'rombo';
   if(!r||st==='rombo'||!EMB[st])return crestRombo(r,cls);
   const i=r.i,[hi,mid,lo]=METAL[i],g=`url(#m${i})`,big=cls==='emblem',S=`stroke="${lo}" stroke-width="2.500" stroke-linejoin="round"`;
@@ -2077,7 +2081,7 @@ async function shot(file){
     try{
       const v=await visionIdentify(file);
       if(sheetKind!=='photo')return;
-      if(v&&v.name){photoForm(url,v,`Riconosciuto da Claude${v.conf?` (${Math.round(v.conf*100)}%)`:''}${v.note?': '+v.note:''}. Controlla il nome e il gruppo e conferma.`);return}
+      if(v&&v.name){photoForm(url,v,`Riconosciuto da Claude${+v.conf>0?` (${Math.round(Math.min(1,+v.conf)*100)}%)`:''}${v.note?': '+v.note:''}. Controlla il nome e il gruppo e conferma.`);return}
       if(v)aiNote='Claude non vede un macchinario in questa foto. ';
     }catch(err){if(sheetKind!=='photo')return;aiNote=err&&err.status===401?'La chiave API non è valida. ':'Claude non è raggiungibile ora. ';const t=$('#ocrt');if(t)t.textContent=aiNote+'Provo a leggere il testo…'}
   }
@@ -2277,7 +2281,7 @@ const keep=()=>LS.set('ferro.draft',draft);
 const SB_URL='https://ciaauvlxhmsotawfvhui.supabase.co',SB_KEY='sb_publishable_98iy1uv_WSWdcdK2ZY5G6w_oJxg8XVs';
 let sbS=null,fr={t:0,gs:{},gOf:null,last:'',loaded:false,anim:false,skel:false,vsNew:false,vs:null,gid:null,busy:false,err:'',form:false,arm:'',groups:[],g:null};
 try{sbS=JSON.parse(localStorage.getItem('ferro.sb')||'null')}catch(e){}
-{const c=LS.get('ferro.frc',null);if(c){fr.groups=c.groups||[];fr.gs=c.gs||{};fr.loaded=true}}
+
 const sbSave=v=>{sbS=v;try{v?localStorage.setItem('ferro.sb',JSON.stringify(v)):localStorage.removeItem('ferro.sb')}catch(e){}};
 const sbSess=j=>({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,uid:(j.user&&j.user.id)||(sbS&&sbS.uid)});
 async function sbRaw(path,o={},tok){
@@ -2321,13 +2325,13 @@ async function frSync(){
 const frBar=()=>{const v=$('#v4');v&&v.classList.toggle('loading',!!fr.busy)};
 const frSave=()=>LS.set('ferro.frc',{groups:fr.groups,gs:fr.gs});
 async function frFetchG(t){
-  const gid=fr.gid;
+  const gid=fr.gid;if(!frUuid(gid))return;
   const [,mem]=await Promise.all([sbRpc('ensure_auto_challenges',{p_group:gid}).catch(()=>{}),sbq(`/members?select=user_id&group_id=eq.${gid}`)]);
   const ids=mem.map(x=>x.user_id);
   const [pr,ch]=await Promise.all([sbq(`/profiles?select=*&id=in.(${ids.join(',')})`),sbq(`/challenges?select=*&group_id=eq.${gid}&order=ends_at.desc`)]);
   const sc=ch.length?await sbq(`/scores?select=*&challenge_id=in.(${ch.map(c=>c.id).join(',')})`):[];
   if(t!==fr.t||gid!==fr.gid)return;
-  fr.g=fr.gs[gid]={pr,ch,sc};fr.gOf=gid}
+  fr.g=fr.gs[gid]={pr:pr.map(frSan),ch,sc};fr.gOf=gid}
 async function frLoad(){
   const t=++fr.t;fr.busy=true;fr.err='';frBar();
   try{
@@ -2354,7 +2358,15 @@ function frBoard(rows,fn){
   if(!rows.length)return '<p class="sub">Ancora nessun punteggio.</p>';
   return rows.map((r,i)=>`<div class="lbr${r.me?' me':''}"><span class="n">${['🥇','🥈','🥉'][i]||i+1}</span><span>${esc(r.nick)}${r.sub?`<br><span class="sub">${esc(r.sub)}</span>`:''}</span><b>${fn(r.v)}</b></div>`).join('')}
 const frTier=s=>{const t=tierOfStep(s);return {n:RANKS[t.i][0]+(t.i>5?'':' '+DIV[t.d]),c:RANKS[t.i][1]}};
-const frCr=(c)=>c&&c.i!=null?{i:c.i,div:c.div||'',color:RANKS[c.i][1],name:RANKS[c.i][0]}:null;
+const frNum=(v,lo,hi,d=0)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+const frArr=(a,n,lo,hi,d)=>Array.from({length:n},(_,k)=>frNum(Array.isArray(a)?a[k]:d,lo,hi,d));
+function frSan(p){
+  const c=p&&typeof p.card==='object'&&p.card&&!Array.isArray(p.card)?p.card:{},i=Number.isInteger(c.i)&&c.i>=0&&c.i<RANKS.length?c.i:null;
+  return {...p,id:String(p?.id||''),nick:String(p?.nick||'Atleta').slice(0,20),level:frNum(p?.level,1,999,1),xp:frNum(p?.xp,0,1e8),vol:frNum(p?.vol,0,1e9),rank:p?.rank==null?null:String(p.rank).slice(0,30),
+    card:{i,div:['I','II','III','IV'].includes(c.div)?c.div:'',cls:String(c.cls||'Novizio').slice(0,30),st:frNum(c.st,-1,24,-1),att:frArr(c.att,4,0,1000,0),rk:frArr(c.rk,7,-1,24,-1),lf:frArr(c.lf,3,0,1000,0)}}}
+const frUuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v));
+{const c=LS.get('ferro.frc',null);if(c){fr.groups=(Array.isArray(c.groups)?c.groups:[]).filter(g=>g&&frUuid(g.id));fr.gs=Object.fromEntries(Object.entries(c.gs&&typeof c.gs==='object'?c.gs:{}).filter(([k,v])=>frUuid(k)&&v).map(([k,v])=>[k,{...v,pr:(v.pr||[]).map(frSan)}]));fr.loaded=true}}
+const frCr=(c)=>c&&Number.isInteger(c.i)&&c.i>=0&&c.i<RANKS.length?{i:c.i,div:c.div||'',color:RANKS[c.i][1],name:RANKS[c.i][0]}:null;
 function frTile(p,me){
   const c=p.card||{},o=frCr(c),col=o?o.color:'#7a84a6';
   return `<button class="fcard${fr.vs===p.id?' on':''}" style="--rc:${col}" data-a="${me?'frVs':'frVs'}" data-v="${esc(p.id)}"><span class="fcr">${crest(o,'crest')}</span><span class="fci"><b>${esc(p.nick)}${me?' (tu)':''}</b><span class="rcl">${esc(c.cls||'Novizio')}</span><span class="sub">${o?esc(o.name+(o.div?' '+o.div:'')):'Senza rank'} · Lv ${p.level}</span></span><b class="num">${fmt(p.xp)}<small> XP</small></b></button>`}
@@ -2394,7 +2406,8 @@ function frInner(){
 ${fr.groups.map(x=>`<button class="item" data-a="frGroup" data-v="${esc(x.id)}"><span>${esc(x.name)}<br><span class="sub">Codice ${esc(x.code)}</span></span><b>›</b></button>`).join('')}
 ${!fr.loaded&&!fr.groups.length&&!fr.err?(fr.skel=true,'<div class="sk"></div><div class="sk"></div>'):''}${!fr.groups.length&&fr.loaded&&!fr.busy&&!fr.err?'<p class="sub" style="margin-top:12px">Non sei in nessun gruppo. Creane uno e invita gli amici col codice, oppure entra con il codice di un amico.</p>':''}
 <div class="card"><h3>Crea un gruppo</h3><div class="row" style="margin-top:8px"><input id="fgn" placeholder="Nome del gruppo" maxlength="30" aria-label="Nome del gruppo"><button class="pri" data-a="frNew">Crea</button></div></div>
-<div class="card"><h3>Entra con un codice</h3><div class="row" style="margin-top:8px"><input id="fgc" placeholder="Codice di 6 caratteri" maxlength="6" autocapitalize="characters" aria-label="Codice gruppo"><button class="pri" data-a="frJoin">Entra</button></div></div>`}
+<div class="card"><h3>Entra con un codice</h3><div class="row" style="margin-top:8px"><input id="fgc" placeholder="Codice di 6 caratteri" maxlength="6" autocapitalize="characters" aria-label="Codice gruppo"><button class="pri" data-a="frJoin">Entra</button></div></div>
+<div class="card"><h3>Il tuo profilo</h3><p class="sub">Cancella il tuo profilo, i gruppi che hai creato e i tuoi punteggi dai server. Gli allenamenti sul telefono restano.</p><button class="ghost wide" data-a="frDelAcct" style="margin-top:8px">${fr.arm==='acct'?'Tocca di nuovo per confermare':'Elimina il mio profilo amici'}</button></div>`}
   const D=fr.g;
   const nick=id=>{const p=D&&D.pr.find(x=>x.id===id);return p?p.nick:'Atleta'},mine=g.owner===sbS.uid;
   let body='';
@@ -2488,15 +2501,17 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   frNew:()=>{const n=($('#fgn').value||'').trim();if(n.length<2)return toast('Dai un nome al gruppo'),false;
     frDo(async()=>{const g=await sbRpc('create_group',{p_name:n});fr.gid=g.id});return false},
   frJoin:()=>{const c=($('#fgc').value||'').trim();if(c.length<6)return toast('Il codice ha 6 caratteri'),false;
-    frDo(async()=>{const g=await sbRpc('join_group',{p_code:c});fr.gid=g.id});return false},
-  frGroup:d=>{fr.gid=d.v;fr.form=false;fr.arm='';fr.vs=null;fr.anim=true;fr.g=fr.gs[d.v]||null;fr.gOf=d.v;frDraw();frLoad();scrollTo({top:0,behavior:'smooth'});return false},
+    frDo(async()=>{const g=await sbRpc('join_group',{p_code:c});if(!g||!g.id)throw new Error('Codice non valido');fr.gid=g.id});return false},
+  frGroup:d=>{if(!frUuid(d.v))return false;fr.gid=d.v;fr.form=false;fr.arm='';fr.vs=null;fr.anim=true;fr.g=fr.gs[d.v]||null;fr.gOf=d.v;frDraw();frLoad();scrollTo({top:0,behavior:'smooth'});return false},
   frVs:d=>{fr.vs=fr.vs===d.v?null:d.v;fr.vsNew=!!fr.vs;frDraw();if(fr.vs)requestAnimationFrame(()=>{const e=$('#frvs');e&&e.scrollIntoView({behavior:'smooth',block:'start'})});return false},
   frHome:()=>{fr.gid=null;fr.form=false;fr.arm='';fr.vs=null;fr.anim=true;fr.last='';fr.g=null;fr.gOf=null;frDraw();frLoad();scrollTo({top:0,behavior:'smooth'});return false},
+  frDelAcct:()=>{if(fr.arm!=='acct'){fr.arm='acct';frDraw();return false}fr.arm='';
+    frDo(async()=>{await sbRpc('delete_my_account',{});sbSave(null);await write('settings',{...goals(),fnick:''});fr.groups=[];fr.gs={};fr.g=null;fr.gid=null;fr.gOf=null;fr.loaded=false;LS.set('ferro.frc',null);toast('Profilo eliminato')},false);return false},
   frRefresh:()=>{frLoad();return false},
   frForm:()=>{fr.form=!fr.form;frDraw();return false},
   frMk:()=>{const k=$('#chk').value,e=$('#che').value,days=+$('#chd').value,t=($('#cht').value||'').trim()||(FRK[k]+(k==='lift'?' '+e:''));
     frDo(async()=>{await sbIns('challenges',{group_id:fr.gid,kind:k,exercise:k==='lift'?e:null,title:t.slice(0,40),starts_at:ymd(Date.now()),ends_at:ymd(Date.now()+(days-1)*864e5),created_by:sbS.uid});fr.form=false});return false},
-  frDelCh:d=>{if(fr.arm!==d.v){fr.arm=d.v;frDraw();return false}fr.arm='';frDo(()=>sbDel('/challenges?id=eq.'+d.v));return false},
+  frDelCh:d=>{if(!frUuid(d.v))return false;if(fr.arm!==d.v){fr.arm=d.v;frDraw();return false}fr.arm='';frDo(()=>sbDel('/challenges?id=eq.'+d.v));return false},
   frLeave:()=>{if(fr.arm!=='grp'){fr.arm='grp';frDraw();return false}fr.arm='';const id=fr.gid;fr.gid=null;frDo(()=>sbDel(`/members?group_id=eq.${id}&user_id=eq.${sbS.uid}`));return false},
   frDelGroup:()=>{if(fr.arm!=='grp'){fr.arm='grp';frDraw();return false}fr.arm='';const id=fr.gid;fr.gid=null;frDo(()=>sbDel('/groups?id=eq.'+id));return false},
   frShare:d=>{const t=`Entra nel mio gruppo su Ferro Gym Log con il codice ${d.v}: https://tartajack.github.io/ferro-gym-log/`;
