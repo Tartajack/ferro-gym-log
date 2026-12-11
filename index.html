@@ -2150,8 +2150,8 @@ function proStats(){
   const agg=(a,b)=>{const l=w.filter(x=>x.date>=a&&x.date<b);return {n:l.length,s:l.reduce((t,x)=>t+sets(x),0),v:l.reduce((t,x)=>t+vol(x),0),m:l.reduce((t,x)=>t+(+x.min||0),0)}};
   const P=agg(now-60*DAY,now-30*DAY),C=agg(now-30*DAY,now+1);
   const dl=(c,p)=>{if(!p)return c?'<span class="sub">nuovo</span>':'<span class="sub">–</span>';const d=Math.round((c-p)/p*100);return d===0?'<span class="sub">=</span>':`<b style="color:color-mix(in srgb,${d>0?'#1fb574':'#ee4d5f'} 70%,var(--ink))">${d>0?'▲':'▼'} ${Math.abs(d)}%</b>`};
-  const cr=(n,k,u)=>`<div style="display:grid;grid-template-columns:1fr 66px 96px 60px;gap:6px;padding:8px 0;border-top:1px solid var(--line);align-items:center"><span>${n}</span><span class="num sub" style="white-space:nowrap">${fmt(P[k])}${u}</span><b class="num" style="white-space:nowrap">${fmt(C[k])}${u}</b><span style="text-align:right;white-space:nowrap">${dl(C[k],P[k])}</span></div>`;
-  const cH=`<div class="card">${head('Ultimi 30 giorni')}<div style="display:grid;grid-template-columns:1fr 66px 96px 60px;gap:6px;margin-top:8px" class="sub"><span></span><span>Prima</span><span>Ora</span><span></span></div>${cr('Allenamenti','n','')}${cr('Serie','s','')}${cr('Volume','v',' kg')}${cr('Minuti','m','')}</div>`;
+  const cr=(n,k,u)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 58px 70px 62px;gap:6px;padding:8px 0;border-top:1px solid var(--line);align-items:center"><span style="text-align:left">${n}</span><span class="num sub" style="white-space:nowrap;text-align:right">${fmt(P[k])}</span><b class="num" style="white-space:nowrap;text-align:right">${fmt(C[k])}</b><span style="text-align:right;white-space:nowrap">${dl(C[k],P[k])}</span></div>`;
+  const cH=`<div class="card">${head('Ultimi 30 giorni')}<div style="display:grid;grid-template-columns:minmax(0,1fr) 58px 70px 62px;gap:6px;margin-top:8px;text-align:right" class="sub"><span></span><span>Prima</span><span>Ora</span><span>Var.</span></div>${cr('Allenamenti','n','')}${cr('Serie','s','')}${cr('Volume','v','')}${cr('Minuti','m','')}<p class="sub" style="margin-top:8px">Volume in kg, minuti totali. Confronto con i 30 giorni precedenti.</p></div>`;
   // 4) costanza: mappa delle ultime 26 settimane, serie di settimane e abitudini
   const byDay={};w.forEach(x=>{const k=dIso(x.date);byDay[k]=(byDay[k]||0)+sets(x)});
   const s0=m0-25*7*DAY;let cells='';
@@ -2162,7 +2162,7 @@ function proStats(){
   const DN=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'],SN=['la mattina','il pomeriggio','la sera'];
   const fav=w.length>=5?`<p class="sub" style="margin-top:10px">Ti alleni più spesso di <b>${DN[wd.indexOf(Math.max(...wd))]}</b>, di solito <b>${SN[slot.indexOf(Math.max(...slot))]}</b>.</p>`:'';
   const kH=`<div class="card">${head('Costanza')}<p class="sub" style="margin-top:4px">${streak?`<b>${streak}</b> ${streak===1?'settimana':'settimane'} di fila con almeno ${wk} ${wk===1?'allenamento':'allenamenti'}.`:`Nessuna serie di settimane con ${wk} ${wk===1?'allenamento':'allenamenti'}: puoi iniziarla questa settimana.`}</p><svg viewBox="0 0 337 90" style="width:100%;margin-top:10px" role="img" aria-label="Mappa degli allenamenti delle ultime 26 settimane">${cells}</svg><p class="sub" style="margin-top:4px">Ultime 26 settimane: più il colore è intenso, più serie hai fatto.</p>${fav}</div>`;
-  return `<h2 style="margin-top:26px">Statistiche avanzate</h2>${prH}${mH}${cH}${kH}`;
+  return `<div style="text-align:left"><h2 style="margin-top:26px">Statistiche avanzate</h2>${prH}${mH}${cH}${kH}</div>`;
 }
 // ===== Modifica di un allenamento salvato =====
 let wed=null,wedDay=null;
