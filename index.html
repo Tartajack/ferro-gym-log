@@ -1049,6 +1049,8 @@ function musclePage(m){
 }
 const demoIds=()=>Object.keys(items).filter(k=>k.startsWith('demo_'));
 let demoBusy=false;
+// i bonus delle sfide non possono esistere senza allenamenti reali: se restano dai dati di prova, si azzerano
+function bonusFix(){const g=goals();if(!(g.bonus>0)&&!Object.keys(g.claims||{}).length)return;if(all('workout').some(x=>!String(x.id||'').startsWith('demo_')))return;write('settings',{...g,bonus:0,claims:{}})}
 function demoData(){
   const D={Push:[['Panca piana',60,1.8],['Military press',35,1],['Pushdown tricipiti',30,1.5],['Alzate laterali',8,.8],['Panca inclinata bilanciere',50,1.5]],Pull:[['Trazioni',0,0],['Rematore bilanciere',50,1.8],['Curl bilanciere',25,1],['Lat machine',55,1.8],['Reverse pec deck',35,1.5]],Gambe:[['Squat',80,3],['Stacco da terra',95,3.5],['Calf raise',60,2],['Leg curl',45,1.5],['Hip thrust',80,3]],Corsa:[['Corsa',4,.35]]};
   const out=[],top={},at=n=>{const d=new Date();d.setDate(d.getDate()-n);d.setHours(18,0,0,0);return +d};
@@ -1074,6 +1076,7 @@ async function demo(on){
   toast(on?'Creo i dati di prova…':'Cancello i dati di prova…');
   if(on)for(const x of demoData())await write(x.id,x);
   else for(const id of demoIds())await write(id,null);
+  if(!on)bonusFix();
   demoBusy=false;render();toast(on?'Dati di prova pronti':'Dati di prova cancellati');
 }
 const SKINS={minimal:['Minimal','#fafaf8','#111111'],minimaldark:['Minimal scuro','#0e0e10','#f2f2f2'],partenone:['Partenone','#e8d9ae','#c79a3a'],partenonescuro:['Partenone scuro','#5b3a6e','#e8bf62'],custom:['Personalizzato','#171920','#8b7cff']};
@@ -1298,7 +1301,7 @@ function dchal(){
   if(car.length)L.push(['d_car','Km di cardio oggi',Math.round(td.reduce((a,x)=>a+kmOf(x),0)*10)/10,Math.max(1,Math.min(15,Math.round(avgOf(car.map(kmOf))))),'km',30]);
   return L.map(([id,n,v,t,u,xp])=>({id,n,v,t,u,xp,k:key,sc:'d',ok:v>=t,got:done.includes(id)}));
 }
-const chalItem=c=>`<div class="mission"><span>${c.n}</span><b class="num">${fmt(c.v)} / ${fmt(c.t)}${c.u?' '+c.u:''}</b></div><div class="bar"><i style="width:${Math.min(100,c.v/c.t*100)}%"></i></div>${c.ok?(c.got?`<div class="sub" style="margin:6px 0 2px">Riscattata, +${c.xp} XP</div>`:`<button class="pri wide" data-a="claim" data-v="${c.id}" style="margin-top:8px">Riscatta +${c.xp} XP</button>`):`<div class="sub" style="margin:4px 0 2px">Ricompensa: ${c.xp} XP</div>`}`;
+const chalItem=c=>`<div class="mission"><span>${c.n}</span><b class="num">${fmt(c.v)} / ${fmt(c.t)}${c.u?' '+c.u:''}</b></div><div class="bar"><i style="width:${Math.min(100,c.v/c.t*100)}%"></i></div>${c.ok?(c.got?`<div class="sub" style="margin:6px 0 2px">Riscattata, +${c.xp} XP</div>`:(demoIds().length?`<div class="sub" style="margin:6px 0 2px">Non riscattabile con i dati di prova</div>`:`<button class="pri wide" data-a="claim" data-v="${c.id}" style="margin-top:8px">Riscatta +${c.xp} XP</button>`)):`<div class="sub" style="margin:4px 0 2px">Ricompensa: ${c.xp} XP</div>`}`;
 let exIO=null;
 function exLazy(root){
   if(exIO)exIO.disconnect();
@@ -2298,6 +2301,7 @@ function frScore(c){
   if(c.kind==='xp')return ws.reduce((t,w)=>t+wXp(w),0);
   return r2(Math.max(0,...ws.flatMap(w=>w.ex.filter(e=>e.name===c.exercise).flatMap(e=>e.sets.filter(x=>x.reps>0).map(x=>+x.kg||0))))/bw)}
 async function frSync(){
+  bonusFix();
   if(!sbS||!goals().fnick||demoIds().length)return;
   const now=new Date().toISOString();
   await sbUp('profiles','id',{id:sbS.uid,nick:goals().fnick,...frMine(),updated_at:now});
@@ -2447,7 +2451,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   restbar:()=>{write('settings',{...goals(),restbar:goals().restbar===false});if(goals().restbar===false)stopRest();themes();return false},
   alert:()=>{write('settings',{...goals(),alert:goals().alert===false});themes();return false},
   exportData:()=>{exportData();return false},
-  claim:d=>{const c=[...chal(),...dchal()].find(x=>x.id===d.v);if(!c||!c.ok||c.got)return false;const k=c.k,g=goals();write('settings',{...g,bonus:(g.bonus||0)+c.xp,claims:{...(g.claims||{}),[k]:[...(g.claims?.[k]||[]),c.id]}});toast('+'+c.xp+' XP');if(sheetKind==='chal'){const y=$('#sheet').scrollTop;setTimeout(()=>{chalPage();$('#sheet').scrollTop=y},0)}return true},
+  claim:d=>{if(demoIds().length){toast('Con i dati di prova non puoi riscattare');return false}const c=[...chal(),...dchal()].find(x=>x.id===d.v);if(!c||!c.ok||c.got)return false;const k=c.k,g=goals();write('settings',{...g,bonus:(g.bonus||0)+c.xp,claims:{...(g.claims||{}),[k]:[...(g.claims?.[k]||[]),c.id]}});toast('+'+c.xp+' XP');if(sheetKind==='chal'){const y=$('#sheet').scrollTop;setTimeout(()=>{chalPage();$('#sheet').scrollTop=y},0)}return true},
   deloadOk:()=>{write('settings',{...goals(),deloadSeen:+monday(Date.now())});return true},
   resetPlans:()=>{if(armed!=='resetPlans'){armed='resetPlans';themes();return false}armed=null;write('settings',{...goals(),plansFrom:Date.now()});themes();toast('Schede ripristinate');return false},
   greet:()=>{const on=goals().greet===false;write('settings',{...goals(),greet:on});$('#sheet [data-a=greet]').setAttribute('aria-checked',on);return false},
