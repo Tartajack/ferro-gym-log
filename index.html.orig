@@ -932,6 +932,7 @@ function calendar(){
 function dayView(t){
   const list=onDay(t);month=new Date(t);
   sheet(`<div class="row sp"><h3 style="text-transform:capitalize">${new Date(t).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</h3><button class="ghost" data-a="close">Chiudi</button></div>
+  <button class="switch" role="switch" aria-checked="${isRest(t)}" data-a="dayRest" data-v="${t}"><span>Giorno di riposo<br><span class="sub" id="drsub">${restSub(t)}</span></span><i></i></button>
   ${list.map(x=>`<div class="card"><div class="row sp"><h3>${esc(x.name)}</h3><button class="ghost" data-a="weOpen" data-v="${esc(x.id)}" data-day="${t}">Modifica</button></div><div class="sub">${x.min} min${vol(x)?", "+fmt(vol(x))+" kg":""}${x.prs?', '+x.prs+' record':''}</div>${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:timed(e)?`${fmt(s.reps)} s`:nokg(e)&&!(s.kg>0)?`${fmt(s.reps)} rip`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}</div>`).join('')||'<div class="card">Nessun allenamento in questo giorno.</div>'}
   <button class="wide" data-a="calendar" data-v="keep">Calendario del mese</button><button class="ghost wide" data-a="allHistory">Tutto lo storico</button>`,'day');
 }
@@ -1785,7 +1786,9 @@ const ICO={
   run:'M14 4a2 2 0 1 0 0 4a2 2 0 0 0 0-4ZM9 21l3-6 3 2v4M12 15l-1-5 4 1 2 3M8 12l3-3'
 };
 const RDN=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'],RDS=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
-const restDays=()=>goals().offDays||[],isRest=d=>restDays().includes((new Date(d).getDay()+6)%7);
+const restDays=()=>goals().offDays||[],dkey=d=>new Date(d).toLocaleDateString('sv'),wdRest=d=>restDays().includes((new Date(d).getDay()+6)%7);
+const isRest=d=>{const o=goals().dayOv||{},k=dkey(d);return k in o?o[k]:wdRest(d)};
+const restSub=t=>{const o=goals().dayOv||{},r=isRest(t);return (r?'\u263e Nessun allenamento previsto':'Giorno di allenamento')+(dkey(t) in o?' \u00b7 solo per questo giorno':'')};
 const restLabel=()=>restDays().length?[...restDays()].sort().map(i=>RDS[i]).join(', '):'Nessuno: ti alleni quando vuoi';
 function nextTrainDay(){for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()+i);if(!isRest(d))return i===1?'domani':RDN[(d.getDay()+6)%7].toLowerCase()}return 'domani'}
 function restPage(){
@@ -2407,6 +2410,12 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   tint:()=>{write('settings',{...goals(),tint:goals().tint===false});render();themes();return false},
   sec:d=>{const x=draft.ex[d.i].sets[d.j];x.reps=Math.max(0,(+x.reps||0)+ +d.v);$(`#s${d.i}-${d.j}-reps`).value=x.reps;return false},
   restPage:()=>{restPage();return false},
+  dayRest:d=>{const t=+d.v,k=dkey(t),now=!isRest(t),ov={...(goals().dayOv||{})};
+    if(now===wdRest(t))delete ov[k];else ov[k]=now;
+    const lim=dkey(Date.now()-120*864e5);Object.keys(ov).forEach(x=>{if(x<lim)delete ov[x]});
+    write('settings',{...goals(),dayOv:ov});
+    const b=$('#sheet [data-a=dayRest]');if(b){b.setAttribute('aria-checked',now);$('#drsub').textContent=restSub(t)}
+    render();return false},
   offDay:d=>{const i=+d.v,r=restDays();return restApply(r.includes(i)?r.filter(x=>x!==i):[...r,i])},
   offSet:d=>restApply(d.v===''?[]:d.v.split(',').map(Number)),
   restbar:()=>{write('settings',{...goals(),restbar:goals().restbar===false});if(goals().restbar===false)stopRest();themes();return false},
