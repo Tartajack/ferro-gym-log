@@ -1124,6 +1124,7 @@ function themes(){
 <button class="sech" data-a="setsec" data-v="Dati" aria-expanded="${setOpen.has('Dati')}"><span>Dati</span><i>›</i></button>
 <div class="secb${setOpen.has('Dati')?' open':''}"><div>
 <a class="switch" href="https://tartajack.github.io/ferro-gym-log/privacy.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;font-weight:700"><span>Privacy<br><span class="sub">Come vengono trattati i tuoi dati</span></span><b>›</b></a>
+<button class="switch" data-a="demoOn"><span>Genera dati di prova<br><span class="sub">Allenamenti finti per provare l'app</span></span><b>＋</b></button>
 <button class="switch" data-a="exportData"><span>Esporta i dati<br><span class="sub">Salva un backup di allenamenti e impostazioni</span></span><b>⇪</b></button>
 <label class="switch" for="imp"><span>Importa i dati<br><span class="sub">Ripristina da un backup di Ferro</span></span><b>⇩</b></label><input id="imp" type="file" accept="application/json,.json" hidden>
 <button class="switch" data-a="resetPlans"><span>${armed==='resetPlans'?'Tocca ancora per confermare':'Ripristina le schede'}<br><span class="sub">Riparti dalle schede standard. Lo storico resta</span></span><b>↺</b></button>
@@ -2429,6 +2430,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   resume:()=>{closeSheet();go(1);return false},
   begin:d=>{closeSheet();if(PLANS[d.v])A.start(d);else A.mine(d);keep();go(1);return false},
   demoOff:()=>{demo(false);return false},
+  demoOn:()=>{demo(true);return false},
   cu:d=>{const [k,...vv]=d.v.split(':'),v=vv.join(':'),g=goals(),cu={...cuGet(),...(g.cu||{})};
     if(k==='a'&&v==='rank'){write('settings',{...g,skin:'custom',cu,tint:true})}
     else{cu[k]=v;write('settings',{...g,skin:'custom',cu,...(k==='a'?{tint:false}:{})})}
