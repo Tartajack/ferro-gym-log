@@ -1268,7 +1268,7 @@ async function importData(file){
   }catch{toast('File non valido: scegli un backup di Ferro')}
 }
 // progressione: doppia progressione sull'ultimo allenamento
-const ARM=/^(chest press|chest press inclinata|shoulder press machine|row machine)$/i,armK=n=>ARM.test(n)?2:1;
+const ARM=/^(chest press|chest press inclinata|shoulder press machine|row machine|lateral raise machine)$/i,armK=n=>ARM.test(n)?2:1;
 const SIDE=/braccio singolo|monolaterale|manubrio singolo|bayesian/i;
 const dbMode=n=>ARM.test(n)?'arm':SIDE.test(n)?'side':/goblet|pullover manubrio|concentrazione|kickback tricipiti|rematore manubrio/i.test(n)?'one':/manubri|alzate (laterali|frontali|posteriori)|curl panca inclinata|bulgarian|step-up|affondi/i.test(n)?'pair':null;
 const dbShort=n=>({one:' · peso del manubrio',pair:' · kg per manubrio',arm:' · kg per braccio',side:' · kg per lato'})[dbMode(n)]||'';
