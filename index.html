@@ -37,7 +37,7 @@ button.pri{background:var(--acc);color:#fff}button.wide{width:100%;margin-top:12
 button.ghost{background:none;color:var(--mute);padding:8px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #sheet:focus{outline:0}
-input,select{font:600 16px var(--fb);color:var(--ink);background:var(--bg);border:1.5px solid transparent;border-radius:12px;padding:10px;width:100%;min-width:0}
+input,select,textarea{font:600 16px var(--fb);color:var(--ink);background:var(--bg);border:1.5px solid transparent;border-radius:12px;padding:10px;width:100%;min-width:0}textarea{display:block;min-height:130px;resize:vertical;margin-top:4px}
 input:focus{border-color:var(--acc);outline:0}
 .hero{background:linear-gradient(135deg,#3b3ee0,#6a45e8);color:#fff}
 .hero .sub{color:#dcdcff}
@@ -1167,6 +1167,7 @@ ${syArt()?'':`<button class="switch" data-a="syNow"><span>Sincronizza<br><span c
 </div></div>
 <button class="switch" data-a="paywall"><span>Piano Ferro<br><span class="sub">${isPro()?'Pro attivo':sbS?'Gratuito · scopri Pro':'Gratuito · serve il profilo Amici'}</span></span><b>${isPro()?'<span class="pro">PRO</span>':'›'}</b></button>
 ${sbS&&goals().fnick?`<button class="switch" data-a="pwPage"><span>Password account<br><span class="sub">${PRO.pw?'Impostata · tocca per cambiarla':'Non impostata'}</span></span><b>›</b></button>`:''}
+${sbS?'<button class="switch" data-a="fbOpen"><span>Feedback<br><span class="sub">Segnala un problema o proponi un’idea</span></span><b>›</b></button>':''}
 ${PRO.admin?'<button class="switch" data-a="admOpen"><span>Amministrazione<br><span class="sub">Utenti e piano Pro</span></span><b>›</b></button>':''}
 `);
 }
@@ -2268,6 +2269,28 @@ function paywall(){
 function pwPage(){
   sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Password</h1><p class="sub">Serve per rientrare nel tuo account Amici da un altro dispositivo o se perdi i dati. Almeno 8 caratteri. Più avanti potrai collegare l’email per recuperarla.</p><input id="pw1" type="password" autocomplete="new-password" placeholder="Nuova password" aria-label="Nuova password" style="margin-top:12px"><input id="pw2" type="password" autocomplete="new-password" placeholder="Ripeti la password" aria-label="Ripeti la password" style="margin-top:10px"><button class="pri wide" data-a="pwSave" style="margin-top:12px">Salva password</button>`,'pw');
 }
+
+// ---- Feedback ----
+let FB={k:'bug',t:'',ok:0,busy:0};
+const FBK=[['bug','Problema'],['idea','Idea'],['altro','Altro']],FBP={bug:'Cosa è successo? In quale schermata?',idea:'Che cosa vorresti nell’app?',altro:'Scrivi qui'};
+function fbInfo(){const d=new Date(document.lastModified);
+  return {v:isNaN(d)?'':d.toISOString().slice(0,16),ua:navigator.userAgent.slice(0,140),sc:innerWidth+'x'+innerHeight,pwa:!!(navigator.standalone||(matchMedia&&matchMedia('(display-mode: standalone)').matches)),skin:String(goals().skin||'custom').slice(0,30),pro:!!isPro(),tab}}
+const fbDev=u=>/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?((u.match(/Android[^;)]*;\s*([^;)]+)/)||[])[1]||'Android'):/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'dispositivo sconosciuto';
+function fbPage(){
+  const head='<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Feedback</h1>';
+  if(FB.ok){sheet(head+'<div class="card" style="text-align:center;margin-top:14px"><h3>Grazie!</h3><p class="sub" style="margin-top:6px">Ho ricevuto il tuo messaggio e lo leggerò.</p></div><button class="pri wide" data-a="fbAgain" style="margin-top:12px">Scrivi un altro messaggio</button>','fb');return}
+  if(!goals().fnick){sheet(head+'<p class="sub">Per inviare un feedback serve il profilo Amici: così so da chi arriva il messaggio.</p><button class="pri wide" data-a="fbProf" style="margin-top:12px">Vai ad Amici</button>','fb');return}
+  sheet(head+`<p class="sub">Dimmi cosa non va o cosa vorresti. Leggo tutto io.</p><div class="seg" role="radiogroup" aria-label="Tipo di messaggio">${FBK.map(([k,t])=>`<button class="${FB.k===k?'on':''}" role="radio" aria-checked="${FB.k===k}" data-a="fbKind" data-v="${k}">${t}</button>`).join('')}</div><textarea id="fbt" maxlength="2000" rows="6" placeholder="${FBP[FB.k]}" aria-label="Messaggio">${esc(FB.t)}</textarea><div class="sub" id="fbc" style="text-align:right">${FB.t.length} / 2000</div><p class="sub" style="margin-top:8px">Con il messaggio invio anche versione dell’app, tipo di telefono, dimensioni dello schermo e tema. Non invio i tuoi allenamenti.</p><button class="pri wide" data-a="fbSend" style="margin-top:12px">Invia</button>`,'fb')}
+let FBL=[];
+function admFbShow(){
+  const KT={bug:'Problema',idea:'Idea',altro:'Altro'},ST={nuovo:'Nuovo',letto:'Letto',risolto:'Risolto'},d=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const info=i=>{i=i||{};return [fbDev(String(i.ua||'')),i.sc,i.pwa?'app installata':'browser',i.v?'versione '+String(i.v).replace('T',' '):'',i.skin?'tema '+i.skin:'',i.pro?'Pro':''].filter(Boolean).join(' · ')};
+  sheet(admHd.replace('data-a="themes">‹ Indietro','data-a="admList">‹ Utenti').replace('<h1>Amministrazione</h1>','<h1>Feedback</h1>')+`<p class="sub">${FBL.length} messaggi · ${FBL.filter(x=>x.status==='nuovo').length} nuovi</p>`+(FBL.length?FBL.map(x=>`<div class="card" style="margin-top:10px;text-align:left"><div class="row sp"><b>${esc(x.nick)}</b><span class="sub">${KT[x.kind]||''} · ${d(x.created_at)}</span></div><p style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.msg)}</p><div class="sub" style="margin-top:6px;overflow-wrap:anywhere">${esc(info(x.info))}</div><div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="sub"><b>${ST[x.status]||''}</b></span>${x.status!=='letto'?`<button class="ghost" data-a="admFbSet" data-v="${esc(x.id)}" data-m="letto">Segna letto</button>`:''}${x.status!=='risolto'?`<button class="pri" data-a="admFbSet" data-v="${esc(x.id)}" data-m="risolto">Risolto</button>`:`<button class="ghost" data-a="admFbSet" data-v="${esc(x.id)}" data-m="nuovo">Riapri</button>`}<button class="ghost" data-a="admFbDel" data-v="${esc(x.id)}">${armed==='fb'+x.id?'Tocca ancora per eliminare':'Elimina'}</button></div></div>`).join(''):'<p class="sub" style="margin-top:14px">Nessun feedback per ora.</p>'),'admin')}
+async function admFb(){
+  admMsg('Carico i feedback…');
+  try{FBL=await sbRpc('admin_feedback',{p_token:ADM.t})}catch(e){if(e.status===403||e.code==='42501'||/non autorizzato/i.test(e.message)){ADM={t:null,exp:0};admin();return}
+    admMsg('Non riesco a caricare i feedback: '+esc(e.message||'errore'),'<button class="pri wide" style="margin-top:12px" data-a="admFb">Riprova</button>');return}
+  admFbShow()}
 // ---- Amministrazione protetta da biometria (WebAuthn, verificata dal server) ----
 let ADM={t:null,exp:0};
 const B64={enc:u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dec:s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}};
@@ -2301,8 +2324,9 @@ async function admList(){
   admMsg('Carico gli utenti…');
   let u;try{u=await sbRpc('admin_users',{p_token:ADM.t})}catch(e){if(e.status===403||e.code==='42501'||/non autorizzato/i.test(e.message)){ADM={t:null,exp:0};admin();return}
     admMsg('Non riesco a caricare gli utenti: '+esc(e.message||'errore'),'<button class="pri wide" style="margin-top:12px" data-a="admOpen">Riprova</button>');return}
+  let nf=0;try{nf=(await sbRpc('admin_feedback',{p_token:ADM.t})).filter(x=>x.status==='nuovo').length}catch(e){}
   const d=t=>t?new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short'}):'';
-  sheet(admHd+`<p class="sub">${u.length} utenti · ${u.filter(x=>x.pro).length} con Pro</p>${u.map(x=>`<div class="card" style="margin-top:10px;text-align:left"><div class="row sp"><b>${esc(x.nick)}</b>${x.pro?proTag:''}</div><div class="sub">LV ${x.level} · ${x.xp} XP${x.rank?' · '+esc(x.rank):''} · visto ${d(x.updated_at)}${x.has_password?'':' · senza password'}${x.pro?' · '+(x.pro_until?'Pro fino al '+d(x.pro_until):'Pro senza scadenza'):''}</div><div class="row" style="margin-top:10px;gap:8px">${x.pro?`<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="off">Disattiva Pro</button>`:`<button class="pri" data-a="admPro" data-v="${esc(x.id)}" data-m="30d">Pro 30 giorni</button>`}<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="forever">${x.pro&&!x.pro_until?'Rinnova':'Pro sempre'}</button></div></div>`).join('')}`,'admin');
+  sheet(admHd+`<p class="sub">${u.length} utenti · ${u.filter(x=>x.pro).length} con Pro</p><button class="switch" data-a="admFb" style="margin-top:10px"><span>Feedback<br><span class="sub">${nf?nf+(nf===1?' nuovo':' nuovi'):'Nessun messaggio nuovo'}</span></span><b>›</b></button>${u.map(x=>`<div class="card" style="margin-top:10px;text-align:left"><div class="row sp"><b>${esc(x.nick)}</b>${x.pro?proTag:''}</div><div class="sub">LV ${x.level} · ${x.xp} XP${x.rank?' · '+esc(x.rank):''} · visto ${d(x.updated_at)}${x.has_password?'':' · senza password'}${x.pro?' · '+(x.pro_until?'Pro fino al '+d(x.pro_until):'Pro senza scadenza'):''}</div><div class="row" style="margin-top:10px;gap:8px">${x.pro?`<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="off">Disattiva Pro</button>`:`<button class="pri" data-a="admPro" data-v="${esc(x.id)}" data-m="30d">Pro 30 giorni</button>`}<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="forever">${x.pro&&!x.pro_until?'Rinnova':'Pro sempre'}</button></div></div>`).join('')}`,'admin');
 }
 function proLock(){
   return `<div class="pwrap" style="text-align:left"><h2 style="margin-top:26px">Statistiche avanzate</h2><div class="card" style="text-align:center"><div class="row sp"><h3>Statistiche avanzate</h3>${proTag}</div><p class="sub" style="margin-top:8px">${PRO_LIST.map(x=>x[0]).join(' · ')}</p><button class="pri wide" style="margin-top:12px" data-a="paywall">Scopri Pro</button></div></div>`;
@@ -2840,6 +2864,15 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
     const out=()=>{sbSave(null);write('settings',{...goals(),fnick:''});fr.groups=[];fr.gs={};fr.g=null;fr.gid=null;fr.gOf=null;fr.loaded=false;fr.fd={friends:[],incoming:[],outgoing:[]};fr.fdOk=false;frBadge();fr.mode='in';LS.set('ferro.frc',null);PRO={on:false,until:null,admin:false};LS.set('ferro.pro',PRO);toast('Sei uscito da questo dispositivo');render()};
     if(syOn()&&Object.keys(SY.d).some(syReal)){toast('Sincronizzo prima di uscire…');syRun(false).then(out,out)}else out();return false},
   pwPage:()=>{pwPage();return false},
+  fbOpen:()=>{FB.ok=0;fbPage();return false},
+  fbAgain:()=>{FB.ok=0;fbPage();return false},
+  fbProf:()=>{closeSheet();go(4);return false},
+  fbKind:d=>{if(!FBP[d.v])return false;const t=$('#fbt');if(t)FB.t=t.value;FB.k=d.v;document.querySelectorAll('[data-a="fbKind"]').forEach(b=>{const on=b.dataset.v===FB.k;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});if(t)t.placeholder=FBP[FB.k];return false},
+  fbSend:async()=>{if(FB.busy)return false;const t=$('#fbt');FB.t=t?t.value:FB.t;const m=FB.t.trim();if(m.length<3)return toast('Scrivi almeno qualche parola'),false;
+    FB.busy=1;try{await sbRpc('feedback_send',{p_kind:FB.k,p_msg:m,p_info:fbInfo()});FB.t='';FB.ok=1;fbPage()}catch(e){toast(frMsg(e))}FB.busy=0;return false},
+  admFb:()=>{admFb();return false},
+  admFbSet:async d=>{if(!frUuid(d.v)||!['nuovo','letto','risolto'].includes(d.m))return false;try{await sbRpc('admin_feedback_set',{p_id:d.v,p_status:d.m,p_token:ADM.t});const x=FBL.find(y=>y.id===d.v);if(x)x.status=d.m;admFbShow()}catch(e){toast(frMsg(e))}return false},
+  admFbDel:async d=>{if(!frUuid(d.v))return false;if(armed!=='fb'+d.v){armed='fb'+d.v;admFbShow();return false}armed=null;try{await sbRpc('admin_feedback_set',{p_id:d.v,p_status:'elimina',p_token:ADM.t});FBL=FBL.filter(y=>y.id!==d.v);admFbShow()}catch(e){toast(frMsg(e))}return false},
   pwSave:async()=>{const a=$('#pw1').value||'',b=$('#pw2').value||'';if(a.length<8)return toast('La password deve avere almeno 8 caratteri'),false;if(a!==b)return toast('Le due password non coincidono'),false;
     try{await sbRpc('set_password',{p_pw:a});PRO.pw=true;LS.set('ferro.pro',PRO);toast('Password salvata');themes();render()}catch(e){toast(frMsg(e))}return false},
   frNew:()=>{const n=($('#fgn').value||'').trim();if(n.length<2)return toast('Dai un nome al gruppo'),false;
@@ -2945,7 +2978,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
-  const a=b.dataset.a;if(!['cancel','delW','delPlan','resetPlans'].includes(a))armed=null;
+  const a=b.dataset.a;if(!['cancel','delW','delPlan','resetPlans','admFbDel'].includes(a))armed=null;
   const r=A[a](b.dataset);keep();if(r!==false&&a!=='tab'&&a!=='finish')render();
 });
 document.addEventListener('input',e=>{
@@ -2954,6 +2987,7 @@ document.addEventListener('input',e=>{
     if(k==='name')wed.name=t.value;else if(k==='min')wed.min=t.value;
     else if(k==='set')wed.ex[+t.dataset.i].sets[+t.dataset.j][t.dataset.k]=t.value;
     else if(k==='date'&&t.value){const o=new Date(wed.date),d=new Date(t.value+'T00:00');if(!isNaN(d)){d.setHours(o.getHours(),o.getMinutes(),0,0);wed.date=d.getTime()}}}
+  if(e.target.id==='fbt'){FB.t=e.target.value;const c=$('#fbc');if(c)c.textContent=FB.t.length+' / 2000'}
   if(e.target.id==='search')filterList();
   if(e.target.id==='cKg'||e.target.id==='cReps'){calc[e.target.id==='cKg'?'kg':'reps']=e.target.value;$('#calcOut').innerHTML=calcOut()}
   const d=e.target.dataset;if(d.k&&draft){const x=draft.ex[d.i];x.sets[d.j][d.k]=d.k==='kg'?barTotal(x.name,e.target.value):e.target.value;keep()}});
