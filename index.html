@@ -591,7 +591,7 @@ const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 // Chiede al browser di non cancellare i dati (Safari può farlo con le web app poco usate)
 try{navigator.storage?.persist?.()}catch{}
 let items=LS.get('ferro.items',{}),draft=LS.get('ferro.draft',null),col=null,sync='Collegamento al salvataggio…',tab=0,chartEx=null,armed=null;
-let open=0,mapMode='rank',builder=null,pickFor='draft';
+let open=0,mapMode='rank',fwin=30,builder=null,pickFor='draft';
 
 const all=t=>Object.values(items).filter(x=>x.type===t).sort((a,b)=>a.date-b.date);
 const goals=()=>items.settings||{type:'settings',goal:75,weekly:4};
@@ -2198,10 +2198,10 @@ function proStats(){
   // 5) forza su tutta la storia e trend a 30 giorni
   const ses={};
   w.forEach(x=>x.ex.forEach(e=>{if(muscle(e)===6||timed(e))return;let b=0;e.sets.forEach(st=>{if(st.reps>0)b=Math.max(b,score(e,st)||0)});if(b>0)(ses[e.name]=ses[e.name]||[]).push([x.date,b])}));
-  const t30=now-30*DAY,fr=Object.entries(ses).filter(([n,a])=>a.length>=2).map(([n,a])=>{const cu=a.filter(p=>p[0]>=t30),pa=a.filter(p=>p[0]<t30),c=cu.length?Math.max(...cu.map(p=>p[1])):0,p0=pa.length?Math.max(...pa.map(p=>p[1])):0;return {n,a,c,p0,k:cu.length}}).filter(r=>r.k>0).sort((x,y)=>y.k-x.k||y.a.length-x.a.length).slice(0,6);
+  const WN={30:'30 giorni',90:'3 mesi',180:'6 mesi',0:'tutta la storia'},t30=fwin?now-fwin*DAY:0,fr=Object.entries(ses).filter(([n,a])=>a.length>=2).map(([n,a])=>{const cu=a.filter(p=>p[0]>=t30),pa=fwin?a.filter(p=>p[0]<t30):[],c=cu.length?Math.max(...cu.map(p=>p[1])):0,p0=fwin?(pa.length?Math.max(...pa.map(p=>p[1])):0):(cu.length?cu[0][1]:0);return {n,a:cu.length>=2?cu:a.slice(-2),c,p0,k:cu.length,first:!fwin}}).filter(r=>r.k>0).sort((x,y)=>y.k-x.k||y.a.length-x.a.length).slice(0,6);
   const spark=a=>{const W=70,H=24,t0=a[0][0],t1=a[a.length-1][0]||t0+1,lo=Math.min(...a.map(p=>p[1])),hi=Math.max(...a.map(p=>p[1])),X=t=>t1===t0?W:Math.round((t-t0)/(t1-t0)*(W-4))+2,Y=v=>hi===lo?H/2:Math.round(H-3-(v-lo)/(hi-lo)*(H-6));return `<svg viewBox="0 0 ${W} ${H}" width="70" height="24" aria-hidden="true"><polyline fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${a.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/></svg>`};
-  const trend=r=>{if(!r.p0)return '<span class="sub">nuovo</span>';const d=Math.round((r.c-r.p0)/r.p0*100);return d===0?'<span class="sub">= stabile</span>':`<b style="color:color-mix(in srgb,${d>0?'#1fb574':'#ee4d5f'} 70%,var(--ink))">${d>0?'▲':'▼'} ${Math.abs(d)}%</b>`};
-  const fH=`<div class="card">${head('Forza nel tempo')}<p class="sub" style="margin-top:4px">Tutta la storia di ogni esercizio e la variazione degli ultimi 30 giorni.</p>${fr.length?fr.map(r=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 70px 64px;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);margin-top:6px"><span style="min-width:0;text-align:left"><b>${esc(r.n)}</b><br><span class="sub">${best[r.n]&&best[r.n].st.kg>0?fmt(r.c)+' kg':Math.round(r.c)+' rip'}</span></span>${spark(r.a)}<span style="text-align:right;white-space:nowrap">${trend(r)}</span></div>`).join(''):'<p class="sub" style="margin-top:8px">Servono almeno 2 allenamenti dello stesso esercizio negli ultimi 30 giorni.</p>'}</div>`;
+  const trend=r=>{if(!r.p0||(r.first&&r.k<2))return '<span class="sub">nuovo</span>';const d=Math.round((r.c-r.p0)/r.p0*100);return d===0?'<span class="sub">= stabile</span>':`<b style="color:color-mix(in srgb,${d>0?'#1fb574':'#ee4d5f'} 70%,var(--ink))">${d>0?'▲':'▼'} ${Math.abs(d)}%</b>`};
+  const fH=`<div class="card">${head('Forza nel tempo')}<div class="seg" role="group" aria-label="Periodo">${[[30,'30 gg'],[90,'3 mesi'],[180,'6 mesi'],[0,'Tutto']].map(([v,l])=>`<button class="${fwin===v?'on':''}" data-a="fwin" data-v="${v}" aria-pressed="${fwin===v}">${l}</button>`).join('')}</div><p class="sub">${fwin?'Variazione rispetto a prima di questo periodo.':'Variazione dal primo allenamento a oggi.'}</p>${fr.length?fr.map(r=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 70px 64px;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);margin-top:6px"><span style="min-width:0;text-align:left"><b>${esc(r.n)}</b><br><span class="sub">${best[r.n]&&best[r.n].st.kg>0?fmt(r.c)+' kg':Math.round(r.c)+' rip'}</span></span>${spark(r.a)}<span style="text-align:right;white-space:nowrap">${trend(r)}</span></div>`).join(''):`<p class="sub" style="margin-top:8px">Nessun esercizio con allenamenti in questo periodo (${WN[fwin]}). Prova un periodo più lungo.</p>`}</div>`;
   // 6) equilibrio muscolare (ultime 4 settimane)
   const push=cnt[0]+cnt[2],pull=cnt[1],up=cnt[0]+cnt[1]+cnt[2]+cnt[3],lo=cnt[5];
   const bar=(a,b,la,lb)=>{const t=a+b||1,pa=Math.round(a/t*100);return `<div style="display:grid;grid-template-columns:70px 1fr 70px;align-items:center;gap:8px;margin-top:10px"><span>${la}</span><span style="height:10px;border-radius:6px;background:var(--line);overflow:hidden;display:flex"><i style="display:block;height:100%;width:${pa}%;background:var(--acc)"></i></span><span class="num" style="text-align:right">${a} / ${b}</span></div><div class="sub" style="text-align:right;margin-top:2px">${lb}</div>`};
@@ -2522,6 +2522,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   mine:d=>{const p=items[d.v];open=0;draft={name:p.name,start:Date.now(),ex:fromLast(p.name,()=>p.ex.map(e=>exercise(e.name,e.m,e.n)))};scrollTo(0,0)},
   open:d=>{open=open===+d.i?-1:+d.i;document.querySelectorAll('.ex').forEach((c,i)=>c.classList.toggle('open',i===open));return false},
   map:d=>{mapMode=d.v},
+  fwin:d=>{fwin=+d.v},
   planRen:d=>{closePMenu();return A.rename(d)},
   planDup:d=>{closePMenu();const src=PLANS[d.v]?{name:PN(d.v),ex:PLANS[d.v].map(n=>{const m=EX[n]??4;return {name:n,m,n:m===6?1:3}})}:items[d.v];if(!src)return false;
     const taken=new Set(all('plan').map(x=>x.name));let nm=src.name+' (copia)',k=2;while(taken.has(nm))nm=src.name+' (copia '+k++ +')';
