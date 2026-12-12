@@ -3043,7 +3043,12 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('online',()=>syKick(500));
 setInterval(()=>{if(document.visibilityState==='visible'){syKick(0);frFdQuiet()}},90000);
 setTimeout(frFdQuiet,3000);
-if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+  const up=()=>reg.update().catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()});setInterval(up,36e5);
+  let had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(draft)return;location.reload()});
+}).catch(()=>{});
 
 /* Effetto 3D e parallasse: inclinazione col dito/mouse o col giroscopio */
 (()=>{
