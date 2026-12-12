@@ -1145,7 +1145,8 @@ function themes(){
 <button class="switch" data-a="restPage"><span>Giorni di riposo<br><span class="sub">${restLabel()}</span></span><b>›</b></button>
 <button class="switch" data-a="exGuide"><span>Guida esercizi<br><span class="sub">Tutte le animazioni, con interruttore</span></span><b>›</b></button>
 </div></div>
-<button class="switch" data-a="paywall"><span>Piano Ferro<br><span class="sub">${isPro()?'Pro attivo (prova)':'Gratuito · scopri Pro'}</span></span><b>${isPro()?'<span class="pro">PRO</span>':'›'}</b></button>
+<button class="switch" data-a="paywall"><span>Piano Ferro<br><span class="sub">${isPro()?'Pro attivo':'Gratuito · scopri Pro'}</span></span><b>${isPro()?'<span class="pro">PRO</span>':'›'}</b></button>
+${PRO.admin?'<button class="switch" data-a="admOpen"><span>Amministrazione<br><span class="sub">Utenti e piano Pro</span></span><b>›</b></button>':''}
 <button class="sech" data-a="setsec" data-v="Strumenti" aria-expanded="${setOpen.has('Strumenti')}"><span>Strumenti</span><i>›</i></button>
 <div class="secb${setOpen.has('Strumenti')?' open':''}"><div>
 <button class="switch" data-a="calcPage"><span>Prova i massimali<br><span class="sub">Simula una serie e vedi 1RM e rank</span></span><b>›</b></button>
@@ -2197,11 +2198,22 @@ function progress(){
 // ===== Statistiche avanzate (Pro) =====
 const proTag='<span class="pro">PRO</span>';
 // Piano Pro: per ora attivabile a mano (prova). Con i pagamenti veri il flag verrà scritto dal server dopo l'acquisto.
-const isPro=()=>goals().pro===true;
+let PRO=LS.get('ferro.pro',{on:false,until:null,admin:false});
+const isPro=()=>!!PRO.on&&(!PRO.until||new Date(PRO.until)>Date.now());
+async function proLoad(){
+  if(!sbS)return;
+  try{const r=await sbRpc('my_status',{});PRO={on:!!r.pro,until:r.until||null,admin:!!r.admin};LS.set('ferro.pro',PRO);if(!document.activeElement?.matches('input,select'))render()}catch(e){}
+}
 const PRO_LIST=[['Record personali','Il tuo miglior carico per ogni esercizio'],['Serie per muscolo','Quanto alleni ogni distretto'],['Ultimi 30 giorni','Allenamenti, volume e tempo a confronto'],['Costanza','Mappa di 26 settimane, serie e giorni preferiti'],['Forza nel tempo','Andamento di ogni esercizio con finestra a scelta'],['Equilibrio muscolare','Push/pull e alto/basso con avvisi'],['Previsione rank','Quando raggiungerai il prossimo rank']];
 function paywall(){
   const on=isPro();
-  sheet(`<div class="row sp"><span></span><button class="ghost" data-a="close">Fine</button></div><div style="text-align:center"><span class="pro" style="font-size:13px;padding:4px 10px">PRO</span><h1 style="margin-top:10px">${on?'Sei Pro':'Passa a Pro'}</h1><p class="sub">${on?'Hai sbloccato tutte le statistiche avanzate.':'Le funzioni di base restano gratis per sempre: allenamenti, storico, rank, amici e grafici principali.'}</p></div><div class="card" style="margin-top:14px;text-align:left"><h3>Con Pro</h3>${PRO_LIST.map(([t,d])=>`<div style="padding:9px 0;border-top:1px solid var(--line)"><b>${t}</b><br><span class="sub">${d}</span></div>`).join('')}</div>${on?'<button class="ghost wide" style="margin-top:14px" data-a="proOff">Torna al piano gratuito</button>':'<button class="pri wide" style="margin-top:14px" data-a="proOn">Attiva Pro (versione di prova)</button><p class="sub" style="margin-top:10px;font-size:12px">I pagamenti non sono ancora attivi: per ora Pro si attiva gratis per provare le funzioni. Prezzi e abbonamento arriveranno con la pubblicazione sullo store.</p>'}`,'paywall');
+  sheet(`<div class="row sp"><span></span><button class="ghost" data-a="close">Fine</button></div><div style="text-align:center"><span class="pro" style="font-size:13px;padding:4px 10px">PRO</span><h1 style="margin-top:10px">${on?'Sei Pro':'Passa a Pro'}</h1><p class="sub">${on?'Hai sbloccato tutte le statistiche avanzate.':'Le funzioni di base restano gratis per sempre: allenamenti, storico, rank, amici e grafici principali.'}</p></div><div class="card" style="margin-top:14px;text-align:left"><h3>Con Pro</h3>${PRO_LIST.map(([t,d])=>`<div style="padding:9px 0;border-top:1px solid var(--line)"><b>${t}</b><br><span class="sub">${d}</span></div>`).join('')}</div>${on?`<p class="sub" style="margin-top:14px;text-align:center">${PRO.until?'Attivo fino al '+new Date(PRO.until).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}):'Attivo senza scadenza'}</p>`:`<p class="sub" style="margin-top:14px;font-size:12px;text-align:center">${sbS?'I pagamenti non sono ancora attivi: per ora Pro si attiva su invito. Prezzi e abbonamento arriveranno con la pubblicazione sullo store.':'Pro è legato al tuo profilo Amici: crea il profilo dalla scheda Amici e chiedi l’attivazione.'}</p>`}`,'paywall');
+}
+async function admin(){
+  sheet('<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Amministrazione</h1><p class="sub">Carico gli utenti…</p>','admin');
+  let u;try{u=await sbRpc('admin_users',{})}catch(e){sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Amministrazione</h1><p class="sub">Non riesco a caricare gli utenti: ${esc(e.message||'errore')}</p>`,'admin');return}
+  const d=t=>t?new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short'}):'';
+  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Amministrazione</h1><p class="sub">${u.length} utenti · ${u.filter(x=>x.pro).length} con Pro</p>${u.map(x=>`<div class="card" style="margin-top:10px;text-align:left"><div class="row sp"><b>${esc(x.nick)}</b>${x.pro?proTag:''}</div><div class="sub">LV ${x.level} · ${x.xp} XP${x.rank?' · '+esc(x.rank):''} · visto ${d(x.updated_at)}${x.pro?' · '+(x.pro_until?'Pro fino al '+d(x.pro_until):'Pro senza scadenza'):''}</div><div class="row" style="margin-top:10px;gap:8px">${x.pro?`<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="off">Disattiva Pro</button>`:`<button class="pri" data-a="admPro" data-v="${esc(x.id)}" data-m="30d">Pro 30 giorni</button>`}<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="forever">${x.pro&&!x.pro_until?'Rinnova':'Pro sempre'}</button></div></div>`).join('')}`,'admin');
 }
 function proLock(){
   return `<div class="pwrap" style="text-align:left"><h2 style="margin-top:26px">Statistiche avanzate</h2><div class="card" style="text-align:center"><div class="row sp"><h3>Statistiche avanzate</h3>${proTag}</div><p class="sub" style="margin-top:8px">${PRO_LIST.map(x=>x[0]).join(' · ')}</p><button class="pri wide" style="margin-top:12px" data-a="paywall">Scopri Pro</button></div></div>`;
@@ -2367,7 +2379,7 @@ function frScore(c){
   if(c.kind==='xp')return ws.reduce((t,w)=>t+wXp(w),0);
   return r2(Math.max(0,...ws.flatMap(w=>w.ex.filter(e=>e.name===c.exercise).flatMap(e=>e.sets.filter(x=>x.reps>0).map(x=>+x.kg||0))))/bw)}
 async function frSync(){
-  bonusFix();
+  bonusFix();proLoad();
   if(!sbS||!goals().fnick||demoIds().length)return;
   const now=new Date().toISOString();
   await sbUp('profiles','id',{id:sbS.uid,nick:goals().fnick,...frMine(),updated_at:now});
@@ -2533,8 +2545,8 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   demoOn:()=>{demo(true);return false},
   stMore:()=>{stLim+=40},
   paywall:()=>{paywall();$('#sheet').scrollTop=0;return false},
-  proOn:()=>{write('settings',{...goals(),pro:true});paywall();render();toast('Pro attivato (prova)');return false},
-  proOff:()=>{write('settings',{...goals(),pro:false});paywall();render();toast('Piano gratuito');return false},
+  admOpen:()=>{admin();return false},
+  admPro:async d=>{if(!frUuid(d.v)||!['30d','forever','off'].includes(d.m))return false;try{await sbRpc('admin_set_pro',{p_user:d.v,p_mode:d.m});toast(d.m==='off'?'Pro disattivato':'Pro attivato');if(sbS&&d.v===sbS.uid)proLoad()}catch(e){toast('Operazione non riuscita: '+(e.message||'errore'))}admin();return false},
   cu:d=>{const [k,...vv]=d.v.split(':'),v=vv.join(':'),g=goals(),cu={...cuGet(),...(g.cu||{})};
     if(k==='a'&&v==='rank'){write('settings',{...g,skin:'custom',cu,tint:true})}
     else{cu[k]=v;write('settings',{...g,skin:'custom',cu,...(k==='a'?{tint:false}:{})})}
