@@ -1145,6 +1145,7 @@ function themes(){
 <button class="switch" data-a="restPage"><span>Giorni di riposo<br><span class="sub">${restLabel()}</span></span><b>›</b></button>
 <button class="switch" data-a="exGuide"><span>Guida esercizi<br><span class="sub">Tutte le animazioni, con interruttore</span></span><b>›</b></button>
 </div></div>
+<button class="switch" data-a="paywall"><span>Piano Ferro<br><span class="sub">${isPro()?'Pro attivo (prova)':'Gratuito · scopri Pro'}</span></span><b>${isPro()?'<span class="pro">PRO</span>':'›'}</b></button>
 <button class="sech" data-a="setsec" data-v="Strumenti" aria-expanded="${setOpen.has('Strumenti')}"><span>Strumenti</span><i>›</i></button>
 <div class="secb${setOpen.has('Strumenti')?' open':''}"><div>
 <button class="switch" data-a="calcPage"><span>Prova i massimali<br><span class="sub">Simula una serie e vedi 1RM e rank</span></span><b>›</b></button>
@@ -2194,9 +2195,19 @@ function progress(){
   <div class="card"><h3>Obiettivi</h3><div class="grid2" style="margin-top:10px"><label class="sub">Peso obiettivo (kg)<input id="goal" type="number" step="0.5" value="${g.goal}"></label><label class="sub">Allenamenti a settimana<input id="weekly" type="number" min="1" max="7" value="${g.weekly}"></label></div></div>${proStats()}`;
 }
 // ===== Statistiche avanzate (Pro) =====
-const isPro=()=>true; // in sviluppo: tutte le statistiche Pro sono visibili. Il blocco arriva con l'acquisto.
 const proTag='<span class="pro">PRO</span>';
+// Piano Pro: per ora attivabile a mano (prova). Con i pagamenti veri il flag verrà scritto dal server dopo l'acquisto.
+const isPro=()=>goals().pro===true;
+const PRO_LIST=[['Record personali','Il tuo miglior carico per ogni esercizio'],['Serie per muscolo','Quanto alleni ogni distretto'],['Ultimi 30 giorni','Allenamenti, volume e tempo a confronto'],['Costanza','Mappa di 26 settimane, serie e giorni preferiti'],['Forza nel tempo','Andamento di ogni esercizio con finestra a scelta'],['Equilibrio muscolare','Push/pull e alto/basso con avvisi'],['Previsione rank','Quando raggiungerai il prossimo rank']];
+function paywall(){
+  const on=isPro();
+  sheet(`<div class="row sp"><span></span><button class="ghost" data-a="close">Fine</button></div><div style="text-align:center"><span class="pro" style="font-size:13px;padding:4px 10px">PRO</span><h1 style="margin-top:10px">${on?'Sei Pro':'Passa a Pro'}</h1><p class="sub">${on?'Hai sbloccato tutte le statistiche avanzate.':'Le funzioni di base restano gratis per sempre: allenamenti, storico, rank, amici e grafici principali.'}</p></div><div class="card" style="margin-top:14px;text-align:left"><h3>Con Pro</h3>${PRO_LIST.map(([t,d])=>`<div style="padding:9px 0;border-top:1px solid var(--line)"><b>${t}</b><br><span class="sub">${d}</span></div>`).join('')}</div>${on?'<button class="ghost wide" style="margin-top:14px" data-a="proOff">Torna al piano gratuito</button>':'<button class="pri wide" style="margin-top:14px" data-a="proOn">Attiva Pro (versione di prova)</button><p class="sub" style="margin-top:10px;font-size:12px">I pagamenti non sono ancora attivi: per ora Pro si attiva gratis per provare le funzioni. Prezzi e abbonamento arriveranno con la pubblicazione sullo store.</p>'}`,'paywall');
+}
+function proLock(){
+  return `<div class="pwrap" style="text-align:left"><h2 style="margin-top:26px">Statistiche avanzate</h2><div class="card" style="text-align:center"><div class="row sp"><h3>Statistiche avanzate</h3>${proTag}</div><p class="sub" style="margin-top:8px">${PRO_LIST.map(x=>x[0]).join(' · ')}</p><button class="pri wide" style="margin-top:12px" data-a="paywall">Scopri Pro</button></div></div>`;
+}
 function proStats(){
+  if(!isPro())return proLock();
   const w=all('workout'),DAY=864e5,now=Date.now();
   const head=t=>`<div class="row sp"><h3>${t}</h3>${proTag}</div>`;
   if(!w.length)return `<div class="card">${head('Statistiche avanzate')}<p class="sub" style="margin-top:8px">Compaiono dopo i primi allenamenti salvati.</p></div>`;
@@ -2521,6 +2532,9 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   demoOff:()=>{demo(false);return false},
   demoOn:()=>{demo(true);return false},
   stMore:()=>{stLim+=40},
+  paywall:()=>{paywall();$('#sheet').scrollTop=0;return false},
+  proOn:()=>{write('settings',{...goals(),pro:true});paywall();render();toast('Pro attivato (prova)');return false},
+  proOff:()=>{write('settings',{...goals(),pro:false});paywall();render();toast('Piano gratuito');return false},
   cu:d=>{const [k,...vv]=d.v.split(':'),v=vv.join(':'),g=goals(),cu={...cuGet(),...(g.cu||{})};
     if(k==='a'&&v==='rank'){write('settings',{...g,skin:'custom',cu,tint:true})}
     else{cu[k]=v;write('settings',{...g,skin:'custom',cu,...(k==='a'?{tint:false}:{})})}
