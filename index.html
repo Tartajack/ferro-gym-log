@@ -1147,6 +1147,7 @@ function themes(){
 <button class="switch" data-a="exGuide"><span>Guida esercizi<br><span class="sub">Tutte le animazioni, con interruttore</span></span><b>›</b></button>
 </div></div>
 <button class="switch" data-a="paywall"><span>Piano Ferro<br><span class="sub">${isPro()?'Pro attivo':sbS?'Gratuito · scopri Pro':'Gratuito · serve il profilo Amici'}</span></span><b>${isPro()?'<span class="pro">PRO</span>':'›'}</b></button>
+${sbS&&goals().fnick?`<button class="switch" data-a="pwPage"><span>Password account<br><span class="sub">${PRO.pw?'Impostata · tocca per cambiarla':'Non impostata'}</span></span><b>›</b></button>`:''}
 ${PRO.admin?'<button class="switch" data-a="admOpen"><span>Amministrazione<br><span class="sub">Utenti e piano Pro</span></span><b>›</b></button>':''}
 <button class="sech" data-a="setsec" data-v="Strumenti" aria-expanded="${setOpen.has('Strumenti')}"><span>Strumenti</span><i>›</i></button>
 <div class="secb${setOpen.has('Strumenti')?' open':''}"><div>
@@ -2203,7 +2204,7 @@ let PRO=LS.get('ferro.pro',{on:false,until:null,admin:false});
 const isPro=()=>!!PRO.on&&(!PRO.until||new Date(PRO.until)>Date.now());
 async function proLoad(){
   if(!sbS)return;
-  try{const r=await sbRpc('my_status',{}),old=JSON.stringify(PRO);PRO={on:!!r.pro,until:r.until||null,admin:!!r.admin};LS.set('ferro.pro',PRO);
+  try{const r=await sbRpc('my_status',{}),old=JSON.stringify(PRO);PRO={on:!!r.pro,until:r.until||null,admin:!!r.admin,pw:!!r.has_password};LS.set('ferro.pro',PRO);
     if(old!==JSON.stringify(PRO)){if(sheetKind===''&&document.body.classList.contains('sheet')&&$('#sheet [data-a=paywall]')){const y=$('#sheet').scrollTop;themes();$('#sheet').scrollTop=y}if(!document.activeElement?.matches('input,select'))render()}}catch(e){}
 }
 const PRO_LIST=[['Record personali','Il tuo miglior carico per ogni esercizio'],['Serie per muscolo','Quanto alleni ogni distretto'],['Ultimi 30 giorni','Allenamenti, volume e tempo a confronto'],['Costanza','Mappa di 26 settimane, serie e giorni preferiti'],['Forza nel tempo','Andamento di ogni esercizio con finestra a scelta'],['Equilibrio muscolare','Push/pull e alto/basso con avvisi'],['Previsione rank','Quando raggiungerai il prossimo rank']];
@@ -2211,11 +2212,44 @@ function paywall(){
   const on=isPro();
   sheet(`<div class="row sp"><span></span><button class="ghost" data-a="close">Fine</button></div><div style="text-align:center"><span class="pro" style="font-size:13px;padding:4px 10px">PRO</span><h1 style="margin-top:10px">${on?'Sei Pro':'Passa a Pro'}</h1><p class="sub">${on?'Hai sbloccato tutte le statistiche avanzate.':'Le funzioni di base restano gratis per sempre: allenamenti, storico, rank, amici e grafici principali.'}</p></div><div class="card" style="margin-top:14px;text-align:left"><h3>Con Pro</h3>${PRO_LIST.map(([t,d])=>`<div style="padding:9px 0;border-top:1px solid var(--line)"><b>${t}</b><br><span class="sub">${d}</span></div>`).join('')}</div>${on?`<p class="sub" style="margin-top:14px;text-align:center">${PRO.until?'Attivo fino al '+new Date(PRO.until).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}):'Attivo senza scadenza'}</p>`:`<p class="sub" style="margin-top:14px;font-size:12px;text-align:center">${sbS?'I pagamenti non sono ancora attivi: per ora Pro si attiva su invito. Prezzi e abbonamento arriveranno con la pubblicazione sullo store.':'Pro è legato al tuo profilo Amici: crea il profilo dalla scheda Amici e chiedi l’attivazione.'}</p>`}`,'paywall');
 }
+function pwPage(){
+  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Password</h1><p class="sub">Serve per rientrare nel tuo account Amici da un altro dispositivo o se perdi i dati. Almeno 8 caratteri. Più avanti potrai collegare l’email per recuperarla.</p><input id="pw1" type="password" autocomplete="new-password" placeholder="Nuova password" aria-label="Nuova password" style="margin-top:12px"><input id="pw2" type="password" autocomplete="new-password" placeholder="Ripeti la password" aria-label="Ripeti la password" style="margin-top:10px"><button class="pri wide" data-a="pwSave" style="margin-top:12px">Salva password</button>`,'pw');
+}
+// ---- Amministrazione protetta da biometria (WebAuthn, verificata dal server) ----
+let ADM={t:null,exp:0};
+const B64={enc:u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dec:s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}};
+async function pkCall(b){
+  const t=await sbTok();if(!t)throw new Error('Accesso scaduto: accedi di nuovo dalla scheda Amici');
+  const r=await fetch(SB_URL+'/functions/v1/admin-passkey',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b)});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error((j&&j.error)||('Errore '+r.status));return j}
+const pkErr=e=>e&&(e.name==='NotAllowedError'||e.name==='AbortError')?'Operazione annullata':(e&&e.name==='InvalidStateError'?'Questo dispositivo è già registrato':(e&&e.message)||'Errore');
+async function pkReg(){
+  if(!window.PublicKeyCredential||!navigator.credentials)throw new Error('Questo dispositivo non supporta la biometria');
+  const o=await pkCall({action:'reg-options',token:ADM.t});
+  const c=await navigator.credentials.create({publicKey:{challenge:B64.dec(o.challenge),rp:o.rp,user:{id:B64.dec(o.user.id),name:o.user.name,displayName:o.user.displayName},pubKeyCredParams:o.pubKeyCredParams,authenticatorSelection:o.authenticatorSelection,attestation:o.attestation,timeout:o.timeout,excludeCredentials:(o.excludeCredentials||[]).map(x=>({type:x.type,id:B64.dec(x.id)}))}});
+  const r=await pkCall({action:'reg-verify',token:ADM.t,credential:{id:c.id,clientDataJSON:B64.enc(c.response.clientDataJSON),attestationObject:B64.enc(c.response.attestationObject)}});
+  ADM={t:r.token,exp:Date.now()+(r.minutes-1)*6e4}}
+async function pkAuth(){
+  if(!window.PublicKeyCredential||!navigator.credentials)throw new Error('Questo dispositivo non supporta la biometria');
+  const o=await pkCall({action:'auth-options'});
+  const a=await navigator.credentials.get({publicKey:{challenge:B64.dec(o.challenge),rpId:o.rpId,userVerification:o.userVerification,timeout:o.timeout,allowCredentials:o.allowCredentials.map(x=>({type:x.type,id:B64.dec(x.id)}))}});
+  const r=await pkCall({action:'auth-verify',credential:{id:a.id,clientDataJSON:B64.enc(a.response.clientDataJSON),authenticatorData:B64.enc(a.response.authenticatorData),signature:B64.enc(a.response.signature)}});
+  ADM={t:r.token,exp:Date.now()+(r.minutes-1)*6e4}}
+const admHd='<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Amministrazione</h1>';
+const admMsg=(t,b='')=>sheet(admHd+`<p class="sub">${t}</p>${b}`,'admin');
 async function admin(){
-  sheet('<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Amministrazione</h1><p class="sub">Carico gli utenti…</p>','admin');
-  let u;try{u=await sbRpc('admin_users',{})}catch(e){sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Amministrazione</h1><p class="sub">Non riesco a caricare gli utenti: ${esc(e.message||'errore')}</p>`,'admin');return}
+  admMsg('Controllo l’accesso…');
+  let st;try{st=await pkCall({action:'status'})}catch(e){admMsg('Non riesco a verificare la biometria: '+esc(e.message),'<button class="pri wide" style="margin-top:12px" data-a="admOpen">Riprova</button>');return}
+  if(!st.registered){admMsg('Per proteggere l’amministrazione registra l’impronta o il Face ID di questo dispositivo: ti verrà chiesta ogni volta che entri.','<button class="pri wide" style="margin-top:12px" data-a="admReg">Registra la biometria</button><button class="ghost wide" style="margin-top:10px" data-a="admList">Salta per ora</button>');return}
+  if(!(ADM.t&&ADM.exp>Date.now())){admMsg('Area protetta. Conferma con impronta o Face ID.','<button class="pri wide" style="margin-top:12px" data-a="admUnlock">Sblocca</button>');return}
+  admList()}
+async function admList(){
+  admMsg('Carico gli utenti…');
+  let u;try{u=await sbRpc('admin_users',{p_token:ADM.t})}catch(e){if(e.status===403||e.code==='42501'||/non autorizzato/i.test(e.message)){ADM={t:null,exp:0};admin();return}
+    admMsg('Non riesco a caricare gli utenti: '+esc(e.message||'errore'),'<button class="pri wide" style="margin-top:12px" data-a="admOpen">Riprova</button>');return}
   const d=t=>t?new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short'}):'';
-  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Amministrazione</h1><p class="sub">${u.length} utenti · ${u.filter(x=>x.pro).length} con Pro</p>${u.map(x=>`<div class="card" style="margin-top:10px;text-align:left"><div class="row sp"><b>${esc(x.nick)}</b>${x.pro?proTag:''}</div><div class="sub">LV ${x.level} · ${x.xp} XP${x.rank?' · '+esc(x.rank):''} · visto ${d(x.updated_at)}${x.pro?' · '+(x.pro_until?'Pro fino al '+d(x.pro_until):'Pro senza scadenza'):''}</div><div class="row" style="margin-top:10px;gap:8px">${x.pro?`<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="off">Disattiva Pro</button>`:`<button class="pri" data-a="admPro" data-v="${esc(x.id)}" data-m="30d">Pro 30 giorni</button>`}<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="forever">${x.pro&&!x.pro_until?'Rinnova':'Pro sempre'}</button></div></div>`).join('')}`,'admin');
+  sheet(admHd+`<p class="sub">${u.length} utenti · ${u.filter(x=>x.pro).length} con Pro</p>${u.map(x=>`<div class="card" style="margin-top:10px;text-align:left"><div class="row sp"><b>${esc(x.nick)}</b>${x.pro?proTag:''}</div><div class="sub">LV ${x.level} · ${x.xp} XP${x.rank?' · '+esc(x.rank):''} · visto ${d(x.updated_at)}${x.has_password?'':' · senza password'}${x.pro?' · '+(x.pro_until?'Pro fino al '+d(x.pro_until):'Pro senza scadenza'):''}</div><div class="row" style="margin-top:10px;gap:8px">${x.pro?`<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="off">Disattiva Pro</button>`:`<button class="pri" data-a="admPro" data-v="${esc(x.id)}" data-m="30d">Pro 30 giorni</button>`}<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="forever">${x.pro&&!x.pro_until?'Rinnova':'Pro sempre'}</button></div></div>`).join('')}`,'admin');
 }
 function proLock(){
   return `<div class="pwrap" style="text-align:left"><h2 style="margin-top:26px">Statistiche avanzate</h2><div class="card" style="text-align:center"><div class="row sp"><h3>Statistiche avanzate</h3>${proTag}</div><p class="sub" style="margin-top:8px">${PRO_LIST.map(x=>x[0]).join(' · ')}</p><button class="pri wide" style="margin-top:12px" data-a="paywall">Scopri Pro</button></div></div>`;
@@ -2330,8 +2364,9 @@ const SB_URL='https://ciaauvlxhmsotawfvhui.supabase.co',SB_KEY='sb_publishable_9
 let sbS=null,fr={t:0,gs:{},gOf:null,last:'',loaded:false,anim:false,skel:false,vsNew:false,vs:null,gid:null,busy:false,err:'',form:false,arm:'',groups:[],g:null};
 try{sbS=JSON.parse(localStorage.getItem('ferro.sb')||'null')}catch(e){}
 
+const sbUid=()=>sbS&&(sbS.cu||sbS.uid);
 const sbSave=v=>{sbS=v;try{v?localStorage.setItem('ferro.sb',JSON.stringify(v)):localStorage.removeItem('ferro.sb')}catch(e){}};
-const sbSess=j=>({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,uid:(j.user&&j.user.id)||(sbS&&sbS.uid)});
+const sbSess=j=>({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,uid:(j.user&&j.user.id)||(sbS&&sbS.uid),cu:(sbS&&sbS.cu)||undefined});
 async function sbRaw(path,o={},tok){
   const r=await fetch(SB_URL+path,{...o,headers:{apikey:SB_KEY,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{}),...(o.headers||{})}});
   let j=null;try{j=await r.json()}catch(e){}
@@ -2367,7 +2402,7 @@ const sbUp=(table,conf,row)=>sbq(`/${table}?on_conflict=${conf}`,{method:'POST',
 const sbIns=(table,row)=>sbq('/'+table,{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)});
 const sbDel=path=>sbq(path,{method:'DELETE'});
 const sbRpc=(fn,args)=>sbq('/rpc/'+fn,{method:'POST',body:JSON.stringify(args)});
-const frMsg=e=>/captcha/i.test((e.code||'')+' '+e.message)?'Verifica anti-robot non riuscita. Riprova.':/anonymous|signups? not allowed|signup_disabled/i.test((e.code||'')+' '+e.message)?'L’accesso anonimo è disattivato su Supabase: attivalo in Authentication → Sign In / Providers.':e instanceof TypeError?'Connessione non riuscita. Riprova tra poco.':e.message;
+const frMsg=e=>/duplicate key|profiles_nick_lower/i.test((e.code||'')+' '+e.message)?'Questo nickname è già in uso: scegline un altro.':/crea prima il profilo/i.test(e.message)?'Crea prima il profilo Amici.':/captcha/i.test((e.code||'')+' '+e.message)?'Verifica anti-robot non riuscita. Riprova.':/anonymous|signups? not allowed|signup_disabled/i.test((e.code||'')+' '+e.message)?'L’accesso anonimo è disattivato su Supabase: attivalo in Authentication → Sign In / Providers.':e instanceof TypeError?'Connessione non riuscita. Riprova tra poco.':e.message;
 const ymd=d=>new Date(d).toLocaleDateString('sv'),dayMs=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getTime()};
 const wXp=w=>50+w.ex.reduce((b,e)=>b+e.sets.length*10,0)+(w.prs||0)*50;
 function frMine(){
@@ -2380,15 +2415,16 @@ function frScore(c){
   if(c.kind==='volume')return r2(ws.reduce((t,w)=>t+vol(w),0)/bw);
   if(c.kind==='xp')return ws.reduce((t,w)=>t+wXp(w),0);
   return r2(Math.max(0,...ws.flatMap(w=>w.ex.filter(e=>e.name===c.exercise).flatMap(e=>e.sets.filter(x=>x.reps>0).map(x=>+x.kg||0))))/bw)}
-async function frSync(){
+async function frSync(force){
   bonusFix();proLoad();
   if(!sbS||!goals().fnick||demoIds().length)return;
+  if(!force&&!all('workout').length)return; // dispositivo senza allenamenti: non sovrascrive il profilo sul server
   const now=new Date().toISOString();
-  await sbUp('profiles','id',{id:sbS.uid,nick:goals().fnick,...frMine(),updated_at:now});
-  const gs=await sbq(`/members?select=group_id&user_id=eq.${sbS.uid}`);
+  await sbUp('profiles','id',{id:sbUid(),nick:goals().fnick,...frMine(),updated_at:now});
+  const gs=await sbq(`/members?select=group_id&user_id=eq.${sbUid()}`);
   await Promise.all(gs.map(m=>sbRpc('ensure_auto_challenges',{p_group:m.group_id}).catch(()=>{})));
   const cs=await sbq('/challenges?select=*&ends_at=gte.'+ymd(Date.now()-864e5));
-  if(cs.length)await sbUp('scores','challenge_id,user_id',cs.map(c=>({challenge_id:c.id,user_id:sbS.uid,value:frScore(c),updated_at:now})))}
+  if(cs.length)await sbUp('scores','challenge_id,user_id',cs.map(c=>({challenge_id:c.id,user_id:sbUid(),value:frScore(c),updated_at:now})))}
 const frBar=()=>{const v=$('#v4');v&&v.classList.toggle('loading',!!fr.busy)};
 const frSave=()=>LS.set('ferro.frc',{groups:fr.groups,gs:fr.gs});
 async function frFetchG(t){
@@ -2402,7 +2438,7 @@ async function frFetchG(t){
 async function frLoad(){
   const t=++fr.t;fr.busy=true;fr.err='';frBar();
   try{
-    const ms=await sbq(`/members?select=group_id,groups(id,name,code,owner)&user_id=eq.${sbS.uid}`);
+    const ms=await sbq(`/members?select=group_id,groups(id,name,code,owner)&user_id=eq.${sbUid()}`);
     if(t!==fr.t)return;
     fr.groups=ms.map(m=>m.groups).filter(Boolean);
     if(fr.gid&&!fr.groups.some(g=>g.id===fr.gid))fr.gid=null;
@@ -2438,10 +2474,10 @@ function frTile(p,me){
   const c=p.card||{},o=frCr(c),col=o?o.color:'#7a84a6';
   return `<button class="fcard${fr.vs===p.id?' on':''}" style="--rc:${col}" data-a="${me?'frVs':'frVs'}" data-v="${esc(p.id)}"><span class="fcr">${crest(o,'crest')}</span><span class="fci"><b>${esc(p.nick)}${me?' (tu)':''}</b><span class="rcl">${esc(c.cls||'Novizio')}</span><span class="sub">${o?esc(o.name+(o.div?' '+o.div:'')):'Senza rank'} · Lv ${p.level}</span></span><b class="num">${fmt(p.xp)}<small> XP</small></b></button>`}
 function frRanking(D){
-  const mePr={id:sbS.uid,nick:goals().fnick,...frMine()};
-  const list=[...D.pr.filter(p=>p.id!==sbS.uid),mePr].sort((a,b)=>((b.card&&b.card.st)??-1)-((a.card&&a.card.st)??-1)||b.xp-a.xp);
-  const ops=list.filter(p=>p.id!==sbS.uid);
-  return `<div class="card"><h3>Ranking del gruppo</h3><p class="sub">Per rank medio. Tocca un amico per confrontarvi.</p>${list.map(p=>frTile(p,p.id===sbS.uid)).join('')}</div>`+(fr.vs&&ops.some(p=>p.id===fr.vs)?frVs(mePr,ops.find(p=>p.id===fr.vs)):'')}
+  const mePr={id:sbUid(),nick:goals().fnick,...frMine()};
+  const list=[...D.pr.filter(p=>p.id!==sbUid()),mePr].sort((a,b)=>((b.card&&b.card.st)??-1)-((a.card&&a.card.st)??-1)||b.xp-a.xp);
+  const ops=list.filter(p=>p.id!==sbUid());
+  return `<div class="card"><h3>Ranking del gruppo</h3><p class="sub">Per rank medio. Tocca un amico per confrontarvi.</p>${list.map(p=>frTile(p,p.id===sbUid())).join('')}</div>`+(fr.vs&&ops.some(p=>p.id===fr.vs)?frVs(mePr,ops.find(p=>p.id===fr.vs)):'')}
 function frVs(me,fx){
   const A=me.card,B=fx.card;
   if(!B)return `<div class="card" id="frvs"><h3>Tu vs ${esc(fx.nick)}</h3><p class="sub">${esc(fx.nick)} non ha ancora aggiornato la scheda: deve aprire Ferro e salvare un allenamento.</p></div>`;
@@ -2455,7 +2491,7 @@ function frVs(me,fx){
   const lf=['Panca','Squat','Stacco'].map((n,i)=>row(n,A.lf[i]||0,B.lf[i]||0,kg(A.lf[i]||0),kg(B.lf[i]||0))).join('');
   return `<div class="card${fr.vsNew?' vsin':''}" id="frvs"><h3>Tu vs ${esc(fx.nick)}</h3><div class="vh">${head('Tu',A)}${head(fx.nick,B)}</div><p class="sub" style="text-align:center;margin-top:10px">Vinci in ${w} su ${t} sfide dirette</p>${rows}<h4>Attributi</h4>${att}<h4>Rank muscolare</h4>${rk}<h4>Massimali stimati</h4>${lf}</div>`}
 function frChal(c,D,nick,mine,today){
-  const rows=D.sc.filter(x=>x.challenge_id===c.id).sort((a,b)=>b.value-a.value).map(x=>({nick:nick(x.user_id),v:+x.value,me:x.user_id===sbS.uid})),over=c.ends_at<today,dd=x=>new Date(dayMs(x)).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+  const rows=D.sc.filter(x=>x.challenge_id===c.id).sort((a,b)=>b.value-a.value).map(x=>({nick:nick(x.user_id),v:+x.value,me:x.user_id===sbUid()})),over=c.ends_at<today,dd=x=>new Date(dayMs(x)).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
   return `<div class="card"><div class="row sp"><h3>${esc(c.title)}</h3><span class="sub">${over?'Conclusa':'In corso'}</span></div><p class="sub">${FRX[c.kind]}${c.kind==='lift'?' \u00b7 '+esc(c.exercise):''} \u00b7 ${c.starts_at===c.ends_at?'oggi':dd(c.starts_at)+' \u2192 '+dd(c.ends_at)}</p>${over&&rows.length?`<p>\ud83c\udfc6 Vince <b>${esc(rows[0].nick)}</b></p>`:''}${frBoard(rows,frVal(c))}${mine&&!c.auto_key?`<button class="ghost" data-a="frDelCh" data-v="${esc(c.id)}" style="margin-top:10px">${fr.arm===c.id?'Conferma eliminazione':'Elimina sfida'}</button>`:''}</div>`}
 function frChals(D,nick,mine,today){
   const live=D.ch.filter(c=>!c.auto_key||c.ends_at>=today),day=live.filter(c=>c.auto_key&&c.auto_key[0]==='d'),wk=live.filter(c=>c.auto_key&&c.auto_key[0]==='w'),man=D.ch.filter(c=>!c.auto_key);
@@ -2464,7 +2500,7 @@ function frChals(D,nick,mine,today){
 function frInner(){
   fr.skel=false;
   const head=t=>`<h1>${t}</h1>`;
-  if(!sbS||!goals().fnick)return head('Amici e sfide')+`<div class="card"><p>Sfida i tuoi amici su volume, record e XP. Condividi solo nickname, livello, rank e punteggi delle sfide: gli allenamenti restano sul tuo telefono.</p><input id="fnick" placeholder="Il tuo nickname" maxlength="20" aria-label="Nickname" value="${esc(goals().fnick||'')}" style="margin-top:10px"><button class="pri wide" data-a="frStart" style="margin-top:10px">Crea il profilo</button>${fr.err?`<p class="sub" style="margin-top:10px;color:#ff8a8a">${esc(fr.err)}</p>`:''}${fr.busy?'<p class="sub">Un attimo…</p>':''}</div>`;
+  if(!sbS||!goals().fnick){const lg=fr.mode==='in';return head('Amici e sfide')+`<div class="card"><p>Sfida i tuoi amici su volume, record e XP. Condividi solo nickname, livello, rank e punteggi delle sfide: gli allenamenti restano sul tuo telefono.</p><div class="row" style="gap:8px;margin-top:12px"><button class="${lg?'ghost':'pri'}" data-a="frMode" data-v="new" style="flex:1">Crea account</button><button class="${lg?'pri':'ghost'}" data-a="frMode" data-v="in" style="flex:1">Ho già un account</button></div><input id="fnick" placeholder="Il tuo nickname" maxlength="20" aria-label="Nickname" autocomplete="username" autocapitalize="none" value="${esc(goals().fnick||'')}" style="margin-top:12px"><input id="fpw" type="password" placeholder="Password" aria-label="Password" autocomplete="${lg?'current-password':'new-password'}" style="margin-top:10px">${lg?'':'<input id="fpw2" type="password" placeholder="Ripeti la password" aria-label="Ripeti la password" autocomplete="new-password" style="margin-top:10px"><p class="sub" style="margin-top:8px;font-size:12px">Almeno 8 caratteri. Ti serve per rientrare da un altro dispositivo o se perdi i dati dell’app. Più avanti potrai collegare l’email per recuperarla.</p>'}<button class="pri wide" data-a="${lg?'frLogin':'frStart'}" style="margin-top:12px">${lg?'Accedi':'Crea il profilo'}</button>${fr.err?`<p class="sub" style="margin-top:10px;color:#ff8a8a">${esc(fr.err)}</p>`:''}${fr.busy?'<p class="sub">Un attimo…</p>':''}</div>`}
   const err=fr.err?`<div class="card" style="border:1px solid #ff8a8a66"><p>${esc(fr.err)}</p><button class="ghost" data-a="frRefresh">Riprova</button></div>`:'',busy='';
   const g=fr.groups.find(x=>x.id===fr.gid);
   if(!g){
@@ -2474,13 +2510,14 @@ ${fr.groups.map(x=>`<button class="item" data-a="frGroup" data-v="${esc(x.id)}">
 ${!fr.loaded&&!fr.groups.length&&!fr.err?(fr.skel=true,'<div class="sk"></div><div class="sk"></div>'):''}${!fr.groups.length&&fr.loaded&&!fr.busy&&!fr.err?'<p class="sub" style="margin-top:12px">Non sei in nessun gruppo. Creane uno e invita gli amici col codice, oppure entra con il codice di un amico.</p>':''}
 <div class="card"><h3>Crea un gruppo</h3><div class="row" style="margin-top:8px"><input id="fgn" placeholder="Nome del gruppo" maxlength="30" aria-label="Nome del gruppo"><button class="pri" data-a="frNew">Crea</button></div></div>
 <div class="card"><h3>Entra con un codice</h3><div class="row" style="margin-top:8px"><input id="fgc" placeholder="Codice di 6 caratteri" maxlength="6" autocapitalize="characters" aria-label="Codice gruppo"><button class="pri" data-a="frJoin">Entra</button></div></div>
-<div class="card"><h3>Il tuo profilo</h3><p class="sub">Cancella il tuo profilo, i gruppi che hai creato e i tuoi punteggi dai server. Gli allenamenti sul telefono restano.</p><button class="ghost wide" data-a="frDelAcct" style="margin-top:8px">${fr.arm==='acct'?'Tocca di nuovo per confermare':'Elimina il mio profilo amici'}</button></div>`}
+${PRO.pw===false?'<div class="card" style="border:1px solid var(--acc)"><h3>Proteggi il tuo account</h3><p class="sub">Imposta una password per poter rientrare da un altro dispositivo o se perdi i dati.</p><button class="pri wide" data-a="pwPage" style="margin-top:8px">Imposta password</button></div>':''}
+<div class="card"><h3>Il tuo profilo</h3><p class="sub">Cancella il tuo profilo, i gruppi che hai creato e i tuoi punteggi dai server. Gli allenamenti sul telefono restano.</p><button class="ghost wide" data-a="frDelAcct" style="margin-top:8px">${fr.arm==='acct'?'Tocca di nuovo per confermare':'Elimina il mio profilo amici'}</button><button class="ghost wide" data-a="frLogout" style="margin-top:8px">${fr.arm==='out'?'Tocca di nuovo per uscire':'Esci da questo dispositivo'}</button></div>`}
   const D=fr.g;
-  const nick=id=>{const p=D&&D.pr.find(x=>x.id===id);return p?p.nick:'Atleta'},mine=g.owner===sbS.uid;
+  const nick=id=>{const p=D&&D.pr.find(x=>x.id===id);return p?p.nick:'Atleta'},mine=g.owner===sbUid();
   let body='';
   if(!D){fr.skel=true;body='<div class="sk" style="height:150px"></div><div class="sk"></div><div class="sk"></div>'}
   if(D){
-    const tbl=[...D.pr].sort((a,b)=>b.xp-a.xp).map(p=>({nick:p.nick,sub:'Lv '+p.level+(p.rank?' · '+p.rank:''),v:p.xp,me:p.id===sbS.uid}));
+    const tbl=[...D.pr].sort((a,b)=>b.xp-a.xp).map(p=>({nick:p.nick,sub:'Lv '+p.level+(p.rank?' · '+p.rank:''),v:p.xp,me:p.id===sbUid()}));
     const today=ymd(Date.now());
     body=frRanking(D)+`<div class="card"><h3>Classifica XP</h3><p class="sub">Per XP totali</p>${frBoard(tbl,v=>fmt(v)+' XP')}</div>`+frChals(D,nick,mine,today)
   }
@@ -2548,7 +2585,10 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   stMore:()=>{stLim+=40},
   paywall:()=>{paywall();$('#sheet').scrollTop=0;return false},
   admOpen:()=>{admin();return false},
-  admPro:async d=>{if(!frUuid(d.v)||!['30d','forever','off'].includes(d.m))return false;try{await sbRpc('admin_set_pro',{p_user:d.v,p_mode:d.m});toast(d.m==='off'?'Pro disattivato':'Pro attivato');if(sbS&&d.v===sbS.uid)proLoad()}catch(e){toast('Operazione non riuscita: '+(e.message||'errore'))}admin();return false},
+  admList:()=>{admList();return false},
+  admReg:async()=>{try{await pkReg();toast('Biometria registrata');admList()}catch(e){toast(pkErr(e))}return false},
+  admUnlock:async()=>{try{await pkAuth();admList()}catch(e){toast(pkErr(e))}return false},
+  admPro:async d=>{if(!frUuid(d.v)||!['30d','forever','off'].includes(d.m))return false;try{await sbRpc('admin_set_pro',{p_user:d.v,p_mode:d.m,p_token:ADM.t});toast(d.m==='off'?'Pro disattivato':'Pro attivato');if(sbS&&d.v===sbUid())proLoad()}catch(e){if(/non autorizzato/i.test(e.message)||e.status===403){ADM={t:null,exp:0};admin();return false}toast('Operazione non riuscita: '+(e.message||'errore'))}admList();return false},
   cu:d=>{const [k,...vv]=d.v.split(':'),v=vv.join(':'),g=goals(),cu={...cuGet(),...(g.cu||{})};
     if(k==='a'&&v==='rank'){write('settings',{...g,skin:'custom',cu,tint:true})}
     else{cu[k]=v;write('settings',{...g,skin:'custom',cu,...(k==='a'?{tint:false}:{})})}
@@ -2558,8 +2598,31 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   calcRow:d=>{const r=tbRows().find(x=>x.n===d.v);calc={n:r.n,kg:String(r.w),reps:'8',pre:1};calcPage();$('#sheet').scrollTop=0;return false},
   calcPage:()=>{calcPage();$('#sheet').scrollTop=0;return false},
   skinPage:()=>{skinPage();$('#sheet').scrollTop=0;return false},
-  frStart:()=>{const n=($('#fnick').value||'').trim();if(n.length<2)return toast('Il nickname deve avere almeno 2 caratteri'),false;
-    frDo(async()=>{if(!sbS)await sbLogin();await write('settings',{...goals(),fnick:n});await frSync()},false).then(()=>{if(sbS&&goals().fnick)frLoad()});return false},
+  frMode:d=>{fr.mode=d.v==='in'?'in':'new';fr.err='';frDraw();return false},
+  frStart:()=>{const n=($('#fnick').value||'').trim(),pw=$('#fpw').value||'',pw2=$('#fpw2')?$('#fpw2').value:pw;
+    if(n.length<2)return toast('Il nickname deve avere almeno 2 caratteri'),false;
+    if(pw.length<8)return toast('La password deve avere almeno 8 caratteri'),false;
+    if(pw!==pw2)return toast('Le due password non coincidono'),false;
+    if(demoIds().length)return toast('Con i dati di prova attivi non puoi creare il profilo: cancellali dalle Impostazioni'),false;
+    frDo(async()=>{if(!sbS)await sbLogin();await write('settings',{...goals(),fnick:n});
+      try{await frSync(true)}catch(e){await write('settings',{...goals(),fnick:''});throw e}
+      await sbRpc('set_password',{p_pw:pw});PRO.pw=true;LS.set('ferro.pro',PRO);proLoad()},false).then(()=>{if(sbS&&goals().fnick)frLoad()});return false},
+  frLogin:()=>{const n=($('#fnick').value||'').trim(),pw=$('#fpw').value||'';
+    if(n.length<2||!pw)return toast('Inserisci nickname e password'),false;
+    frDo(async()=>{
+      const run=async()=>{if(!sbS)await sbLogin();return sbRpc('login_account',{p_nick:n,p_pw:pw})};
+      let r=await run();
+      if(r&&r.reason==='has_data'){sbSave(null);r=await run()}
+      if(!r||!r.ok){if(r&&r.reason==='locked')throw new Error('Troppi tentativi sbagliati: riprova tra 15 minuti.');throw new Error('Nickname o password errati.')}
+      sbS.cu=r.uid;sbSave(sbS);
+      const pr=await sbq('/profiles?select=nick&id=eq.'+r.uid);
+      await write('settings',{...goals(),fnick:(pr[0]&&pr[0].nick)||n});proLoad()},false).then(()=>{if(sbS&&goals().fnick)frLoad()});return false},
+  frLogout:()=>{if(PRO.pw!==true){toast('Imposta prima una password, altrimenti non potresti rientrare');pwPage();return false}
+    if(fr.arm!=='out'){fr.arm='out';frDraw();return false}fr.arm='';
+    sbSave(null);write('settings',{...goals(),fnick:''});fr.groups=[];fr.gs={};fr.g=null;fr.gid=null;fr.gOf=null;fr.loaded=false;fr.mode='in';LS.set('ferro.frc',null);PRO={on:false,until:null,admin:false};LS.set('ferro.pro',PRO);toast('Sei uscito da questo dispositivo');render();return false},
+  pwPage:()=>{pwPage();return false},
+  pwSave:async()=>{const a=$('#pw1').value||'',b=$('#pw2').value||'';if(a.length<8)return toast('La password deve avere almeno 8 caratteri'),false;if(a!==b)return toast('Le due password non coincidono'),false;
+    try{await sbRpc('set_password',{p_pw:a});PRO.pw=true;LS.set('ferro.pro',PRO);toast('Password salvata');themes();render()}catch(e){toast(frMsg(e))}return false},
   frNew:()=>{const n=($('#fgn').value||'').trim();if(n.length<2)return toast('Dai un nome al gruppo'),false;
     frDo(async()=>{const g=await sbRpc('create_group',{p_name:n});fr.gid=g.id});return false},
   frJoin:()=>{const c=($('#fgc').value||'').trim();if(c.length<6)return toast('Il codice ha 6 caratteri'),false;
@@ -2572,9 +2635,9 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   frRefresh:()=>{frLoad();return false},
   frForm:()=>{fr.form=!fr.form;frDraw();return false},
   frMk:()=>{const k=$('#chk').value,e=$('#che').value,days=+$('#chd').value,t=($('#cht').value||'').trim()||(FRK[k]+(k==='lift'?' '+e:''));
-    frDo(async()=>{await sbIns('challenges',{group_id:fr.gid,kind:k,exercise:k==='lift'?e:null,title:t.slice(0,40),starts_at:ymd(Date.now()),ends_at:ymd(Date.now()+(days-1)*864e5),created_by:sbS.uid});fr.form=false});return false},
+    frDo(async()=>{await sbIns('challenges',{group_id:fr.gid,kind:k,exercise:k==='lift'?e:null,title:t.slice(0,40),starts_at:ymd(Date.now()),ends_at:ymd(Date.now()+(days-1)*864e5),created_by:sbUid()});fr.form=false});return false},
   frDelCh:d=>{if(!frUuid(d.v))return false;if(fr.arm!==d.v){fr.arm=d.v;frDraw();return false}fr.arm='';frDo(()=>sbDel('/challenges?id=eq.'+d.v));return false},
-  frLeave:()=>{if(fr.arm!=='grp'){fr.arm='grp';frDraw();return false}fr.arm='';const id=fr.gid;fr.gid=null;frDo(()=>sbDel(`/members?group_id=eq.${id}&user_id=eq.${sbS.uid}`));return false},
+  frLeave:()=>{if(fr.arm!=='grp'){fr.arm='grp';frDraw();return false}fr.arm='';const id=fr.gid;fr.gid=null;frDo(()=>sbDel(`/members?group_id=eq.${id}&user_id=eq.${sbUid()}`));return false},
   frDelGroup:()=>{if(fr.arm!=='grp'){fr.arm='grp';frDraw();return false}fr.arm='';const id=fr.gid;fr.gid=null;frDo(()=>sbDel('/groups?id=eq.'+id));return false},
   frShare:d=>{const t=`Entra nel mio gruppo su Ferro Gym Log con il codice ${d.v}: https://tartajack.github.io/ferro-gym-log/`;
     if(navigator.share)navigator.share({text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Testo copiato'),()=>toast('Codice: '+d.v));else toast('Codice: '+d.v);return false},
