@@ -593,7 +593,8 @@ try{navigator.storage?.persist?.()}catch{}
 let items=LS.get('ferro.items',{}),draft=LS.get('ferro.draft',null),col=null,sync='Collegamento al salvataggio…',tab=0,chartEx=null,armed=null;
 let open=0,mapMode='rank',fwin=30,builder=null,pickFor='draft';
 
-const all=t=>Object.values(items).filter(x=>x.type===t).sort((a,b)=>a.date-b.date);
+let itemsVer=0;const _ac={};
+const all=t=>{const c=_ac[t];if(c&&c.v===itemsVer&&c.i===items)return c.l;const l=Object.values(items).filter(x=>x.type===t).sort((a,b)=>a.date-b.date);_ac[t]={v:itemsVer,i:items,l};return l};
 const goals=()=>items.settings||{type:'settings',goal:75,weekly:4};
 const PN=n=>(goals().planNames||{})[n]||n;
 let ren=null;
@@ -657,7 +658,7 @@ let outbox=LS.get('ferro.outbox',{}),flushing=false,connecting=false,offNote=0;
 const saveOutbox=()=>LS.set('ferro.outbox',outbox);
 async function write(id,val){
   if(val)items[id]=val;else delete items[id];
-  LS.set('ferro.items',items);
+  itemsVer++;LS.set('ferro.items',items);
   outbox[id]=val||null;saveOutbox();
   flush();
 }
@@ -932,7 +933,7 @@ const rankOf=m=>LIFTS[m].map(grade).filter(Boolean).sort((a,b)=>b.step-a.step)[0
 const steps=()=>MUS.map((_,m)=>rankOf(m)?.step??-1);
 function ranks(){
   return `<div class="card"><h3>Forza per muscolo</h3><p class="sub">1RM stimato rispetto a ${fmt(bodyKg())} kg di peso, standard maschili ricavati dai dati di Strength Level, corretti per il peso corporeo (chi pesa meno ha rapporti più alti). Contano le serie fino a 12 ripetizioni.</p>${[0,1,2,3,4,5,6].map(m=>{const r=rankOf(m);return `<div class="rk" data-a="muscle" data-v="${m}" role="button" tabindex="0">${crest(r)}<div><div class="row sp"><b>${MUS[m]}</b><b style="font-size:13px">${r?r.full:'Ancora non valutato'}</b></div>${r?`<div class="bar"><i style="width:${r.pct}%;background:${r.color}"></i></div><div class="sub">${r.name}, ${r.next}</div>`:''}</div></div>`}).join('')}<p class="sub" style="margin-top:14px">Il cardio conta la velocità media (km/h) o i minuti; core e corpo libero contano ripetizioni o secondi.</p></div>
-  <div class="card"><h3>Soglie per te (1RM)</h3><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px;white-space:nowrap;margin-top:8px"><tr><th></th>${RANKS.slice(1).map(r=>`<th style="--c:${r[1]};color:var(--c);padding:4px 6px">${r[0]}</th>`).join('')}</tr>${['Panca piana','Squat','Stacco da terra','Military press','Rematore bilanciere','Curl bilanciere','Trazioni'].map(n=>`<tr><td style="padding:5px 8px 5px 0">${n}</td>${cuts(n).slice(1).map(v=>`<td style="text-align:center">${n==='Trazioni'?Math.ceil(v)+' rip':Math.round(v*bodyKg())+' kg'}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+  <div class="card"><h3>Soglie per te (1RM)</h3><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px;white-space:nowrap;margin-top:8px"><tr><th style="position:sticky;left:0;background:var(--card)"></th>${RANKS.slice(1).map(r=>`<th style="--c:${r[1]};color:var(--c);padding:4px 6px">${r[0]}</th>`).join('')}</tr>${['Panca piana','Squat','Stacco da terra','Military press','Rematore bilanciere','Curl bilanciere','Trazioni'].map(n=>`<tr><td style="padding:5px 8px 5px 0;position:sticky;left:0;background:var(--card)">${n}</td>${cuts(n).slice(1).map(v=>`<td style="text-align:center">${n==='Trazioni'?Math.ceil(v)+' rip':Math.round(v*bodyKg())+' kg'}</td>`).join('')}</tr>`).join('')}</table></div><div class="sub" style="font-size:11px;margin-top:6px">Scorri di lato per vedere tutti i rank</div></div>`;
 }
 const ago=d=>{const a=new Date(d),b=new Date();a.setHours(12,0,0,0);b.setHours(12,0,0,0);return Math.round((b-a)/864e5)};
 const when=n=>n===0?'oggi':n===1?'ieri':n+' giorni fa';
@@ -2273,9 +2274,10 @@ function wSum(x){
   if(best)p.push('Top: '+best.n+' '+(best.kg>0?fmt(best.kg)+'×':'')+fmt(best.r));
   return p.join(' · ')}
 const wDate=d=>new Date(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+let stLim=40;
 function storico(){
-  const w=all('workout').reverse();
-  return `<h1>Storico</h1>${w.length?w.map(x=>`<details class="card wk" data-wid="${esc(x.id)}" ${openW.has(x.id)?'open':''}><summary><span>${esc(wDate(x.date))}</span><i aria-hidden="true"></i></summary><div class="wkb"><h3>${esc(x.name)}</h3><div class="sub">${x.min} min${x.prs?' · '+x.prs+' record':''}</div><p class="wsum">${esc(wSum(x))}</p>${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:timed(e)?`${fmt(s.reps)} s`:nokg(e)&&!(s.kg>0)?`${fmt(s.reps)} rip`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}<div class="row" style="margin-top:12px"><button class="ghost" data-a="weOpen" data-v="${esc(x.id)}">Modifica</button><button class="ghost" data-a="delW" data-v="${esc(x.id)}">${armed===x.id?'Conferma':'Elimina'}</button></div></div></details>`).join(''):'<div class="card"><p>Qui trovi gli allenamenti salvati.</p><button class="pri wide" data-a="tab" data-v="1">Fai il primo</button></div>'}`;
+  const w=[...all('workout')].reverse();
+  return `<h1>Storico</h1>${w.length?w.slice(0,stLim).map(x=>`<details class="card wk" data-wid="${esc(x.id)}" ${openW.has(x.id)?'open':''}><summary><span>${esc(wDate(x.date))}</span><i aria-hidden="true"></i></summary><div class="wkb"><h3>${esc(x.name)}</h3><div class="sub">${x.min} min${x.prs?' · '+x.prs+' record':''}</div><p class="wsum">${esc(wSum(x))}</p>${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:timed(e)?`${fmt(s.reps)} s`:nokg(e)&&!(s.kg>0)?`${fmt(s.reps)} rip`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}<div class="row" style="margin-top:12px"><button class="ghost" data-a="weOpen" data-v="${esc(x.id)}">Modifica</button><button class="ghost" data-a="delW" data-v="${esc(x.id)}">${armed===x.id?'Conferma':'Elimina'}</button></div></div></details>`).join('')+(w.length>stLim?`<button class="ghost wide" style="margin-top:12px" data-a="stMore">Mostra altri ${Math.min(40,w.length-stLim)} (${w.length-stLim} rimasti)</button>`:''):'<div class="card"><p>Qui trovi gli allenamenti salvati.</p><button class="pri wide" data-a="tab" data-v="1">Fai il primo</button></div>'}`;
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('wk')){d.open?openW.add(d.dataset.wid):openW.delete(d.dataset.wid)}},true);
 function render(){applySkin();bigSync();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join('')+METAL.map(([h,m],i)=>`<linearGradient id="m${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${h}"/><stop offset=".55" stop-color="${m}"/><stop offset=".7" stop-color="${h}"/><stop offset="1" stop-color="${m}"/></linearGradient>`).join('')+'<radialGradient id="vol" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>');$('#v'+tab).innerHTML=[home,train,progress,storico,frHtml][tab]();if(tab===1)place();if(tab===2)b3Mount()}
@@ -2518,6 +2520,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   begin:d=>{closeSheet();if(PLANS[d.v])A.start(d);else A.mine(d);keep();go(1);return false},
   demoOff:()=>{demo(false);return false},
   demoOn:()=>{demo(true);return false},
+  stMore:()=>{stLim+=40},
   cu:d=>{const [k,...vv]=d.v.split(':'),v=vv.join(':'),g=goals(),cu={...cuGet(),...(g.cu||{})};
     if(k==='a'&&v==='rank'){write('settings',{...g,skin:'custom',cu,tint:true})}
     else{cu[k]=v;write('settings',{...g,skin:'custom',cu,...(k==='a'?{tint:false}:{})})}
