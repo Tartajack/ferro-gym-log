@@ -1168,9 +1168,6 @@ function themes(){
 <button class="switch" data-a="restPage"><span>Giorni di riposo<br><span class="sub">${restLabel()}</span></span><b>›</b></button>
 <button class="switch" data-a="exGuide"><span>Guida esercizi<br><span class="sub">Tutte le animazioni, con interruttore</span></span><b>›</b></button>
 </div></div>
-<button class="switch" data-a="paywall"><span>Piano Ferro<br><span class="sub">${isPro()?'Pro attivo':sbS?'Gratuito · scopri Pro':'Gratuito · serve il profilo Amici'}</span></span><b>${isPro()?'<span class="pro">PRO</span>':'›'}</b></button>
-${sbS&&goals().fnick?`<button class="switch" data-a="pwPage"><span>Password account<br><span class="sub">${PRO.pw?'Impostata · tocca per cambiarla':'Non impostata'}</span></span><b>›</b></button>`:''}
-${PRO.admin?'<button class="switch" data-a="admOpen"><span>Amministrazione<br><span class="sub">Utenti e piano Pro</span></span><b>›</b></button>':''}
 <button class="sech" data-a="setsec" data-v="Strumenti" aria-expanded="${setOpen.has('Strumenti')}"><span>Strumenti</span><i>›</i></button>
 <div class="secb${setOpen.has('Strumenti')?' open':''}"><div>
 <button class="switch" data-a="calcPage"><span>Prova i massimali<br><span class="sub">Simula una serie e vedi 1RM e rank</span></span><b>›</b></button>
@@ -1184,6 +1181,9 @@ ${syArt()?'':`<button class="switch" data-a="syNow"><span>Sincronizza<br><span c
 <label class="switch" for="imp"><span>Importa i dati<br><span class="sub">Ripristina da un backup di Ferro</span></span><b>⇩</b></label><input id="imp" type="file" accept="application/json,.json" hidden>
 <button class="switch" data-a="resetPlans"><span>${armed==='resetPlans'?'Tocca ancora per confermare':'Ripristina le schede'}<br><span class="sub">Riparti dalle schede standard. Lo storico resta</span></span><b>↺</b></button>
 </div></div>
+<button class="switch" data-a="paywall"><span>Piano Ferro<br><span class="sub">${isPro()?'Pro attivo':sbS?'Gratuito · scopri Pro':'Gratuito · serve il profilo Amici'}</span></span><b>${isPro()?'<span class="pro">PRO</span>':'›'}</b></button>
+${sbS&&goals().fnick?`<button class="switch" data-a="pwPage"><span>Password account<br><span class="sub">${PRO.pw?'Impostata · tocca per cambiarla':'Non impostata'}</span></span><b>›</b></button>`:''}
+${PRO.admin?'<button class="switch" data-a="admOpen"><span>Amministrazione<br><span class="sub">Utenti e piano Pro</span></span><b>›</b></button>':''}
 `);
 }
 let barNav='back';
