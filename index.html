@@ -1164,6 +1164,7 @@ function themes(){
 <div class="secb${setOpen.has('Allenamento')?' open':''}"><div>
 <button class="switch" role="switch" aria-checked="${goals().restbar!==false}" data-a="restbar"><span>Timer di recupero<br><span class="sub">Barra con il tempo tra le serie</span></span><i></i></button>
 <button class="switch" role="switch" aria-checked="${goals().alert!==false}" data-a="alert"><span>Suono e vibrazione<br><span class="sub">Avviso quando finisce il recupero</span></span><i></i></button>
+<button class="switch" data-a="barPage" data-v="back"><span>Bilancieri<br><span class="sub">Peso del bilanciere per ogni esercizio</span></span><b>›</b></button>
 <button class="switch" data-a="restPage"><span>Giorni di riposo<br><span class="sub">${restLabel()}</span></span><b>›</b></button>
 <button class="switch" data-a="exGuide"><span>Guida esercizi<br><span class="sub">Tutte le animazioni, con interruttore</span></span><b>›</b></button>
 </div></div>
@@ -1185,10 +1186,26 @@ ${syArt()?'':`<button class="switch" data-a="syNow"><span>Sincronizza<br><span c
 </div></div>
 `);
 }
+let barNav='back';
+const BAR_COMMON=['Curl bilanciere','Curl bilanciere EZ','French press','Panca piana','Panca inclinata bilanciere','Military press','Rematore bilanciere','Squat','Stacco da terra','Stacco rumeno'];
+function barPage(){
+  const can=n=>!dbMode(n)&&!timed({name:n})&&!NOKG.has(n)&&EX[n]!==6;
+  const names=known().map(x=>x[0]).filter(can),set=goals().bars||{};
+  const list=[...new Set([...BAR_COMMON,...Object.keys(set)])].filter(can);
+  sheet(`<div class="row sp"><h3>Bilancieri</h3><button class="ghost" data-a="${barNav==='back'?'barBack':'close'}">${barNav==='back'?'Indietro':'Chiudi'}</button></div>
+  <p class="sub">Scrivi quanto pesa il bilanciere di ogni esercizio: nell’allenamento inserisci solo i dischi e il totale lo calcola Ferro. Metti 0 per scrivere tu il peso totale.</p>
+  ${list.map(n=>`<label class="row sp" style="margin-top:10px;gap:10px"><span style="min-width:0">${esc(n)}</span><span class="row" style="gap:6px"><input type="number" inputmode="decimal" min="0" max="100" step="any" data-bar="${esc(n)}" value="${barKg(n)}" style="width:80px"><span class="sub">kg</span></span></label>`).join('')}
+  <h3 style="margin-top:18px">Altro esercizio</h3><select id="barAdd" aria-label="Aggiungi un esercizio" style="margin-top:8px;width:100%"><option value="">Scegli…</option>${names.filter(n=>!list.includes(n)).sort((a,b)=>a.localeCompare(b,'it')).map(n=>`<option>${esc(n)}</option>`).join('')}</select>`,'bars')
+}
+function barSet(n,v){
+  const old=barKg(n),nv=Math.min(100,Math.max(0,+v||0));
+  write('settings',{...goals(),bars:{...goals().bars,[n]:nv}});
+  if(draft){draft.ex.filter(e=>e.name===n).forEach(e=>e.sets.forEach(s=>{if(!s.done&&s.kg!==''&&s.kg!=null)s.kg=r3(Math.max(0,+s.kg-old)+barKg(n))}));keep();render()}
+}
 let calc={n:'Panca piana',kg:'',reps:''};
 const CALC_NO=new Set(['Leg raise alla sbarra','Ab wheel','Trazioni','Chin-up','Dip','Piegamenti','Leg raise']);
 const calcList=()=>Object.keys(EX).filter(n=>EX[n]!==6&&!CALC_NO.has(n)&&!REPS.has(n)&&!SPD.has(n)&&!DUR.has(n)&&!/secondi|assist/i.test(n));
-const calcOut=()=>dbBox(calc.n)+calcOut0();
+const calcOut=()=>(barKg(calc.n)?`<div class="goalhint"><span>🏋</span><div><b>Qui scrivi il peso totale</b><div class="sub">Bilanciere da ${fmt(barKg(calc.n))} kg compreso.</div></div></div>`:dbBox(calc.n))+calcOut0();
 function calcOut0(){
   const kg=+String(calc.kg).replace(',','.'),reps=Math.round(+calc.reps);
   if(!(kg>0)||!(reps>0)||reps>30)return `<p class="sub" style="margin-top:16px;text-align:center">Inserisci il peso e le ripetizioni di una serie fatta al massimo sforzo (da 1 a 30).</p>`;
@@ -1271,8 +1288,14 @@ async function importData(file){
 const ARM=/^(chest press|chest press inclinata|shoulder press machine|row machine|lateral raise machine)$/i,armK=n=>ARM.test(n)?2:1;
 const SIDE=/braccio singolo|monolaterale|manubrio singolo|bayesian/i;
 const dbMode=n=>ARM.test(n)?'arm':SIDE.test(n)?'side':/goblet|pullover manubrio|concentrazione|kickback tricipiti|rematore manubrio/i.test(n)?'one':/manubri|alzate (laterali|frontali|posteriori)|curl panca inclinata|bulgarian|step-up|affondi/i.test(n)?'pair':null;
-const dbShort=n=>({one:' · peso del manubrio',pair:' · kg per manubrio',arm:' · kg per braccio',side:' · kg per lato'})[dbMode(n)]||'';
-const dbBox=n=>{const m=dbMode(n);return m?`<div class="goalhint"><span>🏋</span><div><b>${m==='side'?'Un lato alla volta':m==='arm'?'Carico di un braccio':m==='pair'?'Peso di un manubrio':'Peso del manubrio'}</b><div class="sub">${m==='side'?'Inserisci il carico di un solo braccio (o gamba). Ogni serie vale per un lato: fai poi l’altro lato con lo stesso carico.':m==='arm'?'Se i due bracci hanno dischi separati, inserisci i kg di un solo braccio: nel ranking e nel volume li raddoppio io.':m==='pair'?'Inserisci i kg di un solo manubrio, non la somma dei due.':'Usi un solo manubrio: inserisci i suoi kg.'}</div></div></div>`:''};
+const BAR_DEF={'Curl bilanciere':10,'Curl bilanciere EZ':10,'French press':10};
+const barKg=n=>dbMode(n)||timed({name:n})||NOKG.has(n)||EX[n]===6?0:+((goals().bars||{})[n]??BAR_DEF[n]??0)||0;
+const r3=v=>Math.round(v*1000)/1000;
+const plates=(n,kg)=>{const b=barKg(n);return !b||kg===''||kg==null?kg??'':Math.max(0,r3(+kg-b))};
+const barTotal=(n,v)=>{const b=barKg(n);return !b||v===''?v:String(r3(+v+b))};
+const barBox=n=>{const b=barKg(n);return b?`<div class="goalhint"><span>🏋</span><div><b>Bilanciere da ${fmt(b)} kg già incluso</b><div class="sub">Inserisci solo i dischi, sommando i due lati. Esempio: 5 kg per lato = scrivi 10, totale ${fmt(10+b)} kg.</div><button class="ghost" data-a="barPage" data-v="close" style="color:inherit;text-decoration:underline;padding-left:0">Cambia peso bilanciere</button></div></div>`:''};
+const dbShort=n=>barKg(n)?` · dischi + bilanciere ${fmt(barKg(n))} kg`:({one:' · peso del manubrio',pair:' · kg per manubrio',arm:' · kg per braccio',side:' · kg per lato'})[dbMode(n)]||'';
+const dbBox=n=>{const m=dbMode(n);return barKg(n)?barBox(n):m?`<div class="goalhint"><span>🏋</span><div><b>${m==='side'?'Un lato alla volta':m==='arm'?'Carico di un braccio':m==='pair'?'Peso di un manubrio':'Peso del manubrio'}</b><div class="sub">${m==='side'?'Inserisci il carico di un solo braccio (o gamba). Ogni serie vale per un lato: fai poi l’altro lato con lo stesso carico.':m==='arm'?'Se i due bracci hanno dischi separati, inserisci i kg di un solo braccio: nel ranking e nel volume li raddoppio io.':m==='pair'?'Inserisci i kg di un solo manubrio, non la somma dei due.':'Usi un solo manubrio: inserisci i suoi kg.'}</div></div></div>`:''};
 function nextTarget(e){
   if(muscle(e)===6||timed(e))return null;
   const prev=all('workout').filter(w=>w.date>=(goals().plansFrom||0)).reverse().flatMap(w=>w.ex).find(x=>x.name===e.name);
@@ -2149,8 +2172,8 @@ function train(){
   return `<div class="row sp"><h1>${esc(draft.name)}</h1><button class="ghost" data-a="cancel">${armed==='cancel'?'Tocca per annullare':'Annulla'}</button></div>
   <div class="sessbar"><div class="row sp sub"><span>Avanzamento</span><b class="num" id="sessn">${draft.ex.reduce((a,e)=>a+done(e),0)} / ${draft.ex.reduce((a,e)=>a+e.sets.length,0)} serie</b></div><div class="xpwrap"><i id="sessbar" style="width:${draft.ex.reduce((a,e)=>a+done(e),0)/(draft.ex.reduce((a,e)=>a+e.sets.length,0)||1)*100}%"></i></div></div>
   <div data-scope="draft">${draft.ex.map((e,i)=>{const c=muscle(e)===6,n=done(e);return `<div class="card ex ${i===open?'open':''}" id="ex${i}" data-item><button data-a="open" data-i="${i}"><span><h3>${esc(e.name)}</h3><span class="sub">${MUS[muscle(e)]}</span></span>${goals().exanim!==false?exIcon(e.name):''}<span class="count ${n===e.sets.length?'full':''}">${n}/${e.sets.length}</span></button>
-  <div class="fold"><div>${(()=>{const t=nextTarget(e);return t?`<div class="goalhint"><span>${t.up?'▲':'●'}</span><div><b>Obiettivo oggi</b><div class="sub">${t.txt}</div></div></div>`:''})()}${dbBox(e.name)}${c||goals().restbar===false?'':`<div class="restset"><span>Recupero tra le serie</span><span><button data-a="restSet" data-i="${i}" data-v="-15" aria-label="Meno recupero">−</button> <b class="num">${clock(restFor(e))}</b> <button data-a="restSet" data-i="${i}" data-v="15" aria-label="Più recupero">+</button></span></div>`}${nk(e)?`<div class="set timed head"><span>#</span><span style="text-align:center">${timed(e)?'secondi':'ripetizioni'}</span><span></span></div>`:`<div class="set head"><span>#</span><span>${c?'km':'kg'}</span><span>${c?'minuti':'ripetizioni'}</span><span></span></div>`}
-  ${e.sets.map((s,j)=>nk(e)?`<div class="set timed ${s.done?'done':''}"><b class="num">${j+1}</b><div class="step"><button data-a="sec" data-i="${i}" data-j="${j}" data-v="-${timed(e)?5:1}" aria-label="Meno ${timed(e)?'5 secondi':'una ripetizione'}">−${timed(e)?5:1}</button><input id="s${i}-${j}-reps" type="number" inputmode="numeric" min="0" value="${esc(s.reps)}" data-i="${i}" data-j="${j}" data-k="reps" aria-label="${timed(e)?'Secondi':'Ripetizioni'}"><button data-a="sec" data-i="${i}" data-j="${j}" data-v="${timed(e)?5:1}" aria-label="Più ${timed(e)?'5 secondi':'una ripetizione'}">+${timed(e)?5:1}</button></div><button data-a="done" data-i="${i}" data-j="${j}" aria-label="Serie fatta">✓</button></div>`:`<div class="set ${s.done?'done':''}"><b class="num">${j+1}</b>${['kg','reps'].map(k=>`<input id="s${i}-${j}-${k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(s[k])}" data-i="${i}" data-j="${j}" data-k="${k}" aria-label="${k}">`).join('')}<button data-a="done" data-i="${i}" data-j="${j}" aria-label="Serie fatta">✓</button></div>`).join('')}
+  <div class="fold"><div>${(()=>{const t=nextTarget(e);return t?`<div class="goalhint"><span>${t.up?'▲':'●'}</span><div><b>Obiettivo oggi</b><div class="sub">${t.txt}${barKg(e.name)?` · dischi: ${fmt(plates(e.name,t.kg))} kg`:''}</div></div></div>`:''})()}${dbBox(e.name)}${c||goals().restbar===false?'':`<div class="restset"><span>Recupero tra le serie</span><span><button data-a="restSet" data-i="${i}" data-v="-15" aria-label="Meno recupero">−</button> <b class="num">${clock(restFor(e))}</b> <button data-a="restSet" data-i="${i}" data-v="15" aria-label="Più recupero">+</button></span></div>`}${nk(e)?`<div class="set timed head"><span>#</span><span style="text-align:center">${timed(e)?'secondi':'ripetizioni'}</span><span></span></div>`:`<div class="set head"><span>#</span><span>${c?'km':barKg(e.name)?'dischi kg':'kg'}</span><span>${c?'minuti':'ripetizioni'}</span><span></span></div>`}
+  ${e.sets.map((s,j)=>nk(e)?`<div class="set timed ${s.done?'done':''}"><b class="num">${j+1}</b><div class="step"><button data-a="sec" data-i="${i}" data-j="${j}" data-v="-${timed(e)?5:1}" aria-label="Meno ${timed(e)?'5 secondi':'una ripetizione'}">−${timed(e)?5:1}</button><input id="s${i}-${j}-reps" type="number" inputmode="numeric" min="0" value="${esc(s.reps)}" data-i="${i}" data-j="${j}" data-k="reps" aria-label="${timed(e)?'Secondi':'Ripetizioni'}"><button data-a="sec" data-i="${i}" data-j="${j}" data-v="${timed(e)?5:1}" aria-label="Più ${timed(e)?'5 secondi':'una ripetizione'}">+${timed(e)?5:1}</button></div><button data-a="done" data-i="${i}" data-j="${j}" aria-label="Serie fatta">✓</button></div>`:`<div class="set ${s.done?'done':''}"><b class="num">${j+1}</b>${['kg','reps'].map(k=>`<input id="s${i}-${j}-${k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(k==='kg'?plates(e.name,s.kg):s.reps)}" data-i="${i}" data-j="${j}" data-k="${k}" aria-label="${k==='kg'&&barKg(e.name)?'kg di dischi':k}">`).join('')}<button data-a="done" data-i="${i}" data-j="${j}" aria-label="Serie fatta">✓</button></div>`).join('')}
   <div class="row"><button class="ghost" data-a="addSet" data-i="${i}">+ Serie</button>${e.sets.length>1?`<button class="ghost" data-a="delSet" data-i="${i}">− Serie</button>`:''}<button class="ghost" data-a="mvEx" data-i="${i}" data-v="-1" aria-label="Sposta su">▲</button><button class="ghost" data-a="mvEx" data-i="${i}" data-v="1" aria-label="Sposta giù">▼</button><button class="ghost" data-a="delEx" data-i="${i}" style="margin-left:auto">Rimuovi</button></div></div></div></div>`}).join('')}</div>
   <button class="wide" data-a="pickDraft">+ Aggiungi esercizio</button><button class="pri wide" data-a="finish">Termina e salva</button>`;
 }
@@ -2368,7 +2391,7 @@ function workoutEditor(){
   <div class="card"><label class="sub">Nome<input data-we="name" maxlength="40" value="${esc(w.name)}"></label>
   <div class="grid2" style="margin-top:10px"><label class="sub">Data<input data-we="date" type="date" value="${dIso(w.date)}"></label><label class="sub">Durata (min)<input data-we="min" type="number" inputmode="numeric" min="0" value="${esc(w.min)}"></label></div></div>
   ${w.ex.map((e,i)=>{const c=muscle(e)===6,t=nk(e),tm=timed(e);return `<div class="card"><div class="row sp"><h3>${esc(e.name)}</h3><button class="ghost" data-a="weExDel" data-i="${i}" aria-label="Rimuovi ${esc(e.name)}">Rimuovi</button></div>
-  ${e.sets.map((s,j)=>`<div class="row" style="gap:8px;margin-top:8px"><b class="num" style="width:22px">${j+1}</b>${t?'':`<input data-we="set" data-i="${i}" data-j="${j}" data-k="kg" type="text" inputmode="decimal" value="${esc(s.kg)}" aria-label="${c?'Km':'Kg'}" placeholder="${c?'km':'kg'}">`}<input data-we="set" data-i="${i}" data-j="${j}" data-k="reps" type="text" inputmode="decimal" value="${esc(s.reps)}" aria-label="${c?'Minuti':tm?'Secondi':'Ripetizioni'}" placeholder="${c?'min':tm?'sec':'rip'}"><button class="ghost" data-a="weSetDel" data-i="${i}" data-j="${j}" aria-label="Elimina serie ${j+1}">✕</button></div>`).join('')}
+  ${e.sets.map((s,j)=>`<div class="row" style="gap:8px;margin-top:8px"><b class="num" style="width:22px">${j+1}</b>${t?'':`<input data-we="set" data-i="${i}" data-j="${j}" data-k="kg" type="text" inputmode="decimal" value="${esc(s.kg)}" aria-label="${c?'Km':'Kg'}" placeholder="${c?'km':barKg(e.name)?'kg totali':'kg'}">`}<input data-we="set" data-i="${i}" data-j="${j}" data-k="reps" type="text" inputmode="decimal" value="${esc(s.reps)}" aria-label="${c?'Minuti':tm?'Secondi':'Ripetizioni'}" placeholder="${c?'min':tm?'sec':'rip'}"><button class="ghost" data-a="weSetDel" data-i="${i}" data-j="${j}" aria-label="Elimina serie ${j+1}">✕</button></div>`).join('')}
   <button class="ghost wide" data-a="weSetAdd" data-i="${i}">+ Serie</button></div>`}).join('')}
   <button class="wide" data-a="weAdd">+ Aggiungi esercizio</button><button class="pri wide" data-a="weSave">Salva modifiche</button><button class="ghost wide" data-a="weBack">Annulla</button>`,'wedit');
 }
@@ -2396,6 +2419,7 @@ function exercise(name,m,n){
   const last=all('workout').filter(w=>w.date>=(goals().plansFrom||0)).reverse().flatMap(w=>w.ex).find(e=>e.name===name);
   const len=n??last?.sets.length??((m??EX[name])===6?1:3);
   const sets=Array.from({length:len},(_,i)=>{const s=last?.sets[Math.min(i,last.sets.length-1)];return timed({name})?{kg:0,reps:s?.reps??30,done:false}:nokg({name})?{kg:0,reps:s?.reps??'',done:false}:{kg:s?.kg??'',reps:s?.reps??'',done:false}});
+  const b=barKg(name);if(b)sets.forEach(s=>{if(s.kg!==''&&+s.kg<b)s.kg=r3(+s.kg+b)});
   return {name,m:m??EX[name]??last?.m??4,sets};
 }
 // ordine per l'ipertrofia: prima i multiarticolari pesanti quando sei fresco, poi gli altri composti, poi gli isolamenti, in fondo core e cardio
@@ -2404,7 +2428,7 @@ const hyper=list=>list.map((e,i)=>[e,i]).sort((a,b)=>tier(a[0])-tier(b[0])||a[1]
 function fromLast(name,fallback){
   const w=all('workout').filter(x=>x.name===name&&x.ex.length&&x.date>=(goals().plansFrom||0)).sort((a,b)=>b.date-a.date)[0];
   if(!w)return hyper(fallback());
-  return hyper(w.ex).map(e=>({name:e.name,m:e.m,sets:e.sets.map(x=>({kg:nk(e)?0:x.kg??'',reps:x.reps??'',done:false}))}));
+  return hyper(w.ex).map(e=>({name:e.name,m:e.m,sets:e.sets.map(x=>({kg:nk(e)?0:barKg(e.name)&&x.kg!==''&&x.kg!=null&&+x.kg<barKg(e.name)?r3(+x.kg+barKg(e.name)):x.kg??'',reps:x.reps??'',done:false}))}));
 }
 const keep=()=>LS.set('ferro.draft',draft);
 // ===== Amici e sfide (Supabase) =====
@@ -2721,6 +2745,8 @@ const A={
   shareCard:()=>{shareCard();return false},
   pchart:d=>{pChart=+d.v;const y=$('#sheet').scrollTop;profile();$('#sheet').scrollTop=y;return false},
   exView:d=>{exView(d.v);$('#sheet').scrollTop=0;return false},
+  barBack:()=>{themes();return false},
+  barPage:d=>{barNav=d.v;barPage();$('#sheet').scrollTop=0;return false},
   exGuide:()=>{exGuide();$('#sheet').scrollTop=0;return false},
   setsec:d=>{const n=d.v,b=$('#sheet [data-a=setsec][data-v="'+n+'"]'),box=b.nextElementSibling,op=!box.classList.contains('open');box.classList.toggle('open',op);b.setAttribute('aria-expanded',op);op?setOpen.add(n):setOpen.delete(n);return false},
 exPlay:()=>{exC.paused=!exC.paused;const b=$('#exPlay');if(b){b.textContent=exC.paused?'▶':'❚❚';b.setAttribute('aria-label',exC.paused?'Riprendi':'Pausa')}return false},
@@ -2893,6 +2919,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
     const e=draft.ex[d.i],s=e.sets[d.j];
     if(!s.done&&!(+s.reps>0)){toast(muscle(e)===6?'Inserisci i minuti':timed(e)?'Inserisci i secondi':'Inserisci le ripetizioni');return false}
     const was=steps()[muscle(e)];
+    if(!s.done&&barKg(e.name)&&(s.kg===''||s.kg==null)){s.kg=String(barKg(e.name));const f=$(`#s${d.i}-${d.j}-kg`);if(f)f.value=0}
     s.done=!s.done;
     const card=$('#ex'+d.i),row=card.querySelectorAll('.set:not(.head)')[d.j],badge=card.querySelector('.count');
     row.classList.toggle('done',s.done);row.classList.toggle('pop',s.done);
@@ -2947,10 +2974,12 @@ document.addEventListener('input',e=>{
     else if(k==='date'&&t.value){const o=new Date(wed.date),d=new Date(t.value+'T00:00');if(!isNaN(d)){d.setHours(o.getHours(),o.getMinutes(),0,0);wed.date=d.getTime()}}}
   if(e.target.id==='search')filterList();
   if(e.target.id==='cKg'||e.target.id==='cReps'){calc[e.target.id==='cKg'?'kg':'reps']=e.target.value;$('#calcOut').innerHTML=calcOut()}
-  const d=e.target.dataset;if(d.k&&draft){draft.ex[d.i].sets[d.j][d.k]=e.target.value;keep()}});
+  const d=e.target.dataset;if(d.k&&draft){const x=draft.ex[d.i];x.sets[d.j][d.k]=d.k==='kg'?barTotal(x.name,e.target.value):e.target.value;keep()}});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='pName'){write('settings',{...goals(),name:t.value.trim().slice(0,20)||'Atleta'});t.blur()}
+  if(t.dataset.bar)barSet(t.dataset.bar,t.value);
+  if(t.id==='barAdd'&&t.value){barSet(t.value,goals().bars?.[t.value]??20);barPage()}
   if(t.id==='imp'&&t.files[0]){importData(t.files[0]);t.value=''}
   if(t.id==='cEx'){calc.n=t.value;$('#calcOut').innerHTML=calcOut()}
   if(t.id==='chartEx'){chartEx=t.value;t.blur();render()}
