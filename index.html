@@ -593,6 +593,8 @@ const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 // Chiede al browser di non cancellare i dati (Safari può farlo con le web app poco usate)
 try{navigator.storage?.persist?.()}catch{}
 let items=LS.get('ferro.items',{}),draft=LS.get('ferro.draft',null),col=null,sync='Collegamento al salvataggio…',tab=0,chartEx=null,armed=null;
+let SY=LS.get('ferro.sy',null);SY={cur:0,m:{},d:{},own:null,nick:'',last:0,ask:false,...(SY&&typeof SY==='object'?SY:{})};
+const syS=()=>LS.set('ferro.sy',SY);
 let open=0,mapMode='rank',fwin=30,builder=null,pickFor='draft';
 
 let itemsVer=0;const _ac={};
@@ -659,8 +661,9 @@ const fmt=n=>(Math.round(n*10)/10).toLocaleString('it-IT');
 let outbox=LS.get('ferro.outbox',{}),flushing=false,connecting=false,offNote=0;
 const saveOutbox=()=>LS.set('ferro.outbox',outbox);
 async function write(id,val){
+  const prev=items[id];
   if(val)items[id]=val;else delete items[id];
-  itemsVer++;LS.set('ferro.items',items);
+  itemsVer++;LS.set('ferro.items',items);syMark(id,prev,val);
   outbox[id]=val||null;saveOutbox();
   flush();
 }
@@ -1161,6 +1164,7 @@ ${PRO.admin?'<button class="switch" data-a="admOpen"><span>Amministrazione<br><s
 <button class="sech" data-a="setsec" data-v="Dati" aria-expanded="${setOpen.has('Dati')}"><span>Dati</span><i>›</i></button>
 <div class="secb${setOpen.has('Dati')?' open':''}"><div>
 <a class="switch" href="https://tartajack.github.io/ferro-gym-log/privacy.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;font-weight:700"><span>Privacy<br><span class="sub">Come vengono trattati i tuoi dati</span></span><b>›</b></a>
+${syArt()?'':`<button class="switch" data-a="syNow"><span>Sincronizza<br><span class="sub" id="sylb">${syLine()}</span></span><b>⟳</b></button>`}
 <button class="switch" data-a="demoOn"><span>Genera dati di prova<br><span class="sub">Allenamenti finti per provare l'app</span></span><b>＋</b></button>
 <button class="switch" data-a="exportData"><span>Esporta i dati<br><span class="sub">Salva un backup di allenamenti e impostazioni</span></span><b>⇪</b></button>
 <label class="switch" for="imp"><span>Importa i dati<br><span class="sub">Ripristina da un backup di Ferro</span></span><b>⇩</b></label><input id="imp" type="file" accept="application/json,.json" hidden>
@@ -2095,7 +2099,7 @@ function todayCard(){
   if(t.length)return card(rest?'Oggi · extra nel giorno di riposo':'Oggi',t.map(x=>esc(x.name)).join(' + ')+' ✓',done());
   if(rest)return card('Oggi · giorno di riposo','Si recupera ☾',`<div class="sub" style="margin-top:4px">Si riparte ${nextTrainDay()}.</div>`);
   return card('Oggi','Ancora nessun allenamento','')}
-const bkDue=w=>!demoIds().length&&w.length>=5&&Date.now()-LS.get('ferro.bk',0)>14*864e5&&Date.now()>LS.get('ferro.bks',0);
+const bkDue=w=>!demoIds().length&&!(syOn()&&SY.last&&Date.now()-SY.last<7*864e5)&&w.length>=5&&Date.now()-LS.get('ferro.bk',0)>14*864e5&&Date.now()>LS.get('ferro.bks',0);
 function home(){
   const w=all('workout'),now=monday(Date.now()),week=w.filter(x=>x.date>=+now),g=goals(),l=level(),p=draft?null:suggest(),o=overall();
   const prs=week.reduce((a,x)=>a+(x.prs||0),0),run=week.some(x=>x.ex.some(e=>muscle(e)===6));
@@ -2426,6 +2430,77 @@ const sbUp=(table,conf,row)=>sbq(`/${table}?on_conflict=${conf}`,{method:'POST',
 const sbIns=(table,row)=>sbq('/'+table,{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)});
 const sbDel=path=>sbq(path,{method:'DELETE'});
 const sbRpc=(fn,args)=>sbq('/rpc/'+fn,{method:'POST',body:JSON.stringify(args)});
+/* ===== Sincronizzazione account tra dispositivi ===== */
+function syArt(){return !!(window.claude&&window.claude.use)}
+function syOn(){return !syArt()&&!!(sbS&&goals().fnick&&sbUid())}
+const syReal=id=>!String(id).startsWith('demo_'),SYT=['workout','weight','plan','settings'];
+let syBusy=false,syT=0,syErr='',syTry=0;
+function syKick(ms){try{clearTimeout(syT);if(!syOn())return;syT=setTimeout(()=>syRun(false),ms==null?2000:ms)}catch(e){}}
+function syMark(id,prev,val){try{
+  if(!syReal(id))return;
+  if(id==='settings'){const f=o=>{const c={...(o||{})};delete c.fnick;return JSON.stringify(c)};if(f(prev)===f(val))return}
+  SY.m[id]=Math.max(Date.now(),(SY.m[id]||0)+1);SY.d[id]=1;syS();syKick()}catch(e){}}
+const syLocalData=()=>Object.entries(items).some(([id,x])=>syReal(id)&&x&&['workout','weight','plan'].includes(x.type));
+function syAdopt(){SY.own=sbUid();SY.nick=goals().fnick||'';SY.cur=0;SY.ask=false;for(const id of Object.keys(items)){if(!syReal(id))continue;if(!SY.m[id])SY.m[id]=1;SY.d[id]=1}syS()}
+function syReplace(){const nick=goals().fnick||'';items={settings:{type:'settings',goal:80,weekly:4,fnick:nick}};itemsVer++;LS.set('ferro.items',items);SY={cur:0,m:{},d:{},own:sbUid(),nick,last:0,ask:false};syS()}
+function syApply(x){
+  if(!x||typeof x.id!=='string'||!/^[A-Za-z0-9_.-]{1,64}$/.test(x.id)||!syReal(x.id))return false;
+  const u=+x.u||0,lu=SY.m[x.id]||0;if(u<lu||(u===lu&&u>1))return false;
+  SY.m[x.id]=u;delete SY.d[x.id];
+  if(x.x){if(x.id==='settings'||!(x.id in items))return false;delete items[x.id];return true}
+  let d=x.d;if(!d||typeof d!=='object'||Array.isArray(d)||!SYT.includes(d.type))return false;
+  if(x.id==='settings')d={...d,fnick:goals().fnick||''};
+  items[x.id]=d;return true}
+async function syPull(){
+  let ch=false;
+  for(let i=0;i<40;i++){
+    const r=await sbRpc('sync_pull',{p_since:SY.cur,p_limit:200});
+    if(!r||!Array.isArray(r.docs))throw new Error('Risposta non valida');
+    for(const x of r.docs)if(syApply(x))ch=true;
+    SY.cur=+r.next||SY.cur;syS();
+    if(!r.more)break}
+  if(ch){itemsVer++;LS.set('ferro.items',items);if(!document.activeElement?.matches('input,select'))render()}
+}
+const syDoc=id=>{const o={id,u:SY.m[id]||1},v=items[id];if(v){let d=v;if(id==='settings'){d={...v};delete d.fnick}o.d=d}else o.x=true;return o};
+async function syPush(){
+  for(let g=0;g<400;g++){
+    const ids=Object.keys(SY.d).filter(syReal).slice(0,40);
+    if(!ids.length)break;
+    let docs=ids.map(syDoc);
+    try{await sbRpc('sync_push',{p_docs:docs})}
+    catch(e){
+      if(!(e.status>=400&&e.status<500)||e.status===401||e.status===429)throw e;
+      const bad=[];
+      for(const o of docs){try{await sbRpc('sync_push',{p_docs:[o]})}catch(e2){if(/non valido|violates|troppi dati/i.test(String(e2.message)))bad.push(o.id);else throw e2}}
+      bad.forEach(id=>delete SY.d[id]);
+    }
+    docs.forEach(o=>{if((SY.m[o.id]||1)===o.u)delete SY.d[o.id]});syS()}
+}
+async function syRun(manual){
+  if(syBusy||!syOn())return false;
+  if(demoIds().length){if(manual)toast('Con i dati di prova la sincronizzazione è in pausa');return false}
+  const me=sbUid();
+  if(SY.own!==me){
+    if(SY.own&&syLocalData()){if(manual||!SY.ask){SY.ask=true;syS();syAsk()}syBar();return false}
+    syAdopt()}
+  syBusy=true;syErr='';syBar();
+  try{await syPull();await syPush();SY.last=Date.now();syS();if(manual)toast('Sincronizzato')}
+  catch(e){syErr=String((e&&e.message)||e);if(manual)toast(/Failed to fetch|NetworkError|Load failed|lenta/i.test(syErr)?'Sei offline: riprovo appena torna la rete':'Sincronizzazione non riuscita, riprova')}
+  syBusy=false;syBar();return !syErr}
+function syLine(){
+  if(!sbS||!goals().fnick)return 'Accedi dalla scheda Amici per usare i dati su più dispositivi';
+  if(SY.ask&&SY.own!==sbUid())return 'In pausa: tocca per scegliere cosa fare';
+  if(syBusy)return 'Sincronizzazione in corso…';
+  const n=Object.keys(SY.d).filter(syReal).length;
+  if(syErr)return 'Non riuscita, riprova'+(n?` · ${n} da inviare`:'');
+  const w=SY.last?new Date(SY.last).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  return (w?'Ultima: '+w:'Mai sincronizzato')+(n?` · ${n} da inviare`:'')}
+function syBar(){const e=$('#sylb');if(e)e.textContent=syLine()}
+function syAsk(){
+  const nick=esc(goals().fnick||''),old=esc(SY.nick||'un altro account'),n=Object.keys(SY.d).filter(syReal).length;
+  sheet(`<div class="row sp"><h3>Cambio account</h3><button class="ghost" data-a="close">Chiudi</button></div><p class="sub">Su questo dispositivo ci sono dati di <b>${old}</b>. Cosa vuoi fare con l’account <b>${nick}</b>?</p>
+  <button class="${n?'ghost':'pri'} wide" data-a="syUse" style="margin-top:12px">Usa solo i dati di ${nick}</button><p class="sub" style="margin:6px 0 12px">Toglie da questo dispositivo i dati di ${old}.${n?` Attenzione: ${n} elementi non erano ancora sincronizzati e andrebbero persi.`:' Restano salvati nel suo account.'}</p>
+  <button class="${n?'pri':'ghost'} wide" data-a="syMerge">Unisci i dati di questo dispositivo</button><p class="sub" style="margin-top:6px">Li aggiunge all’account ${nick}.</p>`)}
 const frMsg=e=>/duplicate key|profiles_nick_lower/i.test((e.code||'')+' '+e.message)?'Questo nickname è già in uso: scegline un altro.':/crea prima il profilo/i.test(e.message)?'Crea prima il profilo Amici.':/captcha/i.test((e.code||'')+' '+e.message)?'Verifica anti-robot non riuscita. Riprova.':/anonymous|signups? not allowed|signup_disabled/i.test((e.code||'')+' '+e.message)?'L’accesso anonimo è disattivato su Supabase: attivalo in Authentication → Sign In / Providers.':e instanceof TypeError?'Connessione non riuscita. Riprova tra poco.':e.message;
 const ymd=d=>new Date(d).toLocaleDateString('sv'),dayMs=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getTime()};
 const wXp=w=>50+w.ex.reduce((b,e)=>b+e.sets.length*10,0)+(w.prs||0)*50;
@@ -2460,6 +2535,7 @@ async function frFetchG(t){
   if(t!==fr.t||gid!==fr.gid)return;
   fr.g=fr.gs[gid]={pr:pr.map(frSan),ch,sc};fr.gOf=gid}
 async function frLoad(){
+  syKick(800);
   const t=++fr.t;fr.busy=true;fr.err='';frBar();
   try{
     const ms=await sbq(`/members?select=group_id,groups(id,name,code,owner)&user_id=eq.${sbUid()}`);
@@ -2524,7 +2600,7 @@ function frChals(D,nick,mine,today){
 function frInner(){
   fr.skel=false;
   const head=t=>`<h1>${t}</h1>`;
-  if(!sbS||!goals().fnick){const lg=fr.mode==='in';return head('Amici e sfide')+`<div class="card"><p>Sfida i tuoi amici su volume, record e XP. Condividi solo nickname, livello, rank e punteggi delle sfide: gli allenamenti restano sul tuo telefono.</p><div class="row" style="gap:8px;margin-top:12px"><button class="${lg?'ghost':'pri'}" data-a="frMode" data-v="new" style="flex:1">Crea account</button><button class="${lg?'pri':'ghost'}" data-a="frMode" data-v="in" style="flex:1">Ho già un account</button></div><input id="fnick" placeholder="Il tuo nickname" maxlength="20" aria-label="Nickname" autocomplete="username" autocapitalize="none" value="${esc(goals().fnick||'')}" style="margin-top:12px"><input id="fpw" type="password" placeholder="Password" aria-label="Password" autocomplete="${lg?'current-password':'new-password'}" style="margin-top:10px">${lg?'':'<input id="fpw2" type="password" placeholder="Ripeti la password" aria-label="Ripeti la password" autocomplete="new-password" style="margin-top:10px"><p class="sub" style="margin-top:8px;font-size:12px">Almeno 8 caratteri. Ti serve per rientrare da un altro dispositivo o se perdi i dati dell’app. Più avanti potrai collegare l’email per recuperarla.</p>'}<button class="pri wide" data-a="${lg?'frLogin':'frStart'}" style="margin-top:12px">${lg?'Accedi':'Crea il profilo'}</button>${fr.err?`<p class="sub" style="margin-top:10px;color:#ff8a8a">${esc(fr.err)}</p>`:''}${fr.busy?'<p class="sub">Un attimo…</p>':''}</div>`}
+  if(!sbS||!goals().fnick){const lg=fr.mode==='in';return head('Amici e sfide')+`<div class="card"><p>Sfida i tuoi amici su volume, record e XP. Con gli amici condividi solo nickname, livello, rank e punteggi delle sfide. I tuoi allenamenti, il peso e le schede si salvano nel tuo account, privati, per usarli su più dispositivi.</p><div class="row" style="gap:8px;margin-top:12px"><button class="${lg?'ghost':'pri'}" data-a="frMode" data-v="new" style="flex:1">Crea account</button><button class="${lg?'pri':'ghost'}" data-a="frMode" data-v="in" style="flex:1">Ho già un account</button></div><input id="fnick" placeholder="Il tuo nickname" maxlength="20" aria-label="Nickname" autocomplete="username" autocapitalize="none" value="${esc(goals().fnick||'')}" style="margin-top:12px"><input id="fpw" type="password" placeholder="Password" aria-label="Password" autocomplete="${lg?'current-password':'new-password'}" style="margin-top:10px">${lg?'':'<input id="fpw2" type="password" placeholder="Ripeti la password" aria-label="Ripeti la password" autocomplete="new-password" style="margin-top:10px"><p class="sub" style="margin-top:8px;font-size:12px">Almeno 8 caratteri. Ti serve per rientrare da un altro dispositivo o se perdi i dati dell’app. Più avanti potrai collegare l’email per recuperarla.</p>'}<button class="pri wide" data-a="${lg?'frLogin':'frStart'}" style="margin-top:12px">${lg?'Accedi':'Crea il profilo'}</button>${fr.err?`<p class="sub" style="margin-top:10px;color:#ff8a8a">${esc(fr.err)}</p>`:''}${fr.busy?'<p class="sub">Un attimo…</p>':''}</div>`}
   const err=fr.err?`<div class="card" style="border:1px solid #ff8a8a66"><p>${esc(fr.err)}</p><button class="ghost" data-a="frRefresh">Riprova</button></div>`:'',busy='';
   const g=fr.groups.find(x=>x.id===fr.gid);
   if(!g){
@@ -2535,7 +2611,7 @@ ${!fr.loaded&&!fr.groups.length&&!fr.err?(fr.skel=true,'<div class="sk"></div><d
 <div class="card"><h3>Crea un gruppo</h3><div class="row" style="margin-top:8px"><input id="fgn" placeholder="Nome del gruppo" maxlength="30" aria-label="Nome del gruppo"><button class="pri" data-a="frNew">Crea</button></div></div>
 <div class="card"><h3>Entra con un codice</h3><div class="row" style="margin-top:8px"><input id="fgc" placeholder="Codice di 6 caratteri" maxlength="6" autocapitalize="characters" aria-label="Codice gruppo"><button class="pri" data-a="frJoin">Entra</button></div></div>
 ${PRO.pw===false?'<div class="card" style="border:1px solid var(--acc)"><h3>Proteggi il tuo account</h3><p class="sub">Imposta una password per poter rientrare da un altro dispositivo o se perdi i dati.</p><button class="pri wide" data-a="pwPage" style="margin-top:8px">Imposta password</button></div>':''}
-<div class="card"><h3>Il tuo profilo</h3><p class="sub">Cancella il tuo profilo, i gruppi che hai creato e i tuoi punteggi dai server. Gli allenamenti sul telefono restano.</p><button class="ghost wide" data-a="frDelAcct" style="margin-top:8px">${fr.arm==='acct'?'Tocca di nuovo per confermare':'Elimina il mio profilo amici'}</button><button class="ghost wide" data-a="frLogout" style="margin-top:8px">${fr.arm==='out'?'Tocca di nuovo per uscire':'Esci da questo dispositivo'}</button></div>`}
+<div class="card"><h3>Il tuo profilo</h3><p class="sub">Cancella dai server il tuo profilo, i gruppi che hai creato, i punteggi e gli allenamenti salvati nell’account. Gli allenamenti sul telefono restano.</p><button class="ghost wide" data-a="frDelAcct" style="margin-top:8px">${fr.arm==='acct'?'Tocca di nuovo per confermare':'Elimina il mio profilo amici'}</button><button class="ghost wide" data-a="frLogout" style="margin-top:8px">${fr.arm==='out'?'Tocca di nuovo per uscire':'Esci da questo dispositivo'}</button></div>`}
   const D=fr.g;
   const nick=id=>{const p=D&&D.pr.find(x=>x.id===id);return p?p.nick:'Atleta'},mine=g.owner===sbUid();
   let body='';
@@ -2606,6 +2682,9 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   begin:d=>{closeSheet();if(PLANS[d.v])A.start(d);else A.mine(d);keep();go(1);return false},
   demoOff:()=>{demo(false);return false},
   bkLater:()=>{LS.set('ferro.bks',Date.now()+7*864e5)},
+  syNow:()=>{if(!syOn()){toast('Accedi dalla scheda Amici');return false}syRun(true);return false},
+  syUse:()=>{syReplace();closeSheet();syRun(true);render();return false},
+  syMerge:()=>{syAdopt();closeSheet();syRun(true);return false},
   demoOn:()=>{demo(true);return false},
   stMore:()=>{stLim+=40},
   paywall:()=>{paywall();$('#sheet').scrollTop=0;return false},
@@ -2644,7 +2723,8 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
       await write('settings',{...goals(),fnick:(pr[0]&&pr[0].nick)||n});proLoad()},false).then(()=>{if(sbS&&goals().fnick)frLoad()});return false},
   frLogout:()=>{if(PRO.pw!==true){toast('Imposta prima una password, altrimenti non potresti rientrare');pwPage();return false}
     if(fr.arm!=='out'){fr.arm='out';frDraw();return false}fr.arm='';
-    sbSave(null);write('settings',{...goals(),fnick:''});fr.groups=[];fr.gs={};fr.g=null;fr.gid=null;fr.gOf=null;fr.loaded=false;fr.mode='in';LS.set('ferro.frc',null);PRO={on:false,until:null,admin:false};LS.set('ferro.pro',PRO);toast('Sei uscito da questo dispositivo');render();return false},
+    const out=()=>{sbSave(null);write('settings',{...goals(),fnick:''});fr.groups=[];fr.gs={};fr.g=null;fr.gid=null;fr.gOf=null;fr.loaded=false;fr.mode='in';LS.set('ferro.frc',null);PRO={on:false,until:null,admin:false};LS.set('ferro.pro',PRO);toast('Sei uscito da questo dispositivo');render()};
+    if(syOn()&&Object.keys(SY.d).some(syReal)){toast('Sincronizzo prima di uscire…');syRun(false).then(out,out)}else out();return false},
   pwPage:()=>{pwPage();return false},
   pwSave:async()=>{const a=$('#pw1').value||'',b=$('#pw2').value||'';if(a.length<8)return toast('La password deve avere almeno 8 caratteri'),false;if(a!==b)return toast('Le due password non coincidono'),false;
     try{await sbRpc('set_password',{p_pw:a});PRO.pw=true;LS.set('ferro.pro',PRO);toast('Password salvata');themes();render()}catch(e){toast(frMsg(e))}return false},
@@ -2656,7 +2736,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   frVs:d=>{fr.vs=fr.vs===d.v?null:d.v;fr.vsNew=!!fr.vs;frDraw();if(fr.vs)requestAnimationFrame(()=>{const e=$('#frvs');e&&e.scrollIntoView({behavior:'smooth',block:'start'})});return false},
   frHome:()=>{fr.gid=null;fr.form=false;fr.arm='';fr.vs=null;fr.anim=true;fr.last='';fr.g=null;fr.gOf=null;frDraw();frLoad();scrollTo({top:0,behavior:'smooth'});return false},
   frDelAcct:()=>{if(fr.arm!=='acct'){fr.arm='acct';frDraw();return false}fr.arm='';
-    frDo(async()=>{await sbRpc('delete_my_account',{});sbSave(null);await write('settings',{...goals(),fnick:''});fr.groups=[];fr.gs={};fr.g=null;fr.gid=null;fr.gOf=null;fr.loaded=false;LS.set('ferro.frc',null);toast('Profilo eliminato')},false);return false},
+    frDo(async()=>{await sbRpc('delete_my_account',{});sbSave(null);SY.own=null;SY.cur=0;SY.d={};SY.nick='';SY.ask=false;syS();await write('settings',{...goals(),fnick:''});fr.groups=[];fr.gs={};fr.g=null;fr.gid=null;fr.gOf=null;fr.loaded=false;LS.set('ferro.frc',null);toast('Profilo eliminato')},false);return false},
   frRefresh:()=>{frLoad();return false},
   frForm:()=>{fr.form=!fr.form;frDraw();return false},
   frMk:()=>{const k=$('#chk').value,e=$('#che').value,days=+$('#chd').value,t=($('#cht').value||'').trim()||(FRK[k]+(k==='lift'?' '+e:''));
@@ -2823,6 +2903,10 @@ function touchEnd(e){
 }
 addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchEnd);
 render();if(goals().greet!==false)welcome();connect();
+syKick(1500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-syTry>20000){syTry=Date.now();syKick(300)}});
+addEventListener('online',()=>syKick(500));
+setInterval(()=>{if(document.visibilityState==='visible')syKick(0)},90000);
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 
 /* Effetto 3D e parallasse: inclinazione col dito/mouse o col giroscopio */
