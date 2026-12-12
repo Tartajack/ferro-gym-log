@@ -1637,9 +1637,14 @@ const EXD={
 'Woodchopper ai cavi':{ma:['abs','delt'],face:[1,0],leg:1,mus:['Obliqui','Addominali','Deltoidi'],vb:'80 -6 150 178',st:exFl+exFoot,
  f:a=>{const S=[140,52],Hh=[S[0]+14-22*a,S[1]-34+78*a],E=exIK(S,Hh,24,24,1);
   return [exB(exP([140,170],[142,132],[140,94]),9),exB(exP([140,94],S),13),exB(exP(S,E,Hh),7),exH([141,36],9),exB(exP(Hh,[222,0]),1.6),exM(exP(exL([140,94],S,.1),exL([140,94],S,.7)),8,.2+.7*a),exM('M144 50L144.1 50',8,.2+.5*a),exR(Hh,6)]}},
-'Russian twist':{ma:['abs'],face:[1,0],tl:exTl,nh:1,mus:['Obliqui','Addominali'],vb:'60 96 150 82',st:exFl,
- f:a=>{const H=[118,160],S=[H[0]-24,H[1]-34],K=[148,134],A=[171,164],sw=Math.sin(2*Math.PI*3*a),Hh=[S[0]+24+16*sw,S[1]+12],E=exIK(S,Hh,24,24,1);
-  return [exB(exP(A,K,H),9),exB(exP(H,S),13),exB(exP(S,E,Hh),7),exH([S[0]-9,S[1]-11],9),exM(exP(exL(H,S,.1),exL(H,S,.7)),8,.35+.5*Math.abs(sw)),exR(Hh,9)]}},
+'Russian twist':{tl:exTl,nh:1,mus:['Obliqui','Addominali'],vb:'84 78 112 100',st:exFl,
+ f:a=>{const C=exCol,sw=Math.sin(2*Math.PI*3*a),sh=5*sw,o=[],HL=[134,164],HR=[146,164],KL=[130,138],KR=[150,138],AL=[134,160],AR=[146,160],T=[140+sh,114];
+  o.push(exCap(HL,HR,9,9,C.pa),exCap([140,162],T,11,13,C.sh),exCap([140+sh,104],[140+sh,114],4.6,4.8,C.sk),exDot([140+sh*1.2,91],10,C.hair),exH([140+sh*1.2,94],8.6),exDot([136.5+sh*1.2,94],1.1,'#2b3048'),exDot([143.5+sh*1.2,94],1.1,'#2b3048'));
+  [[HL,KL,AL,-1],[HR,KR,AR,1]].forEach(([H,K,A,s])=>{o.push(exCap(H,K,8.4,7,C.pa),exCap(K,A,5.8,4.6,C.sk),exCap([A[0]-4,A[1]+1],[A[0]+4,A[1]+1],4.4,4.4,C.shoe))});
+  const bx=140+24*sw,by=124+3*Math.abs(sw),mu=[exMus(exEll([127,128],3.5,9,Math.PI/2,10),.2+.7*Math.max(0,-sw)),exMus(exEll([153,128],3.5,9,Math.PI/2,10),.2+.7*Math.max(0,sw))];
+  [-1,1].forEach(s=>{const S=[140+s*13+sh,112],Hh=[bx+s*5,by],E=exIK(S,Hh,22,22,-s);o.push(exCap(S,E,5.4,4.6,C.sh),exCap(E,Hh,4.4,3.6,C.sk))});
+  o.push(exDot([bx,by],9.5,'#d23a3a'),exDot([bx-3,by-3],3,'#ff9a9a',.7));
+  return [...mu,...o]}},
 'Mountain climber':{fm:[0,1],ma:['abs','hipflex'],face:[1,.35],tl:exTl,nh:1,mus:['Addominali','Flessori anca','Spalle'],vb:'56 90 170 90',st:exFl,
  f:a=>{const r=Math.PI/180,P=2*Math.PI*2*a,S=[86,114],d=[.9,.44],H=[S[0]+42*d[0],S[1]+42*d[1]],K=[H[0]+38*d[0],H[1]+38*d[1]],A=[K[0]+38*d[0],K[1]+38*d[1]],s=(1+Math.sin(P))/2,ph=(26+44*s)*r,ps=(26-41*s)*r,K2=[H[0]+38*Math.cos(ph),H[1]+38*Math.sin(ph)],A2=[K2[0]+38*Math.cos(ps),K2[1]+38*Math.sin(ps)];
   return [exB(exP(H,K,A),9),exB(exP(H,K2,A2),9),exB(exP(H,S),13),exB(exP(S,[86,160]),7),exH([S[0]-10,S[1]-9],9),exM(exP(exL(H,S,.1),exL(H,S,.8)),8,.3+.5*s),exM(exP(H,K2),8,.2+.7*s)]}},
@@ -1664,9 +1669,15 @@ const EXD={
 'Vogatore':{ma:['quad','lat'],face:[1,0],tl:exTl,nh:1,mus:['Quadricipiti','Gran dorsale','Glutei'],vb:'70 70 190 110',st:exFl+'<g stroke="#8892b0" stroke-linecap="round" fill="none"><path d="M70 164L226 164" stroke-width="4"/><circle cx="228" cy="150" r="14" stroke-width="4" opacity=".7"/><path d="M200 152L212 170" stroke-width="5"/></g>',
  f:a=>{const r=Math.PI/180,ee=t=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,t))),u=a<.4?ee(a/.4):1-ee((a-.4)/.6),F=[204,146],H=[164-34*u,148],K=exIK(H,F,38,38,-1),tau=(25-55*u)*r,S=[H[0]+42*Math.sin(tau),H[1]-42*Math.cos(tau)],w=Math.min(1,Math.max(0,(u-.3)/.7)),Hh=[S[0]+30-14*w,S[1]+30+6*w],E=exIK(S,Hh,24,24,1),op=a<.45?.25+.65*Math.sin(Math.PI*a/.45):.25;
   return [exB(exP(H,K,F),9),exB(exP(H,S),13),exB(exP(S,E,Hh),7),exH([S[0]+13*Math.sin(tau-.2),S[1]-13*Math.cos(tau-.2)],9),exB(exP(Hh,[226,150]),1.6),exM(exP(exL(H,K,.15),exL(H,K,.9)),8,op),exM(exP(exL(H,S,.3),exL(H,S,.85)),8,op),exR(Hh,5)]}},
-'Salto con la corda':{ma:['calf'],face:[1,0],tl:exTl,nh:1,mus:['Polpacci','Avambracci'],vb:'70 -4 160 184',st:exFl,
- f:a=>{const N=2*Math.PI*4*a,u=9*Math.abs(Math.sin(N/2)),S=[140,52-u],Hh=[S[0]+16+3*Math.cos(N),S[1]+32+3*Math.sin(N)],E=exIK(S,Hh,24,24,1),K=[142,132-u],A=[140,170-1.4*u],rp=Array.from({length:14},(_,i)=>{const q=N+i*(270*Math.PI/180)/13;return [Hh[0]+34*Math.sin(q),Hh[1]-78*Math.cos(q)]});
-  return [exB(exP(A,K,[140,94-u]),9),exB(exP([140,94-u],S),13),exB(exP(S,E,Hh),7),exH([141,36-u],9),...rp.slice(1).map((p,i)=>exB(exP(rp[i],p),1.6)),exM(exP(exL(K,A,.15),exL(K,A,.75)),9,.3+.6*u/9)]}},
+'Salto con la corda':{tl:exTl,nh:1,mus:['Polpacci','Avambracci'],vb:'60 6 160 172',st:exFl,
+ f:a=>{const C=exCol,ph=2*Math.PI*4*a,u=8*Math.pow(Math.max(0,-Math.cos(ph)),2),o=[],HL=[132,100-u],HR=[148,100-u],KL=[131,136-u],KR=[149,136-u],AL=[130,168-u],AR=[150,168-u];
+  [[HL,KL,AL,-1],[HR,KR,AR,1]].forEach(([H,K,A,s])=>{o.push(exCap(A,K,5,6.4,C.sk),exCap([A[0]+s*1,A[1]+3],[A[0]+s*5,A[1]+3.6],4.6,4,C.shoe),exCap(K,H,6.8,8.6,C.pa))});
+  o.push(exCap(HL,HR,9,9,C.pa),exCap([140,100-u],[140,58-u],10.5,13,C.sh),exCap([140,48-u],[140,58-u],4.6,4.8,C.sk),exDot([140,36-u],10,C.hair),exH([140,39-u],8.6),exDot([136.5,39-u],1.1,'#2b3048'),exDot([143.5,39-u],1.1,'#2b3048'));
+  const hy=94-u,d=74*Math.cos(ph),rope=Array.from({length:13},(_,i)=>{const t=-1+i/6;return [140+28*t*(1+.55*(1-t*t)),hy-d*(1-t*t)]});
+  [-1,1].forEach(s=>{const S=[140+s*13,58-u],Hh=[140+s*28,hy],E=exIK(S,Hh,24,24,-s);o.push(exCap(S,E,5.6,4.7,C.sh),exCap(E,Hh,4.4,3.6,C.sk),exDot(Hh,4,C.sk),exCap([Hh[0],Hh[1]-6],[Hh[0],Hh[1]+6],2.6,2.6,'#59607d'))});
+  const rp=rope.slice(1).map((p,i)=>exCap(rope[i],p,1.1,1.1,'#8892b0'));
+  const mu=[-1,1].map(s=>exMus(exEll(exL(s<0?KL:KR,s<0?AL:AR,.45),9,3.8,Math.PI/2,10),.3+.6*u/8));
+  return [...rp,...o,...mu]}},
 'Ellittica':{ma:['quad','calf'],face:[1,0],tl:exTl,nh:1,mus:['Quadricipiti','Glutei','Polpacci'],vb:'80 10 140 168',st:exFl+'<g stroke="#8892b0" stroke-linecap="round" fill="none"><path d="M96 168L190 168" stroke-width="5"/><path d="M196 168L196 50L172 50" stroke-width="4"/></g>',
  f:a=>{const P=2*Math.PI*3*a,H=[140,94],S=[140,52],pd=ph=>[140+22*Math.cos(ph),162-5*Math.sin(ph)],A1=pd(P),A2=pd(P+Math.PI),K1=exIK(H,A1,38,38,-1),K2=exIK(H,A2,38,38,-1),h1=[S[0]+14+10*Math.sin(P),S[1]+28],h2=[S[0]+14-10*Math.sin(P),S[1]+28],E1=exIK(S,h1,24,24,1),E2=exIK(S,h2,24,24,1);
   return [exB(exP(H,K2,A2),9),exB(exP(S,E2,h2),7),exB(exP(H,S),13),exB(exP(H,K1,A1),9),exH([141,36],9),exB(exP(S,E1,h1),7),exM(exP(exL(H,K1,.15),exL(H,K1,.9)),8,.3+.5*Math.abs(Math.sin(P))),exM(exP(exL(K1,A1,.1),exL(K1,A1,.6)),5,.25+.5*Math.abs(Math.cos(P)))]}},
