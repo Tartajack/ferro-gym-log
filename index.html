@@ -1488,7 +1488,7 @@ function b3Loop(now){B3.loop=0;if(!B3.cv||!B3.cv.isConnected||document.hidden)re
   if(B3.it){const q=Math.min(1,(now-B3.it)/1100),e=1-(1-q)**3;B3.yaw=B3.y0+(B3.y1-B3.y0)*e;if(q<1)more=true;else B3.it=0}
   if(B3.zt){const z=B3.zt,q=Math.min(1,(now-z.s)/z.d),e=1-(1-q)**3;B3.zoom=z.z0+(z.z1-z.z0)*e;B3.ty=z.t0+(z.t1-z.t0)*e;if(q<1)more=true;else B3.zt=0}
   if(B3.vy){const dt=B3.vt?Math.min(50,now-B3.vt):16;B3.vt=now;B3.yaw+=B3.vy*dt;B3.vy*=Math.exp(-dt/220);if(Math.abs(B3.vy)<.00008)B3.vy=0;else more=true}
-  if(B3.sel>=0&&!B3.rm&&B3.ps){const t=(now-B3.ps)/1000;if(t<4.8){B3.pu=.5-.5*Math.cos(t*Math.PI*2/1.2);more=true}else{B3.pu=0;B3.ps=0}}else B3.pu=0;
+  if(B3.sel>=0&&!B3.rm&&B3.ps){const t=(now-B3.ps)/1000;B3.pu=.5-.5*Math.cos(t*Math.PI*2/1.2);more=true}else B3.pu=0;
   b3Draw();if(more)b3Go()}
 function b3Turn(back){const t0=B3.yaw,t1=back?Math.PI+.25:.35,k=Math.round((t0-t1)/(2*Math.PI));const tg=t1+k*2*Math.PI,st=performance.now();
   const f=n=>{const q=Math.min(1,(n-st)/450),e=q<.5?2*q*q:1-(-2*q+2)**2/2;B3.yaw=t0+(tg-t0)*e;b3Draw();if(q<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
