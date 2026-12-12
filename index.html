@@ -36,6 +36,7 @@ button:active{transform:scale(.93)}
 button.pri{background:var(--acc);color:#fff}button.wide{width:100%;margin-top:12px;padding:14px}
 button.ghost{background:none;color:var(--mute);padding:8px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#sheet:focus{outline:0}
 input,select{font:600 16px var(--fb);color:var(--ink);background:var(--bg);border:1.5px solid transparent;border-radius:12px;padding:10px;width:100%;min-width:0}
 input:focus{border-color:var(--acc);outline:0}
 .hero{background:linear-gradient(135deg,#3b3ee0,#6a45e8);color:#fff}
@@ -708,6 +709,8 @@ async function connect(){
 addEventListener('online',()=>{col?flush():connect()});
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e.t);e.t=setTimeout(()=>e.classList.remove('on'),2800)}
+let _errT=0;const _onErr=m=>{m=String(m||'');if(/Failed to fetch|NetworkError|Load failed|Connessione lenta|ResizeObserver|^Script error/i.test(m))return;try{localStorage.setItem('ferro.lasterr',JSON.stringify({m:m.slice(0,300),t:Date.now()}))}catch(e){}if(Date.now()-_errT>5000){_errT=Date.now();toast('Qualcosa non ha funzionato. Riprova.')}};
+addEventListener('error',e=>_onErr(e.message));addEventListener('unhandledrejection',e=>_onErr(e.reason&&e.reason.message||e.reason));
 const HEAVY=['Squat','Front squat','Stacco da terra','Stacco sumo','Rack pull','Panca piana','Military press','Rematore bilanciere','Pendlay row','Hip thrust'];
 const MID=/panca|chest press|trazioni|chin-up|lat machine|row|rematore|pulley|press|dip|leg press|hack|squat|stacco|affondi|step-up|lento/i;
 const restFor=e=>goals().rest?.[e.name]??(HEAVY.includes(e.name)?180:muscle(e)===4?60:MID.test(e.name)&&!/french|pallof|curl/i.test(e.name)?120:90);
@@ -2117,8 +2120,9 @@ const NAV=[];
 function sheet(html,kind=''){const el=$('#sheet'),was=document.body.classList.contains('sheet'),prev=sheetKind;let back=null;
   if(!was)NAV.length=0;
   else if(prev!==kind){const top=NAV[NAV.length-1];if(top&&top.k===kind)back=NAV.pop().y;else NAV.push({k:prev,y:el.scrollTop})}
-  sheetKind=kind;el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='calc'||kind==='profile'||kind==='badge'||kind==='chal'||kind==='exguide'||kind==='exview'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');if(was&&prev!==kind){el.scrollTop=back??0;if(back!=null)requestAnimationFrame(()=>{el.scrollTop=back})}queueMicrotask(syncNav)}
-const closeSheet=()=>{sheetKind='';NAV.length=0;$('#sheet').style.transform='';document.body.classList.remove('sheet');queueMicrotask(syncNav)};
+  sheetKind=kind;el.classList.toggle('full',kind==='welcome'||kind==='skins'||kind==='calc'||kind==='profile'||kind==='badge'||kind==='chal'||kind==='exguide'||kind==='exview'||kind==='muscle'||kind==='xp');el.innerHTML=html;el.style.transform='';document.body.classList.add('sheet');if(!was)sheetOpener=document.activeElement;if(!was||prev!==kind){el.tabIndex=-1;try{el.focus({preventScroll:true})}catch(e){}}if(was&&prev!==kind){el.scrollTop=back??0;if(back!=null)requestAnimationFrame(()=>{el.scrollTop=back})}queueMicrotask(syncNav)}
+let sheetOpener=null;const closeSheet=()=>{const op=sheetOpener;sheetOpener=null;sheetKind='';NAV.length=0;$('#sheet').style.transform='';document.body.classList.remove('sheet');queueMicrotask(syncNav);if(op&&op.isConnected&&op.focus)try{op.focus({preventScroll:true})}catch(e){}};
+addEventListener('keydown',e=>{if(!document.body.classList.contains('sheet'))return;const el=$('#sheet');if(e.key==='Escape'){closeSheet();return}if(e.key!=='Tab')return;const f=[...el.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&!x.hidden&&x.offsetParent!==null);if(!f.length){e.preventDefault();return}const a=document.activeElement,i=f.indexOf(a);if(!el.contains(a)){e.preventDefault();f[0].focus()}else if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}});
 function picker(){
   sheet(`<div class="row sp"><h3>Aggiungi esercizio</h3><button class="ghost" data-a="${pickFor==='plan'||pickFor==='wedit'?'back':'close'}">Chiudi</button></div>${pickFor==='draft'?'':''}<input id="search" placeholder="Cerca" aria-label="Cerca esercizio" style="margin-top:8px"><div class="chips">${['Tutti',...MUS].map((m,i)=>`<button class="${i?'':'on'}" data-a="chip" data-v="${i-1}">${m}</button>`).join('')}</div>
   ${known().sort((a,b)=>a[1]-b[1]).map(([n,m])=>`<button class="item" data-a="add" data-v="${esc(n)}" data-m="${m}"><span>${esc(n)}</span><span class="sub">${MUS[m]}</span></button>`).join('')}
@@ -2220,7 +2224,7 @@ let ADM={t:null,exp:0};
 const B64={enc:u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dec:s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}};
 async function pkCall(b){
   const t=await sbTok();if(!t)throw new Error('Accesso scaduto: accedi di nuovo dalla scheda Amici');
-  const r=await fetch(SB_URL+'/functions/v1/admin-passkey',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b)});
+  const r=await fetch(SB_URL+'/functions/v1/admin-passkey',{signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined,method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(b)});
   let j=null;try{j=await r.json()}catch(e){}
   if(!r.ok)throw new Error((j&&j.error)||('Errore '+r.status));return j}
 const pkErr=e=>e&&(e.name==='NotAllowedError'||e.name==='AbortError')?'Operazione annullata':(e&&e.name==='InvalidStateError'?'Questo dispositivo è già registrato':(e&&e.message)||'Errore');
@@ -2368,7 +2372,7 @@ const sbUid=()=>sbS&&(sbS.cu||sbS.uid);
 const sbSave=v=>{sbS=v;try{v?localStorage.setItem('ferro.sb',JSON.stringify(v)):localStorage.removeItem('ferro.sb')}catch(e){}};
 const sbSess=j=>({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,uid:(j.user&&j.user.id)||(sbS&&sbS.uid),cu:(sbS&&sbS.cu)||undefined});
 async function sbRaw(path,o={},tok){
-  const r=await fetch(SB_URL+path,{...o,headers:{apikey:SB_KEY,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{}),...(o.headers||{})}});
+  let r;try{r=await fetch(SB_URL+path,{signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined,...o,headers:{apikey:SB_KEY,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{}),...(o.headers||{})}})}catch(e){if(e&&(e.name==='TimeoutError'||e.name==='AbortError')){const er=new Error('Connessione lenta, riprova');er.status=0;throw er}throw e}
   let j=null;try{j=await r.json()}catch(e){}
   if(!r.ok){const er=new Error((j&&(j.message||j.msg||j.error_description||j.error))||('Errore '+r.status));er.status=r.status;er.code=j&&(j.error_code||j.code);throw er}
   return j}
