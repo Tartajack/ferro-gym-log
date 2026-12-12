@@ -628,7 +628,7 @@ function closePMenu(){const m=$('#pmenu');if(m)m.remove();pmenuKey=null}
 function openPMenu(el,key){
   closePMenu();pmenuKey=key;
   const r=el.getBoundingClientRect(),m=document.createElement('div');m.id='pmenu';m.setAttribute('role','menu');
-  m.innerHTML=`<button role="menuitem" data-a="planDup" data-v="${esc(key)}">Duplica</button><button role="menuitem" data-a="planRen" data-v="${esc(key)}">Rinomina</button>`;
+  m.innerHTML=`<button role="menuitem" data-a="planDup" data-v="${esc(key)}">Duplica</button><button role="menuitem" data-a="planRen" data-v="${esc(key)}">Rinomina</button><button role="menuitem" data-a="plShareMenu" data-v="${esc(key)}">Condividi</button>`;
   m.style.cssText='position:fixed;z-index:60;min-width:150px;background:var(--card);color:var(--ink,inherit);border-radius:16px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:grid;gap:2px';
   document.body.appendChild(m);
   const w=m.offsetWidth,h=m.offsetHeight;
@@ -2220,7 +2220,7 @@ document.addEventListener('click',e=>{if(Date.now()-noClick<450&&!e.target.close
 function editor(){
   sheet(`<div class="row sp"><h3>${builder.id?'Modifica scheda':'La tua scheda'}</h3><button class="ghost" data-a="close">Chiudi</button></div><input id="pname" placeholder="Nome, es. Giorno A" aria-label="Nome scheda" value="${esc(builder.name)}" style="margin-top:8px">
   <p class="sub" style="margin-top:10px">Tieni premuto un esercizio per spostarlo.</p>${builder.id||builder.ex.length?'':`<p class="sub" style="margin-top:12px">Parti da una scheda pronta:</p><div class="tplrow">${Object.entries(PLANS).filter(([,l])=>l.length).map(([n])=>`<button data-a="tpl" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`}<div data-scope="plan">${builder.ex.map((e,i)=>`<div class="item row" data-item style="padding:10px;border-radius:14px;gap:6px"><span class="arrows"><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="-1" aria-label="Sposta su">▲</button><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="1" aria-label="Sposta giù">▼</button></span><span style="flex:1;min-width:0"><b>${esc(e.name)}</b><br><span class="sub">${e.n} serie${dbShort(e.name)}</span></span><button data-a="sets" data-i="${i}" data-v="-1" aria-label="Meno serie">−</button><button data-a="sets" data-i="${i}" data-v="1" aria-label="Più serie">+</button><button class="ghost" data-a="drop" data-i="${i}" aria-label="Rimuovi">✕</button></div>`).join('')}</div>
-  <button class="wide" data-a="pickPlan">+ Aggiungi esercizio</button><button class="pri wide" data-a="savePlan">Salva scheda</button>${builder.id?`<button class="ghost wide" data-a="delPlan">${armed==='plan'?'Tocca per eliminare':'Elimina scheda'}</button>`:''}`,'edit')
+  <button class="wide" data-a="pickPlan">+ Aggiungi esercizio</button><button class="pri wide" data-a="savePlan">Salva scheda</button>${builder.id?`<button class="ghost wide" data-a="plShareEd">Condividi con un codice</button><button class="ghost wide" data-a="delPlan">${armed==='plan'?'Tocca per eliminare':'Elimina scheda'}</button>`:''}`,'edit')
 }
 function addExercise(name,m){
   if(pickFor==='wedit'){wed.ex.push({name,m,sets:[{kg:'',reps:''}]});workoutEditor()}
@@ -2517,6 +2517,33 @@ function syAsk(){
   sheet(`<div class="row sp"><h3>Cambio account</h3><button class="ghost" data-a="close">Chiudi</button></div><p class="sub">Su questo dispositivo ci sono dati di <b>${old}</b>. Cosa vuoi fare con l’account <b>${nick}</b>?</p>
   <button class="${n?'ghost':'pri'} wide" data-a="syUse" style="margin-top:12px">Usa solo i dati di ${nick}</button><p class="sub" style="margin:6px 0 12px">Toglie da questo dispositivo i dati di ${old}.${n?` Attenzione: ${n} elementi non erano ancora sincronizzati e andrebbero persi.`:' Restano salvati nel suo account.'}</p>
   <button class="${n?'pri':'ghost'} wide" data-a="syMerge">Unisci i dati di questo dispositivo</button><p class="sub" style="margin-top:6px">Li aggiunge all’account ${nick}.</p>`)}
+/* ===== Condivisione schede ===== */
+const psh={key:'',L:false,arm:false,vw:null,list:null,busy:false};
+const planSh=k=>(goals().planShares||{})[k]||null;
+function plSetSh(k,v){const ps={...(goals().planShares||{})};if(v)ps[k]=v;else delete ps[k];write('settings',{...goals(),planShares:ps})}
+function planSnap(k){
+  if(PLANS[k]&&PLANS[k].length)return{name:PN(k),ex:PLANS[k].map(n=>{const m=EX[n]??4;return{name:n,m,n:m===6?1:3}})};
+  const p=items[k];return p&&p.type==='plan'&&Array.isArray(p.ex)&&p.ex.length?{name:p.name,ex:p.ex.map(e=>({name:e.name,m:e.m??EX[e.name]??4,n:e.n||3}))}:null}
+function plClip(t,ok){if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast(ok),()=>toast(t));else toast(t)}
+async function plShDo(fn){if(psh.busy)return;psh.busy=true;try{await fn()}catch(e){toast(frMsg(e))}psh.busy=false;if(psh.key&&sheetKind==='plsh')plShSheet()}
+function plShSheet(){
+  const k=psh.key,sn=planSnap(k);if(!sn){closeSheet();return}
+  const ok=!!(sbS&&goals().fnick),sh=planSh(k),L=sh?sh.listed:psh.L;
+  const sw=`<button class="switch" role="switch" aria-checked="${!!L}" data-a="plListed" style="width:100%;margin-top:12px"><span>Visibile agli amici<br><span class="sub">La vedono e la copiano i membri dei tuoi gruppi</span></span><i></i></button>`;
+  let b;
+  if(!ok)b=`<p class="sub" style="margin-top:10px">Per condividere una scheda serve un account Ferro: crealo dalla scheda Amici.</p>`;
+  else if(!sh)b=`<p class="sub" style="margin-top:10px">Per ora la scheda è solo tua. Quando la condividi viene creato un codice da dare agli amici: con quello possono vederla e copiarla.</p>${sw}<button class="pri wide" data-a="plShare" style="margin-top:12px">Crea il codice e condividi</button>`;
+  else b=`<div class="card" style="text-align:center;margin-top:10px"><span class="sub">Codice della scheda</span><div class="code">${esc(sh.code)}</div><div class="row" style="margin-top:10px;justify-content:center"><button class="ghost" data-a="plCopyCode">Copia</button><button class="ghost" data-a="plSendCode">Invia</button></div></div>${sw}<button class="ghost wide" data-a="plShare" style="margin-top:12px">Aggiorna con le ultime modifiche</button><p class="sub" style="margin-top:6px">Chi ha il codice vede la versione dell’ultimo aggiornamento.</p><button class="ghost wide" data-a="plStop" style="margin-top:12px">${psh.arm?'Tocca per confermare':'Smetti di condividere'}</button>`;
+  sheet(`<div class="row sp"><h3>Condividi “${esc(sn.name)}”</h3><button class="ghost" data-a="close">Chiudi</button></div>${b}`,'plsh')}
+function plViewSheet(){
+  const v=psh.vw;if(!v)return;
+  const ex=(Array.isArray(v.ex)?v.ex:[]).slice(0,40);
+  sheet(`<div class="row sp"><h3>${esc(v.name)}</h3><button class="ghost" data-a="close">Chiudi</button></div><p class="sub">${v.mine?'È una tua scheda condivisa':'Condivisa da '+esc(v.nick||'un amico')} · ${ex.length} esercizi</p>
+  <div class="card" style="margin-top:10px">${ex.map(e=>{const m=Math.round(+e.m),n=Math.round(+e.n)||3;return `<div class="row sp" style="padding:6px 0"><span>${esc(String(e.name||''))}</span><span class="sub">${esc(MUS[m]||'')} · ${m===6?'cardio':n+' serie'}</span></div>`}).join('')}</div>
+  <button class="${v.copied?'ghost':'pri'} wide" data-a="plCopy" style="margin-top:12px">${v.copied?'Copiata nelle tue schede ✓':'Copia nelle mie schede'}</button>${v.from==='list'?`<button class="ghost wide" data-a="plFrBack" style="margin-top:8px">‹ Schede dei miei amici</button>`:''}`,'plvw')}
+function plFrSheet(){
+  const L=psh.list||[];
+  sheet(`<div class="row sp"><h3>Schede dei miei amici</h3><button class="ghost" data-a="close">Chiudi</button></div>${L.length?L.map((p,i)=>`<button class="item" data-a="plFr" data-v="${i}"><span>${esc(p.name)}<br><span class="sub">di ${esc(p.nick)} · ${(p.ex||[]).length} esercizi</span></span><b>›</b></button>`).join(''):'<p class="sub" style="margin-top:12px">Nessun amico ha ancora reso visibile una scheda. Chi condivide una scheda può metterla qui, visibile ai membri dei suoi gruppi.</p>'}`,'plfr')}
 const frMsg=e=>/duplicate key|profiles_nick_lower/i.test((e.code||'')+' '+e.message)?'Questo nickname è già in uso: scegline un altro.':/crea prima il profilo/i.test(e.message)?'Crea prima il profilo Amici.':/captcha/i.test((e.code||'')+' '+e.message)?'Verifica anti-robot non riuscita. Riprova.':/anonymous|signups? not allowed|signup_disabled/i.test((e.code||'')+' '+e.message)?'L’accesso anonimo è disattivato su Supabase: attivalo in Authentication → Sign In / Providers.':e instanceof TypeError?'Connessione non riuscita. Riprova tra poco.':e.message;
 const ymd=d=>new Date(d).toLocaleDateString('sv'),dayMs=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getTime()};
 const wXp=w=>50+w.ex.reduce((b,e)=>b+e.sets.length*10,0)+(w.prs||0)*50;
@@ -2626,8 +2653,9 @@ ${fr.groups.map(x=>`<button class="item" data-a="frGroup" data-v="${esc(x.id)}">
 ${!fr.loaded&&!fr.groups.length&&!fr.err?(fr.skel=true,'<div class="sk"></div><div class="sk"></div>'):''}${!fr.groups.length&&fr.loaded&&!fr.busy&&!fr.err?'<p class="sub" style="margin-top:12px">Non sei in nessun gruppo. Creane uno e invita gli amici col codice, oppure entra con il codice di un amico.</p>':''}
 <div class="card"><h3>Crea un gruppo</h3><div class="row" style="margin-top:8px"><input id="fgn" placeholder="Nome del gruppo" maxlength="30" aria-label="Nome del gruppo"><button class="pri" data-a="frNew">Crea</button></div></div>
 <div class="card"><h3>Entra con un codice</h3><div class="row" style="margin-top:8px"><input id="fgc" placeholder="Codice di 6 caratteri" maxlength="6" autocapitalize="characters" aria-label="Codice gruppo"><button class="pri" data-a="frJoin">Entra</button></div></div>
+ <div class="card"><h3>Schede condivise</h3><p class="sub">Apri la scheda di un amico con il suo codice, oppure guarda quelle che i tuoi amici hanno reso visibili.</p><div class="row" style="margin-top:8px"><input id="plc" placeholder="Codice scheda di 8 caratteri" maxlength="8" autocapitalize="characters" aria-label="Codice scheda"><button class="pri" data-a="plOpen">Apri</button></div><button class="ghost wide" data-a="plFriends" style="margin-top:8px">Schede dei miei amici ›</button></div>
 ${PRO.pw===false?'<div class="card" style="border:1px solid var(--acc)"><h3>Proteggi il tuo account</h3><p class="sub">Imposta una password per poter rientrare da un altro dispositivo o se perdi i dati.</p><button class="pri wide" data-a="pwPage" style="margin-top:8px">Imposta password</button></div>':''}
-<div class="card"><h3>Il tuo profilo</h3><p class="sub">Cancella dai server il tuo profilo, i gruppi che hai creato, i punteggi e gli allenamenti salvati nell’account. Gli allenamenti sul telefono restano.</p><button class="ghost wide" data-a="frDelAcct" style="margin-top:8px">${fr.arm==='acct'?'Tocca di nuovo per confermare':'Elimina il mio profilo amici'}</button><button class="ghost wide" data-a="frLogout" style="margin-top:8px">${fr.arm==='out'?'Tocca di nuovo per uscire':'Esci da questo dispositivo'}</button></div>`}
+<div class="card"><h3>Il tuo profilo</h3><p class="sub">Cancella dai server il tuo profilo, i gruppi che hai creato, i punteggi, le schede condivise e gli allenamenti salvati nell’account. Gli allenamenti sul telefono restano.</p><button class="ghost wide" data-a="frDelAcct" style="margin-top:8px">${fr.arm==='acct'?'Tocca di nuovo per confermare':'Elimina il mio profilo amici'}</button><button class="ghost wide" data-a="frLogout" style="margin-top:8px">${fr.arm==='out'?'Tocca di nuovo per uscire':'Esci da questo dispositivo'}</button></div>`}
   const D=fr.g;
   const nick=id=>{const p=D&&D.pr.find(x=>x.id===id);return p?p.nick:'Atleta'},mine=g.owner===sbUid();
   let body='';
@@ -2701,6 +2729,25 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   syNow:()=>{if(!syOn()){toast('Accedi dalla scheda Amici');return false}syRun(true);return false},
   syUse:()=>{syReplace();closeSheet();syRun(true);render();return false},
   syMerge:()=>{syAdopt();closeSheet();syRun(true);return false},
+  plShareMenu:d=>{closePMenu();psh.key=d.v;psh.L=false;psh.arm=false;plShSheet();return false},
+  plShareEd:()=>{psh.key=builder.id;psh.L=false;psh.arm=false;plShSheet();return false},
+  plShare:()=>{plShDo(async()=>{const k=psh.key,sn=planSnap(k),was=!!planSh(k);if(!sn)return;const r=await sbRpc('plan_share',{p_key:k,p_name:sn.name,p_ex:sn.ex,p_listed:!!(planSh(k)?planSh(k).listed:psh.L)});plSetSh(k,{code:r.code,listed:!!r.listed});if(was)toast('Scheda aggiornata')});return false},
+  plListed:()=>{const k=psh.key,sh=planSh(k);if(!sh){psh.L=!psh.L;plShSheet();return false}plShDo(async()=>{const sn=planSnap(k);const r=await sbRpc('plan_share',{p_key:k,p_name:sn.name,p_ex:sn.ex,p_listed:!sh.listed});plSetSh(k,{code:r.code,listed:!!r.listed})});return false},
+  plStop:()=>{if(!psh.arm){psh.arm=true;plShSheet();return false}plShDo(async()=>{await sbRpc('plan_unshare',{p_key:psh.key});plSetSh(psh.key,null);psh.arm=false;toast('Scheda non più condivisa')});return false},
+  plCopyCode:()=>{const sh=planSh(psh.key);if(sh)plClip(sh.code,'Codice copiato');return false},
+  plSendCode:()=>{const sh=planSh(psh.key),sn=planSnap(psh.key);if(!sh||!sn)return false;const t=`Ti ho condiviso la scheda "${sn.name}" su Ferro Gym Log. Apri Amici → Schede condivise e inserisci il codice ${sh.code}: https://tartajack.github.io/ferro-gym-log/`;
+    if(navigator.share)navigator.share({text:t}).catch(()=>{});else plClip(t,'Testo copiato');return false},
+  plOpen:()=>{const c=($('#plc')?.value||'').trim().toUpperCase();if(!/^[A-Z0-9]{8}$/.test(c)){toast('Il codice ha 8 caratteri');return false}
+    plShDo(async()=>{const r=await sbRpc('plan_by_code',{p_code:c});if(!r||!Array.isArray(r.ex)){toast('Codice non valido');return}psh.vw={name:r.name,ex:r.ex,nick:r.nick,mine:!!r.mine,from:'code'};plViewSheet()});return false},
+  plFriends:()=>{psh.vw=null;sheet(`<div class="row sp"><h3>Schede dei miei amici</h3><button class="ghost" data-a="close">Chiudi</button></div><div class="sk" style="margin-top:10px"></div><div class="sk"></div>`,'plfr');
+    plShDo(async()=>{const r=await sbRpc('plans_friends',{});psh.list=Array.isArray(r)?r:[];plFrSheet()});return false},
+  plFr:d=>{const p=(psh.list||[])[+d.v];if(!p)return false;psh.vw={name:p.name,ex:p.ex,nick:p.nick,from:'list'};plViewSheet();return false},
+  plFrBack:()=>{plFrSheet();return false},
+  plCopy:()=>{const v=psh.vw;if(!v||v.copied)return false;
+    const ex=(Array.isArray(v.ex)?v.ex:[]).slice(0,40).map(e=>({name:String((e&&e.name)||'').slice(0,60),m:Math.min(6,Math.max(0,Math.round(+(e&&e.m))||0)),n:Math.min(20,Math.max(1,Math.round(+(e&&e.n))||3))})).filter(e=>e.name);
+    if(!ex.length){toast('Scheda vuota');return false}
+    const taken=new Set(all('plan').map(x=>x.name));let nm=String(v.name||'Scheda').slice(0,40),k=2;if(taken.has(nm)||PLANS[nm]){const b=nm.slice(0,34);nm=b+' (copia)';while(taken.has(nm))nm=b+' ('+k++ +')'}
+    const id='p'+Date.now();write(id,{id,type:'plan',name:nm,date:Date.now(),ex});v.copied=true;plViewSheet();toast('Scheda copiata nelle tue schede');render();return false},
   demoOn:()=>{demo(true);return false},
   stMore:()=>{stLim+=40},
   paywall:()=>{paywall();$('#sheet').scrollTop=0;return false},
@@ -2793,7 +2840,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   tpl:d=>{builder.ex=PLANS[d.v].map(n=>{const m=EX[n]??4;return {name:n,m,n:m===6?1:3}});if(!builder.name.trim())builder.name=PN(d.v);editor();return false},
   drop:d=>{builder.ex.splice(d.i,1);editor();return false},
   savePlan:()=>{const name=builder.name.trim();if(!name){toast('Dai un nome alla scheda');return false}if(!builder.ex.length){toast('Aggiungi almeno un esercizio');return false}const id=builder.id||'p'+Date.now();if(builder.id&&items[id]&&items[id].name!==name)renameTo(items[id].name,name);write(id,{id,type:'plan',name,date:builder.date||Date.now(),ex:builder.ex});closeSheet();toast('Scheda salvata')},
-  delPlan:()=>{if(armed!=='plan'){armed='plan';editor();return false}write(builder.id,null);armed=null;closeSheet()},
+  delPlan:()=>{if(armed!=='plan'){armed='plan';editor();return false}if(planSh(builder.id)){sbRpc('plan_unshare',{p_key:builder.id}).catch(()=>{});plSetSh(builder.id,null)}write(builder.id,null);armed=null;closeSheet()},
   cancel:()=>{if(armed!=='cancel'){armed='cancel';return}draft=null;armed=null;stopRest()},
   addSet:d=>{const s=draft.ex[d.i].sets;s.push({...s[s.length-1],done:false})},
   delSet:d=>{draft.ex[d.i].sets.pop()},
