@@ -1129,6 +1129,7 @@ function applySkin(){HERO=(HERO_PICK&&HEROSETS[goals().hero]||HEROSETS.storico).
 const PREV={minimal:['#fafaf8','#ffffff','#111111',10],minimaldark:['#0e0e10','#18181b','#f2f2f2',10],partenone:['#f7f3ea','#ffffff','#c79a3a',22],partenonescuro:['#1d1840','#2c2640','#e8bf62',22]};
 const setOpen=new Set();
 function themes(){
+  proLoad();
   sheet(`<div class="row sp">
 <h3>Impostazioni</h3>
 <button class="ghost" data-a="close">Chiudi</button></div>
@@ -1145,7 +1146,7 @@ function themes(){
 <button class="switch" data-a="restPage"><span>Giorni di riposo<br><span class="sub">${restLabel()}</span></span><b>›</b></button>
 <button class="switch" data-a="exGuide"><span>Guida esercizi<br><span class="sub">Tutte le animazioni, con interruttore</span></span><b>›</b></button>
 </div></div>
-<button class="switch" data-a="paywall"><span>Piano Ferro<br><span class="sub">${isPro()?'Pro attivo':'Gratuito · scopri Pro'}</span></span><b>${isPro()?'<span class="pro">PRO</span>':'›'}</b></button>
+<button class="switch" data-a="paywall"><span>Piano Ferro<br><span class="sub">${isPro()?'Pro attivo':sbS?'Gratuito · scopri Pro':'Gratuito · serve il profilo Amici'}</span></span><b>${isPro()?'<span class="pro">PRO</span>':'›'}</b></button>
 ${PRO.admin?'<button class="switch" data-a="admOpen"><span>Amministrazione<br><span class="sub">Utenti e piano Pro</span></span><b>›</b></button>':''}
 <button class="sech" data-a="setsec" data-v="Strumenti" aria-expanded="${setOpen.has('Strumenti')}"><span>Strumenti</span><i>›</i></button>
 <div class="secb${setOpen.has('Strumenti')?' open':''}"><div>
@@ -2202,7 +2203,8 @@ let PRO=LS.get('ferro.pro',{on:false,until:null,admin:false});
 const isPro=()=>!!PRO.on&&(!PRO.until||new Date(PRO.until)>Date.now());
 async function proLoad(){
   if(!sbS)return;
-  try{const r=await sbRpc('my_status',{});PRO={on:!!r.pro,until:r.until||null,admin:!!r.admin};LS.set('ferro.pro',PRO);if(!document.activeElement?.matches('input,select'))render()}catch(e){}
+  try{const r=await sbRpc('my_status',{}),old=JSON.stringify(PRO);PRO={on:!!r.pro,until:r.until||null,admin:!!r.admin};LS.set('ferro.pro',PRO);
+    if(old!==JSON.stringify(PRO)){if(sheetKind===''&&document.body.classList.contains('sheet')&&$('#sheet [data-a=paywall]')){const y=$('#sheet').scrollTop;themes();$('#sheet').scrollTop=y}if(!document.activeElement?.matches('input,select'))render()}}catch(e){}
 }
 const PRO_LIST=[['Record personali','Il tuo miglior carico per ogni esercizio'],['Serie per muscolo','Quanto alleni ogni distretto'],['Ultimi 30 giorni','Allenamenti, volume e tempo a confronto'],['Costanza','Mappa di 26 settimane, serie e giorni preferiti'],['Forza nel tempo','Andamento di ogni esercizio con finestra a scelta'],['Equilibrio muscolare','Push/pull e alto/basso con avvisi'],['Previsione rank','Quando raggiungerai il prossimo rank']];
 function paywall(){
