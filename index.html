@@ -2158,7 +2158,7 @@ const done=e=>e.sets.filter(s=>s.done).length;
 function train(){
   if(!draft){
     const mine=all('plan');
-    return `<h1>Allena</h1><h2>Le tue schede</h2>${mine.map(p=>`<div class="card row sp lp" data-plankey="${esc(p.id)}"><div style="min-width:0"><h3>${esc(p.name)}</h3><div class="sub">${p.ex.map(e=>esc(e.name)).join(', ')}</div></div><div class="row"><button class="ghost" data-a="edit" data-v="${esc(p.id)}">Modifica</button><button class="pri" data-a="mine" data-v="${esc(p.id)}">Inizia</button></div></div>`).join('')}<button class="pri wide" data-a="edit">+ Crea la tua scheda</button>
+    return `<h1>Allena</h1><h2>Le tue schede</h2>${mine.map(p=>`<div class="card row sp lp" data-plankey="${esc(p.id)}"><div style="min-width:0"><h3>${esc(p.name)}</h3><div class="sub">${p.ex.map(e=>esc(e.name)).join(', ')}</div></div><div class="row"><button class="ghost" data-a="edit" data-v="${esc(p.id)}">Modifica</button><button class="pri" data-a="mine" data-v="${esc(p.id)}">Inizia</button></div></div>`).join('')}${(()=>{const pd=pdGet();return pd?`<div class="card row sp"><div style="min-width:0"><h3>${esc(String(pd.name||'').trim()||'Senza nome')}</h3><div class="sub">Bozza · ${pd.ex.length?pd.ex.length+(pd.ex.length===1?' esercizio':' esercizi'):'nessun esercizio'}</div></div><div class="row"><button class="ghost" data-a="pdDrop">${armed==='pd'?'Tocca per scartare':'Scarta'}</button><button class="pri" data-a="edit">Riprendi</button></div></div>`:''})()}<button class="${pdGet()?'ghost':'pri'} wide" data-a="edit">+ Crea la tua scheda</button>
     <h2>Schede pronte</h2><div class="tiles">${Object.entries(PLANS).map(([n,e])=>`<button data-a="start" data-v="${n}" ${e.length?`data-plankey="${esc(n)}" class="lp"`:''}><b>${esc(PN(n))}</b><span>${e.length?e.length+(e.length>1?' esercizi':' esercizio'):'Parti da zero'}</span></button>`).join('')}</div>`;
   }
   return `<div class="row sp"><h1>${esc(draft.name)}</h1><button class="ghost" data-a="cancel">${armed==='cancel'?'Tocca per annullare':'Annulla'}</button></div>
@@ -2236,10 +2236,15 @@ document.addEventListener('pointerup',dragEnd);document.addEventListener('pointe
 document.addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(drag)e.preventDefault()});
 document.addEventListener('click',e=>{if(Date.now()-noClick<450&&!e.target.closest('#pmenu')){e.stopPropagation();e.preventDefault()}},true);
+// Bozza della scheda in creazione: resta salvata (solo su questo dispositivo) finché non la finisci o la scarti
+const pdGet=()=>{const d=LS.get('ferro.pdraft',null);return d&&Array.isArray(d.ex)&&(String(d.name||'').trim()||d.ex.length)?d:null};
+const pdClear=()=>{try{localStorage.removeItem('ferro.pdraft')}catch(e){}};
+const pdSave=()=>{if(!builder||builder.id)return;if(String(builder.name||'').trim()||builder.ex.length)LS.set('ferro.pdraft',{name:builder.name||'',ex:builder.ex,t:Date.now()});else pdClear()};
 function editor(){
+  pdSave();
   sheet(`<div class="row sp"><h3>${builder.id?'Modifica scheda':'La tua scheda'}</h3><button class="ghost" data-a="close">Chiudi</button></div><input id="pname" placeholder="Nome, es. Giorno A" aria-label="Nome scheda" value="${esc(builder.name)}" style="margin-top:8px">
   <p class="sub" style="margin-top:10px">Tieni premuto un esercizio per spostarlo.</p>${builder.id||builder.ex.length?'':`<p class="sub" style="margin-top:12px">Parti da una scheda pronta:</p><div class="tplrow">${Object.entries(PLANS).filter(([,l])=>l.length).map(([n])=>`<button data-a="tpl" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`}<div data-scope="plan">${builder.ex.map((e,i)=>`<div class="item row" data-item style="padding:10px;border-radius:14px;gap:6px"><span class="arrows"><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="-1" aria-label="Sposta su">▲</button><button class="ghost" data-a="mvPlan" data-i="${i}" data-v="1" aria-label="Sposta giù">▼</button></span><span style="flex:1;min-width:0"><b>${esc(e.name)}</b><br><span class="sub">${e.n} serie${dbShort(e.name)}</span></span><button data-a="sets" data-i="${i}" data-v="-1" aria-label="Meno serie">−</button><button data-a="sets" data-i="${i}" data-v="1" aria-label="Più serie">+</button><button class="ghost" data-a="drop" data-i="${i}" aria-label="Rimuovi">✕</button></div>`).join('')}</div>
-  <button class="wide" data-a="pickPlan">+ Aggiungi esercizio</button><button class="pri wide" data-a="savePlan">Salva scheda</button>${builder.id?`<button class="ghost wide" data-a="plShareEd">Condividi con un codice</button><button class="ghost wide" data-a="delPlan">${armed==='plan'?'Tocca per eliminare':'Elimina scheda'}</button>`:''}`,'edit')
+  <button class="wide" data-a="pickPlan">+ Aggiungi esercizio</button><button class="pri wide" data-a="savePlan">Salva scheda</button>${!builder.id&&(builder.name.trim()||builder.ex.length)?`<p class="sub" style="margin-top:10px;text-align:center">Se chiudi senza salvare, la scheda resta come bozza.</p><button class="ghost wide" data-a="pdDrop">${armed==='pd'?'Tocca per scartare la bozza':'Scarta la bozza'}</button>`:''}${builder.id?`<button class="ghost wide" data-a="plShareEd">Condividi con un codice</button><button class="ghost wide" data-a="delPlan">${armed==='plan'?'Tocca per eliminare':'Elimina scheda'}</button>`:''}`,'edit')
 }
 function addExercise(name,m){
   if(pickFor==='wedit'){wed.ex.push({name,m,sets:[{kg:'',reps:''}]});workoutEditor()}
@@ -2954,7 +2959,8 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
     else{const pn={...(goals().planNames||{})};if(nw===ren.key)delete pn[ren.key];else pn[ren.key]=nw;write('settings',{...goals(),planNames:pn})}
     renameTo(old,nw);closeSheet();toast('Scheda rinominata');return false},
   renameReset:()=>{const old=PN(ren.key),pn={...(goals().planNames||{})};delete pn[ren.key];write('settings',{...goals(),planNames:pn});renameTo(old,ren.key);closeSheet();toast('Nome ripristinato');return false},
-  edit:d=>{const p=d.v&&items[d.v];builder=p?JSON.parse(JSON.stringify(p)):{name:'',ex:[]};editor();return false},
+  edit:d=>{const p=d.v&&items[d.v],pd=!p&&pdGet();builder=p?JSON.parse(JSON.stringify(p)):pd?{name:pd.name||'',ex:pd.ex}:{name:'',ex:[]};editor();if(pd)toast('Ripresa la bozza');return false},
+  pdDrop:()=>{if(armed!=='pd'){armed='pd';if(sheetKind==='edit')editor();else render();return false}armed=null;pdClear();if(sheetKind==='edit'){builder={name:'',ex:[]};editor()}else render();toast('Bozza scartata');return false},
   pickDraft:()=>{pickFor='draft';picker();return false},
   pickPlan:()=>{pickFor='plan';picker();return false},
   back:()=>{if(pickFor==='wedit')workoutEditor();else editor();return false},
@@ -2965,7 +2971,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   mvEx:d=>{const i=+d.i,j=i+ +d.v;if(j<0||j>=draft.ex.length)return false;moveIn(draft.ex,i,j);open=open===i?j:open===j?i:open;keep();return true},
   tpl:d=>{builder.ex=PLANS[d.v].map(n=>{const m=EX[n]??4;return {name:n,m,n:m===6?1:3}});if(!builder.name.trim())builder.name=PN(d.v);editor();return false},
   drop:d=>{builder.ex.splice(d.i,1);editor();return false},
-  savePlan:()=>{const name=builder.name.trim();if(!name){toast('Dai un nome alla scheda');return false}if(!builder.ex.length){toast('Aggiungi almeno un esercizio');return false}const id=builder.id||'p'+Date.now();if(builder.id&&items[id]&&items[id].name!==name)renameTo(items[id].name,name);write(id,{id,type:'plan',name,date:builder.date||Date.now(),ex:builder.ex});closeSheet();toast('Scheda salvata')},
+  savePlan:()=>{const name=builder.name.trim();if(!name){toast('Dai un nome alla scheda');return false}if(!builder.ex.length){toast('Aggiungi almeno un esercizio');return false}const id=builder.id||'p'+Date.now();if(builder.id&&items[id]&&items[id].name!==name)renameTo(items[id].name,name);write(id,{id,type:'plan',name,date:builder.date||Date.now(),ex:builder.ex});if(!builder.id)pdClear();closeSheet();toast('Scheda salvata')},
   delPlan:()=>{if(armed!=='plan'){armed='plan';editor();return false}if(planSh(builder.id)){sbRpc('plan_unshare',{p_key:builder.id}).catch(()=>{});plSetSh(builder.id,null)}write(builder.id,null);armed=null;closeSheet()},
   cancel:()=>{if(armed!=='cancel'){armed='cancel';return}draft=null;armed=null;stopRest()},
   addSet:d=>{const s=draft.ex[d.i].sets;s.push({...s[s.length-1],done:false})},
@@ -3020,11 +3026,11 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
-  const a=b.dataset.a;if(!['cancel','delW','delPlan','resetPlans','admFbDel'].includes(a))armed=null;
+  const a=b.dataset.a;if(!['cancel','delW','delPlan','resetPlans','admFbDel','pdDrop'].includes(a))armed=null;
   const r=A[a](b.dataset);keep();if(r!==false&&a!=='tab'&&a!=='finish')render();
 });
 document.addEventListener('input',e=>{
-  if(e.target.id==='pname')builder.name=e.target.value;
+  if(e.target.id==='pname'){builder.name=e.target.value;pdSave()}
   if(e.target.dataset.we&&wed){const t=e.target,k=t.dataset.we;
     if(k==='name')wed.name=t.value;else if(k==='min')wed.min=t.value;
     else if(k==='set')wed.ex[+t.dataset.i].sets[+t.dataset.j][t.dataset.k]=t.value;
