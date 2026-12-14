@@ -771,11 +771,12 @@ const BACK=[
  [5,'M36 152C38.500 150 40.500 153 40.800 158C41.200 165 41 171 39.500 174C36 172 33.800 165 34 160C34.300 156 35 153.500 36 152Z'],
  [5,'M42 153C45 152 47.200 156 47 162C46.800 169 45 175 42 177C41.500 170 41.500 160 42 153Z'],
  [5,'M37 175.500C39 177.500 41 177.500 43.500 178C43 183 42 187 41.800 191L39.800 191C39.500 185 38.500 180 37 175.500Z']];
-function body(color){
+function body(color,pc){
   const skin='M50 24C47 24 45 23 45 21L44.500 26C43 30 38 31 32 32.500C23 33 17.500 39 17.500 49C17.500 55 16 60 16.500 68C12 76 9.500 88 9 100C6 104 5 110 7.500 113C9 110 9.500 108 10.500 108C10 112 10.500 115 12 115C15 112 16 106 15 101C19 93 24 84 27 71C29.500 66 31 60 31.500 55C33 63 36 74 36 86C34 94 30.500 103 30.500 113C30 127 33 139 35.500 147C33.500 153 32.500 159 33 166C34 177 37 185 38 192C36 195 33.500 197 35 199L44 199C45 196 44 192 44 190C45 180 49 168 48 158C47.500 153 46.500 150 47 146C48 138 49 127 50 112Z';
-  const half=list=>`<path d="${skin}" fill="var(--line)"/>`+list.map(([m,d,fib])=>{const in_=`<path d="${d}" fill="${m===null?'var(--line)':color(m)}"/><path d="${d}" fill="url(#vol)" stroke="#0007" stroke-width=".5" stroke-linejoin="round"/>${fib?`<path d="${fib}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".5" stroke-linecap="round"/>`:''}`;return typeof m==='number'&&m>=0&&m<6?`<g class="mp${m===B3.sel?' sel':''}" data-g="${m}">${in_}</g>`:in_}).join('');
-  const fig=(x,list)=>`<g transform="translate(${x})"><ellipse cx="50" cy="13" rx="8" ry="11" fill="var(--line)"/><ellipse cx="50" cy="13" rx="8" ry="11" fill="url(#vol)"/>${half(list)}<g transform="matrix(-1 0 0 1 100 0)">${half(list)}</g></g>`;
-  return `<svg class="figure${B3.sel>=0?' hs':''}" viewBox="0 0 200 214" role="img" aria-label="Mappa dei muscoli">${fig(0,FRONT)}${fig(100,BACK)}<g font-size="8" fill="var(--mute)" text-anchor="middle"><text x="50" y="211">davanti</text><text x="150" y="211">dietro</text></g></svg>`;
+  const AN=pc?[0,1,2,3,4,5].map(anatomy):null,ov=v=>!pc?'':AN.map((a,m)=>`<g class="mp${m===B3.sel?' sel':''}" data-g="${m}">`+a.parts.map((p,i)=>pc[m]&&pc[m][i]&&p[1]===v?p[2].map(d=>`<path d="${d}" fill="${pc[m][i]}"/><path d="${d}" fill="url(#vol)" stroke="#0007" stroke-width=".5" stroke-linejoin="round"/>`).join(''):'').join('')+'</g>').join('');
+  const half=(list,v)=>`<path d="${skin}" fill="var(--line)"/>`+list.map(([m,d,fib])=>{const in_=`<path d="${d}" fill="${m===null?'var(--line)':color(m)}"/><path d="${d}" fill="url(#vol)" stroke="#0007" stroke-width=".5" stroke-linejoin="round"/>${fib?`<path d="${fib}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".5" stroke-linecap="round"/>`:''}`;return typeof m==='number'&&m>=0&&m<6?`<g class="mp${m===B3.sel?' sel':''}" data-g="${m}">${in_}</g>`:in_}).join('')+ov(v);
+  const fig=(x,list,v)=>`<g transform="translate(${x})"><ellipse cx="50" cy="13" rx="8" ry="11" fill="var(--line)"/><ellipse cx="50" cy="13" rx="8" ry="11" fill="url(#vol)"/>${half(list,v)}<g transform="matrix(-1 0 0 1 100 0)">${half(list,v)}</g></g>`;
+  return `<svg class="figure${B3.sel>=0?' hs':''}" viewBox="0 0 200 214" role="img" aria-label="Mappa dei muscoli">${fig(0,FRONT,'F')}${fig(100,BACK,'B')}<g font-size="8" fill="var(--mute)" text-anchor="middle"><text x="50" y="211">davanti</text><text x="150" y="211">dietro</text></g></svg>`;
 }
 const METAL=[['#b9946f','#6d5439','#2e2217'],['#f0b27a','#b8692f','#5a2a10'],['#f1f5fa','#9ba8ba','#465065'],['#ffe680','#e3a51c','#775000'],['#b0f3f0','#2fa9b2','#0d5560'],['#b4ceff','#3d72e6','#122c78'],['#e6c2ff','#9b4de3','#3d177c'],['#ffa488','#e24329','#6a1108']];
 function crestRombo(r,cls='crest'){
@@ -1016,6 +1017,15 @@ function anatomy(m){
     ['Altro cardio','F',[],[0,0],['Ellittica','Nuoto','Stair climber','Salto con la corda','HIIT']]]}}[m];
 }
 const partRank=p=>p[4].map(grade).filter(Boolean).sort((a,b)=>b.step-a.step)[0]||null;
+function partCols(m){const a=anatomy(m),low=a.parts.filter(q=>q[4].length).map(partRank).filter(Boolean).sort((x,y)=>x.step-y.step)[0];return a.parts.map(p=>{const g=partRank(p)||(p[4].length||!low?null:low);return g?g.color:null})}
+const B3P=(g,n)=>{n=n.toLowerCase();
+  if(g===0)return /clavicular/.test(n)?1:/sternocostal/.test(n)?2:/abdominal/.test(n)?3:0;
+  if(g===1)return /trapezius/.test(n)?1:/infraspinatus|teres|splenius/.test(n)?2:/latissimus/.test(n)?3:0;
+  if(g===2)return /clavicular/.test(n)?1:/acromial/.test(n)?2:/spinal/.test(n)?3:0;
+  if(g===3)return /biceps|brachialis|coracobrachialis/.test(n)?1:/triceps|anconeus/.test(n)?2:3;
+  if(g===4)return /rectus abdominis/.test(n)?1:/oblique/.test(n)?2:0;
+  if(g===5)return /vastus|rectus femoris/.test(n)?1:/biceps femoris|semitendinosus|semimembranosus/.test(n)?2:/gluteus/.test(n)?3:/gastrocnemius|soleus|plantaris/.test(n)?4:0;
+  return 0};
 function records(m){
   const map={};
   all('workout').forEach(w=>w.ex.filter(e=>muscle(e)===m).forEach(e=>e.sets.forEach(x=>{
@@ -1403,18 +1413,18 @@ function b3Load(){
     const hl=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl)));
     let nv=0,nt=0;h.m.forEach(m=>{nv+=m[2];nt+=m[3]});
     const Q=new Uint16Array(buf,4+hl,nv*3),I=new Uint16Array(buf,4+hl+nv*6,nt*3);
-    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),G=new Float32Array(nv),X=new Uint32Array(nt*3),AO=new Float32Array(nv).fill(1);
+    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),G=new Float32Array(nv),Qp=new Float32Array(nv),X=new Uint32Array(nt*3),AO=new Float32Array(nv).fill(1);
     if(h.ao){const u=new Uint8Array(buf,4+hl+nv*6+nt*6,nv);for(let i=0;i<nv;i++)AO[i]=u[i]/255}
     const GV=h.gv?new Uint8Array(buf,4+hl+nv*6+nt*6+(h.ao?nv:0),nv):null,PRv=h.pr?new Uint8Array(buf,4+hl+nv*6+nt*6+(h.ao?nv:0)+(h.gv?nv:0),nv):null;
     const mn=h.min;
     for(let i=0;i<nv;i++){const x=Q[i*3]*h.s+mn[0],y=Q[i*3+1]*h.s+mn[1],z=Q[i*3+2]*h.s+mn[2];P[i*3]=x/1000;P[i*3+1]=z/1000-.84;P[i*3+2]=-(y+100)/1000}
     let vo=0,to=0;
-    h.m.forEach(([g,,v,t])=>{if(GV)for(let i=vo;i<vo+v;i++)G[i]=GV[i]+(PRv?PRv[i]/255*.9:0);else G.fill(g,vo,vo+v);for(let k=0;k<t*3;k++)X[to*3+k]=I[to*3+k]+vo;vo+=v;to+=t});
+    h.m.forEach(([g,nm,v,t])=>{if(g>=0&&g<6)Qp.fill(B3P(g,String(nm)),vo,vo+v);if(GV)for(let i=vo;i<vo+v;i++)G[i]=GV[i]+(PRv?PRv[i]/255*.9:0);else G.fill(g,vo,vo+v);for(let k=0;k<t*3;k++)X[to*3+k]=I[to*3+k]+vo;vo+=v;to+=t});
     for(let t=0;t<nt;t++){const a=X[t*3]*3,b=X[t*3+1]*3,c=X[t*3+2]*3;
       const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
       const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const o of[a,b,c]){N[o]+=nx;N[o+1]+=ny;N[o+2]+=nz}}
     const gs=new Float64Array(9),gn=new Float64Array(9);for(let i=0;i<nv;i++){const gg=G[i]|0;if(gg<9){gs[gg]+=P[i*3+1];gn[gg]++}}B3.gc=[...gs].map((v,i)=>gn[i]?v/gn[i]:0);
-    B3.d={P,N,G,X,AO,nt};B3.st=2;b3Mount();
+    B3.d={P,N,G,Q:Qp,X,AO,nt};B3.st=2;b3Mount();
   }).catch(()=>{B3.st=-1});
 }
 function b3Init(){
@@ -1422,11 +1432,12 @@ function b3Init(){
   const gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:false});
   if(!gl||!gl.getExtension('OES_element_index_uint')){B3.st=-1;return false}
   const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
-  const prog=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'n');gl.bindAttribLocation(p,2,'g');gl.bindAttribLocation(p,3,'a');gl.linkProgram(p);return p};
-  const VS=`attribute vec3 p,n;attribute float g,a;uniform mat4 M,V;varying vec3 vn,vp;varying float vg,va;void main(){vec4 w=M*vec4(p,1.);vp=w.xyz;vn=mat3(M)*n;vg=g;va=a;gl_Position=V*w;gl_Position.z-=fract(g)*.00007*gl_Position.w;}`;
-  const FS=`precision mediump float;varying vec3 vn,vp;varying float vg,va;uniform vec3 C[9];uniform float S,U;
+  const prog=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'n');gl.bindAttribLocation(p,2,'g');gl.bindAttribLocation(p,3,'a');gl.bindAttribLocation(p,4,'q');gl.linkProgram(p);return p};
+  const VS=`attribute vec3 p,n;attribute float g,a,q;uniform mat4 M,V;varying vec3 vn,vp;varying float vg,va,vq;void main(){vec4 w=M*vec4(p,1.);vp=w.xyz;vn=mat3(M)*n;vg=g;va=a;vq=q;gl_Position=V*w;gl_Position.z-=fract(g)*.00007*gl_Position.w;}`;
+  const FS=`precision mediump float;varying vec3 vn,vp;varying float vg,va,vq;uniform vec3 C[33];uniform float S,U;
   void main(){vec3 n=normalize(vn);vec3 e0=normalize(vec3(0.,.2,3.2)-vp);if(dot(n,e0)<0.)n=-n;vec3 base=C[0];int gi=int(floor(vg+.001));bool under=gi>=10;if(under)gi-=10;
   for(int i=0;i<9;i++){if(i==gi)base=C[i];}
+  if(!under&&gi<6&&vq>.5){int kq=9+gi*4+int(vq+.5)-1;for(int i=9;i<33;i++){if(i==kq)base=C[i];}}
   bool bone=gi==7,skin=gi==8;vec3 e=normalize(vec3(0.,.2,3.2)-vp);vec3 L1=normalize(vec3(.6,.8,.9)),L2=normalize(vec3(-.8,.3,-.6));
   float ao=mix(.3,1.,va),w1=dot(n,L1);float d=skin?((w1*.5+.5)*.72+max(dot(n,L2),0.)*.22+(n.y*.5+.5)*.22+.12)*ao:(max(w1*.8+.2,0.)/1.2*.82+max(dot(n,L2),0.)*.28+(n.y*.5+.5)*.3+.1)*ao;
   float sp=pow(max(dot(n,normalize(L1+e)),0.),skin?12.:bone?18.:22.)*(skin?.07:bone?.22:.24)*ao*ao;
@@ -1438,7 +1449,7 @@ function b3Init(){
   const PFS=`precision mediump float;varying float vg;void main(){gl_FragColor=vec4((floor(vg+.001)+1.)/255.,0.,0.,1.);}`;
   B3.p=prog(VS,FS);B3.pp=prog(VS,PFS);
   const buf=(a,t)=>{const b=gl.createBuffer();gl.bindBuffer(t||gl.ARRAY_BUFFER,b);gl.bufferData(t||gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);return b};
-  const d=B3.d;B3.bp=buf(d.P);B3.bn=buf(d.N);B3.bg=buf(d.G);B3.ba=buf(d.AO);B3.bi=buf(d.X,gl.ELEMENT_ARRAY_BUFFER);
+  const d=B3.d;B3.bp=buf(d.P);B3.bn=buf(d.N);B3.bg=buf(d.G);B3.ba=buf(d.AO);B3.bq=buf(d.Q);B3.bi=buf(d.X,gl.ELEMENT_ARRAY_BUFFER);
   B3.cv=cv;B3.gl=gl;b3Input(cv);return true;
 }
 function b3Mat(){
@@ -1455,7 +1466,7 @@ function b3Draw(pick){
   gl.useProgram(pr);
   gl.uniformMatrix4fv(gl.getUniformLocation(pr,'M'),false,M);gl.uniformMatrix4fv(gl.getUniformLocation(pr,'V'),false,V);
   if(!pick){gl.uniform3fv(gl.getUniformLocation(pr,'C'),new Float32Array(B3.cur||B3.rgb));gl.uniform1f(gl.getUniformLocation(pr,'S'),B3.sel);gl.uniform1f(gl.getUniformLocation(pr,'U'),B3.pu||0)}
-  [[B3.bp,3],[B3.bn,3],[B3.bg,1],[B3.ba,1]].forEach(([b,n],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)});
+  [[B3.bp,3],[B3.bn,3],[B3.bg,1],[B3.ba,1],[B3.bq,1]].forEach(([b,n],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)});
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,B3.bi);gl.drawElements(gl.TRIANGLES,B3.d.nt*3,gl.UNSIGNED_INT,0);
 }
 let b3Raf=0;const b3Req=()=>{if(!b3Raf)b3Raf=requestAnimationFrame(()=>{b3Raf=0;b3Draw()})};
@@ -1489,6 +1500,7 @@ function b3Mount(){
   B3.rgb=[];for(let g=0;g<9;g++){let c;
     if(g===8)c=SKN;else if(g===7)c=BN;else if(g===6)c=BS;else{const r=cols[g]&&!/--line/.test(cols[g])?b3Rgb(cols[g]):null;c=r||BS}
     B3.rgb.push(...c)}
+  for(let m=0;m<6;m++)for(let pi=0;pi<4;pi++){const sc=B3.pcols&&B3.pcols[m]&&B3.pcols[m][pi],r=sc?b3Rgb(sc):null;B3.rgb.push(...(r||B3.rgb.slice(m*3,m*3+3)))}
   if(!B3.cur||B3.cur.length!==B3.rgb.length||B3.rm)B3.cur=B3.rgb.slice();else if(old&&old.some((v,i)=>Math.abs(v-B3.rgb[i])>.002)){B3.from=B3.cur.slice();B3.tw=performance.now()}
   if(B3.intro){B3.intro=0;if(!B3.rm){B3.y0=B3.yaw-1.1;B3.y1=B3.yaw;B3.it=performance.now();B3.yaw=B3.y0}}
   const w=host.clientWidth||340,hh=Math.round(w*1.25),dpr=Math.min(2,devicePixelRatio||1);
@@ -1913,7 +1925,7 @@ function muscles(count){
   const color=m=>rk?(rankOf(m)?.color||'var(--line)'):up?(t[m]==null?'var(--line)':t[m]>1?'#1fb574':t[m]<-1?'#ee4d5f':'#f2b01e'):(!count[m]?'var(--line)':count[m]<6?'#a9c4ff':count[m]<12?'#5b82f0':'#3438c9');
   const bs=B3.off?'var(--line)':b3Base(),key=rk?[...RANKS.map(r=>[r[1],r[0]]),[bs,'Ancora non valutato']]:up?[['#1fb574','Migliorato (oltre +1%)'],['#f2b01e','Stabile'],['#ee4d5f','In calo (oltre −1%)'],[bs,'Servono 2 allenamenti']]:[['#a9c4ff','1–5 serie'],['#5b82f0','6–11 serie'],['#3438c9','12 o più'],[bs,'Non allenato']];
   const list=up?Object.entries(t).filter(([m])=>m<6).map(([m,v])=>`${MUS[m]} ${v>0?'+':''}${fmt(v)}%`).join(', '):'';
-  return `<div class="card"><h3>I tuoi muscoli</h3><div class="seg"><button class="${rk?'on':''}" data-a="map" data-v="rank">Rank</button><button class="${up?'on':''}" data-a="map" data-v="up">Miglioramento</button><button class="${up||rk?'':'on'}" data-a="map" data-v="vol">Serie</button></div>${(B3.cols=[0,1,2,3,4,5].map(color),B3.labs=[0,1,2,3,4,5].map(m=>rk?(rankOf(m)?.full||'Ancora non valutato'):up?(t[m]==null?'Servono 2 allenamenti':`${t[m]>0?'+':''}${fmt(t[m])}%`):`${count[m]||0} serie questa settimana`),'')}<div id="b3" class="b3">${body(color)}</div><div class="b3ctl"><div id="b3info" class="b3info"></div><div class="seg"><button data-a="b3f">Fronte</button><button data-a="b3b">Retro</button></div><button class="switch" role="switch" aria-checked="${!B3.lock}" data-a="b3lock" style="width:100%"><span>Gesture sul modello<br><span class="sub">Ruota e ingrandisci col dito</span></span><i></i></button><div class="b3credit">Modello 3D: BodyParts3D © DBCLS, CC BY-SA 2.1 JP</div></div><div id="b2info" class="b3info b2">${b2Html(B3.sel)}</div><button class="switch" role="switch" aria-checked="${!B3.off}" data-a="b3off" style="width:100%;margin-top:8px"><span>Vista 3D<br><span class="sub">${B3.off?'Ora: sagoma 2D':'Spegni per la sagoma 2D'}</span></span><i></i></button><div class="legend">${key.map(([c,l])=>`<span><i style="background:${c};${c===bs?'box-shadow:inset 0 0 0 1px var(--line)':''}"></i>${l}</span>`).join('')}</div><p class="sub" style="text-align:center;margin-top:8px">${rk?'Dal più basso (Recluta) al più alto (Predatore)':up?(list||'Confronta le ultime due volte di ogni esercizio'):'Conta le serie da lunedì a oggi'}</p></div>${rk?ranks():''}`;
+  return `<div class="card"><h3>I tuoi muscoli</h3><div class="seg"><button class="${rk?'on':''}" data-a="map" data-v="rank">Rank</button><button class="${up?'on':''}" data-a="map" data-v="up">Miglioramento</button><button class="${up||rk?'':'on'}" data-a="map" data-v="vol">Serie</button></div>${(B3.cols=[0,1,2,3,4,5].map(color),B3.pcols=rk?[0,1,2,3,4,5].map(partCols):null,B3.labs=[0,1,2,3,4,5].map(m=>rk?(rankOf(m)?.full||'Ancora non valutato'):up?(t[m]==null?'Servono 2 allenamenti':`${t[m]>0?'+':''}${fmt(t[m])}%`):`${count[m]||0} serie questa settimana`),'')}<div id="b3" class="b3">${body(color,B3.pcols)}</div><div class="b3ctl"><div id="b3info" class="b3info"></div><div class="seg"><button data-a="b3f">Fronte</button><button data-a="b3b">Retro</button></div><button class="switch" role="switch" aria-checked="${!B3.lock}" data-a="b3lock" style="width:100%"><span>Gesture sul modello<br><span class="sub">Ruota e ingrandisci col dito</span></span><i></i></button><div class="b3credit">Modello 3D: BodyParts3D © DBCLS, CC BY-SA 2.1 JP</div></div><div id="b2info" class="b3info b2">${b2Html(B3.sel)}</div><button class="switch" role="switch" aria-checked="${!B3.off}" data-a="b3off" style="width:100%;margin-top:8px"><span>Vista 3D<br><span class="sub">${B3.off?'Ora: sagoma 2D':'Spegni per la sagoma 2D'}</span></span><i></i></button><div class="legend">${key.map(([c,l])=>`<span><i style="background:${c};${c===bs?'box-shadow:inset 0 0 0 1px var(--line)':''}"></i>${l}</span>`).join('')}</div><p class="sub" style="text-align:center;margin-top:8px">${rk?'Dal più basso (Recluta) al più alto (Predatore)':up?(list||'Confronta le ultime due volte di ogni esercizio'):'Conta le serie da lunedì a oggi'}</p></div>${rk?ranks():''}`;
 }
 function level(){
   const w=all('workout'),xp=w.reduce((a,x)=>a+50+x.ex.reduce((b,e)=>b+e.sets.length*10,0)+(x.prs||0)*50,0)+(goals().bonus||0);
