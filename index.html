@@ -2470,7 +2470,7 @@ function fromLast(name,fallback){
 const keep=()=>LS.set('ferro.draft',draft);
 // ===== Amici e sfide (Supabase) =====
 const SB_URL='https://ciaauvlxhmsotawfvhui.supabase.co',SB_KEY='sb_publishable_98iy1uv_WSWdcdK2ZY5G6w_oJxg8XVs';
-let sbS=null,fr={t:0,gs:{},gOf:null,last:'',loaded:false,anim:false,skel:false,vsNew:false,vs:null,gid:null,busy:false,err:'',form:false,arm:'',groups:[],g:null,fd:{friends:[],incoming:[],outgoing:[]},fdOk:false,open:{p:0,a:0}};
+let sbS=null,fr={look:null,lookVs:false,q:'',t:0,gs:{},gOf:null,last:'',loaded:false,anim:false,skel:false,vsNew:false,vs:null,gid:null,busy:false,err:'',form:false,arm:'',groups:[],g:null,fd:{friends:[],incoming:[],outgoing:[]},fdOk:false,open:{f:0,p:0,a:0}};
 {const o=LS.get('ferro.fro',null);if(o&&typeof o==='object')fr.open={...fr.open,...o}}
 try{sbS=JSON.parse(localStorage.getItem('ferro.sb')||'null')}catch(e){}
 
@@ -2618,6 +2618,16 @@ async function frFetchF(){
 function frBadge(){const b=document.querySelector('nav [data-v="4"]');if(!b)return;let d=b.querySelector('.nbd');const n=fr.fd.incoming.length;if(!n){d&&d.remove();return}if(!d){d=document.createElement('i');d.className='nbd';d.setAttribute('aria-label','Richieste di amicizia');b.appendChild(d)}d.textContent=n>9?'9+':n}
 function frFdQuiet(){if(!sbS||!goals().fnick||document.visibilityState!=='visible')return;frFetchF().then(()=>{if(tab===4&&!fr.gid&&!document.activeElement?.matches('input'))frDraw()}).catch(()=>{})}
 async function frFrDo(fn,ok){if(fr.busy)return;fr.busy=true;frBar();try{await fn();if(ok)toast(ok);await frFetchF()}catch(e){toast(frMsg(e))}fr.busy=false;fr.arm='';frBar();frDraw()}
+const frRel=id=>fr.fd.friends.some(x=>x.id===id)?'friend':fr.fd.outgoing.some(x=>x.id===id)?'sent':fr.fd.incoming.some(x=>x.id===id)?'incoming':'none';
+async function frLookup(n){
+  fr.q=n;
+  if(!n){toast('Scrivi il nickname dell’amico');return false}
+  if(fr.busy)return false;fr.busy=true;frBar();
+  try{const r=await sbRpc('friend_lookup',{p_nick:n});
+    if(r&&r.ok&&frUuid(r.id)){fr.look=frSan(r);fr.lookVs=false;fr.q=''}
+    else{fr.look=null;toast({notfound:'Nessun utente con questo nickname',self:'Questo sei tu'}[r&&r.reason]||'Non riuscito')}}
+  catch(e){fr.look=null;toast(frMsg(e))}
+  fr.busy=false;frBar();frDraw();return false}
 async function frFrSend(n){
   if(!n){toast('Scrivi il nickname dell’amico');return false}
   if(fr.busy)return false;fr.busy=true;frBar();
@@ -2739,9 +2749,10 @@ function frInner(){
     const acc=(k,t,sub,body)=>`<button class="item acc" data-a="frAcc" data-v="${k}" aria-expanded="${!!O[k]}"><span><b>${t}</b><br><span class="sub">${sub}</span></span><b class="chev${O[k]?' op':''}">›</b></button>${O[k]?`<div class="accb">${body}</div>`:''}`;
     const lv=p=>`Lv ${p.level}${p.rank?' · '+esc(p.rank):''}`;
     const reqs=ni?`<div class="card" style="border:1px solid var(--acc)"><h3>${ni===1?'1 richiesta di amicizia':ni+' richieste di amicizia'}</h3>${fd.incoming.map(p=>`<div class="row sp" style="padding:8px 0"><span style="min-width:0"><b>${esc(p.nick)}</b><br><span class="sub">${lv(p)}</span></span><span class="row" style="gap:6px"><button class="pri" data-a="frFrOk" data-v="${esc(p.id)}">Accetta</button><button class="ghost" data-a="frFrNo" data-v="${esc(p.id)}">Rifiuta</button></span></div>`).join('')}</div>`:'';
-    const addf=`<div class="card"><h3>Aggiungi un amico</h3><p class="sub">Scrivi il suo nickname esatto: riceverà la richiesta e, quando accetta, vi vedrete a vicenda.</p><div class="row" style="margin-top:8px"><input id="fan" placeholder="Nickname dell’amico" maxlength="20" autocapitalize="none" aria-label="Nickname dell’amico"><button class="pri" data-a="frFrAdd">Invia</button></div></div>`;
-    const fbody=`${addf}
-${fd.friends.length?`<p class="sub" style="margin:10px 0 6px">I tuoi amici</p>`+fd.friends.map(p=>`<div class="card row sp" style="padding:12px 14px"><span style="min-width:0"><b>${esc(p.nick)}</b><br><span class="sub">${lv(p)} · ${fmt(p.xp)} XP</span></span><button class="ghost" data-a="frFrRm" data-v="${esc(p.id)}">${fr.arm==='rm'+p.id?'Conferma':'Rimuovi'}</button></div>`).join(''):(fr.fdOk?'<p class="sub" style="margin:6px 0 12px">Non hai ancora amici. Chiedi il nickname a un amico che usa Ferro e mandagli la richiesta.</p>':'<div class="sk"></div>')}
+    const addf=`<div class="card"><h3>Aggiungi un amico</h3><p class="sub">Scrivi il suo nickname esatto: prima vedi il suo profilo, poi scegli se mandargli la richiesta.</p><div class="row" style="margin-top:8px"><input id="fan" placeholder="Nickname dell’amico" maxlength="20" autocapitalize="none" aria-label="Nickname dell’amico" value="${esc(fr.q||'')}"><button class="pri" data-a="frFrAdd">Cerca</button></div></div>`;
+    const L=fr.look,lrel=L?frRel(L.id):'',lo=L?frCr(L.card):null,lcol=lo?lo.color:'#7a84a6';
+    const lookCard=L?`<div class="card" id="frlook"><span class="sub">Profilo trovato</span><h3 style="margin-top:4px">“${esc(L.nick)}”</h3><div class="row" style="gap:12px;justify-content:center;margin:10px 0;--rc:${lcol}"><span class="fcr">${crest(lo,'crest')}</span><span style="text-align:left"><b>${esc(L.card.cls||'Novizio')}</b><br><span class="sub">${lo?esc(lo.name+(lo.div?' '+lo.div:'')):'Senza rank'} · Lv ${L.level} · ${fmt(L.xp)} XP</span></span></div>${lrel==='none'?`<button class="pri wide" data-a="frLookSend">Invia richiesta di amicizia</button>`:lrel==='incoming'?`<button class="pri wide" data-a="frFrOk" data-v="${esc(L.id)}">Accetta la sua richiesta</button>`:`<p class="sub" style="text-align:center">${lrel==='friend'?'Siete già amici ✓':'Richiesta già inviata, in attesa'}</p>`}<div class="row" style="gap:8px;margin-top:8px"><button class="ghost" style="flex:1" data-a="frLookView">${fr.lookVs?'Nascondi profilo':'Guarda profilo'}</button><button class="ghost" style="flex:1" data-a="frLookClose">Chiudi</button></div></div>${fr.lookVs?frVs({id:sbUid(),nick:goals().fnick,...frMine()},L):''}`:'';
+    const fbody=`${fd.friends.length?fd.friends.map(p=>`<div class="card row sp" style="padding:12px 14px"><span style="min-width:0"><b>${esc(p.nick)}</b><br><span class="sub">${lv(p)} · ${fmt(p.xp)} XP</span></span><button class="ghost" data-a="frFrRm" data-v="${esc(p.id)}">${fr.arm==='rm'+p.id?'Conferma':'Rimuovi'}</button></div>`).join(''):(fr.fdOk?'<p class="sub" style="margin:6px 0 12px">Non hai ancora amici. Chiedi il nickname a un amico che usa Ferro e mandagli la richiesta.</p>':'<div class="sk"></div>')}
 ${fd.outgoing.length?`<p class="sub" style="margin:6px 0">Richieste inviate</p>${fd.outgoing.map(p=>`<div class="row sp" style="padding:2px 2px"><span>${esc(p.nick)} <span class="sub">· in attesa</span></span><button class="ghost" data-a="frFrCx" data-v="${esc(p.id)}">Annulla</button></div>`).join('')}`:''}`;
     const gbody=`${fr.groups.map(x=>`<button class="item" data-a="frGroup" data-v="${esc(x.id)}"><span>${esc(x.name)}<br><span class="sub">Codice ${esc(x.code)}</span></span><b>›</b></button>`).join('')}
 ${!fr.loaded&&!fr.groups.length&&!fr.err?(fr.skel=true,'<div class="sk"></div><div class="sk"></div>'):''}${!fr.groups.length&&fr.loaded&&!fr.busy&&!fr.err?'<p class="sub" style="margin:6px 0 12px">Non sei ancora in nessun gruppo. Creane uno e invita gli amici col codice, oppure entra con quello di un amico.</p>':''}
@@ -2749,7 +2760,8 @@ ${!fr.loaded&&!fr.groups.length&&!fr.err?(fr.skel=true,'<div class="sk"></div><d
     const pbody=`<div class="card"><p class="sub">Apri la scheda di un amico con il suo codice, oppure guarda quelle che i tuoi amici e i membri dei tuoi gruppi hanno reso visibili.</p><div class="row" style="margin-top:8px"><input id="plc" placeholder="Codice scheda di 8 caratteri" maxlength="8" autocapitalize="characters" aria-label="Codice scheda"><button class="pri" data-a="plOpen">Apri</button></div><button class="ghost wide" data-a="plFriends" style="margin-top:8px">Schede dei miei amici ›</button></div>`;
     if(tab===5)return head('Gruppi e sfide')+err+busy+`<p class="sub" style="text-align:center">Crea un gruppo con i tuoi amici: dentro trovi ranking, classifica e sfide ogni giorno e ogni settimana.</p>${fr.groups.length?'<p class="sub" style="margin:10px 0 0">I tuoi gruppi</p>':''}`+gbody
     return head('Amici')+err+busy+`<div class="card"><b>${esc(goals().fnick)}</b><br><span class="sub">Livello ${me.level}${me.rank?' · '+esc(me.rank):''} · ${fmt(me.xp)} XP</span><br><span class="sub">Questo è il tuo nickname: dallo ai tuoi amici per farti trovare.</span></div>${reqs}
-${fbody}
+${addf}${lookCard}
+${acc('f','Amici',fr.fdOk?`${fd.friends.length} ${fd.friends.length===1?'amico':'amici'}${fd.outgoing.length?` · ${fd.outgoing.length} in attesa`:''}`:'Carico…',fbody)}
 ${acc('p','Schede condivise','Apri una scheda con un codice o dai tuoi amici',pbody)}
 ${PRO.pw===false?'<div class="card" style="border:1px solid var(--acc)"><h3>Proteggi il tuo account</h3><p class="sub">Imposta una password per poter rientrare da un altro dispositivo o se perdi i dati.</p><button class="pri wide" data-a="pwPage" style="margin-top:8px">Imposta password</button></div>':''}
 ${acc('a','Account','Esci o elimina il profilo',`<div class="card"><button class="ghost wide" data-a="frLogout">${fr.arm==='out'?'Tocca di nuovo per uscire':'Esci da questo dispositivo'}</button><p class="sub" style="margin-top:14px">Elimina dai server il tuo profilo, i gruppi che hai creato, i punteggi, le amicizie, le schede condivise e gli allenamenti salvati nell’account. Gli allenamenti sul telefono restano.</p><button class="ghost wide" data-a="frDelAcct" style="margin-top:8px">${fr.arm==='acct'?'Tocca di nuovo per confermare':'Elimina il mio profilo amici'}</button></div>`)}`}
@@ -2771,7 +2783,7 @@ function frHtml(){
   const inner=frInner(),a=fr.anim&&!fr.skel;fr.last=inner;if(a)fr.anim=false;fr.vsNew=false;
   return `<div class="frw${a?' fa':''}">${inner}</div>`}
 function frDraw(){if(tab<4)return;const inner=frInner();if(inner===fr.last)return;$('#v'+tab).innerHTML=frHtml()}
-function frPrep(){fr.err='';fr.vs=null;fr.arm='';fr.anim=true;fr.last='';fr.g=fr.gid?fr.gs[fr.gid]||null:null;fr.gOf=fr.gid}
+function frPrep(){fr.look=null;fr.lookVs=false;fr.err='';fr.vs=null;fr.arm='';fr.anim=true;fr.last='';fr.g=fr.gid?fr.gs[fr.gid]||null:null;fr.gOf=fr.gid}
 function frKick(){if(sbS&&goals().fnick)frLoad();else{fr.busy=false;frBar()}}
 async function frDo(fn,after){fr.busy=true;fr.err='';frBar();try{await fn()}catch(e){fr.err=frMsg(e);after=false}fr.busy=false;frBar();if(after!==false){fr.anim=true;await frLoad()}else frDraw()}
 const A={
@@ -2828,8 +2840,11 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   syNow:()=>{if(!syOn()){toast('Accedi dalla scheda Amici');return false}syRun(true);return false},
   syUse:()=>{syReplace();closeSheet();syRun(true);render();return false},
   syMerge:()=>{syAdopt();closeSheet();syRun(true);return false},
-  frAcc:d=>{if(!['f','g','p','a'].includes(d.v))return false;fr.open={...fr.open,[d.v]:fr.open[d.v]?0:1};LS.set('ferro.fro',fr.open);frDraw();return false},
-  frFrAdd:()=>{frFrSend(($('#fan')?.value||'').trim());return false},
+  frAcc:d=>{if(!['f','p','a'].includes(d.v))return false;fr.open={...fr.open,[d.v]:fr.open[d.v]?0:1};LS.set('ferro.fro',fr.open);frDraw();return false},
+  frFrAdd:()=>{frLookup(($('#fan')?.value||'').trim());return false},
+  frLookSend:()=>{if(fr.look)frFrSend(fr.look.nick);return false},
+  frLookView:()=>{fr.lookVs=!fr.lookVs;fr.vsNew=fr.lookVs;frDraw();if(fr.lookVs)requestAnimationFrame(()=>{const e=$('#frvs');e&&e.scrollIntoView({behavior:'smooth',block:'start'})});return false},
+  frLookClose:()=>{fr.look=null;fr.lookVs=false;frDraw();return false},
   frFrAddN:d=>{frFrSend(String(d.v||''));return false},
   frFrOk:d=>{if(frUuid(d.v))frFrDo(()=>sbRpc('friend_respond',{p_id:d.v,p_accept:true}),'Ora siete amici');return false},
   frFrNo:d=>{if(frUuid(d.v))frFrDo(()=>sbRpc('friend_respond',{p_id:d.v,p_accept:false}),'Richiesta rifiutata');return false},
