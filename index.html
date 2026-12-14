@@ -916,9 +916,9 @@ function value(name){
   }))));
 }
 function grade(name){const v=value(name);return v?gradeAt(name,v):null}
-function gradeAt(name,v){
+function gradeAt(name,v,k=1){
   const c=cuts(name);let i=0;while(i<7&&v>=c[i+1])i++;
-  const [rname,color]=RANKS[i],kgTo=t=>SPD.has(name)?`prossimo a ${(Math.ceil(t*10)/10).toFixed(1)} km/h`:DUR.has(name)?`prossimo a ${Math.ceil(t)} minuti`:name==='Trazioni'||name==='Trazioni assistite'||REPS.has(name)?`prossimo a ${Math.ceil(t)} ${/secondi/.test(name)?'secondi':'ripetizioni'}`:`prossimo a ${fmt(Math.ceil(t*bodyKg()*2)/2)} kg di 1RM`;
+  const [rname,color]=RANKS[i],kgTo=t0=>{const t=t0/k;return SPD.has(name)?`prossimo a ${(Math.ceil(t*10)/10).toFixed(1)} km/h`:DUR.has(name)?`prossimo a ${Math.ceil(t)} minuti`:name==='Trazioni'||name==='Trazioni assistite'||REPS.has(name)?`prossimo a ${Math.ceil(t)} ${/secondi/.test(name)?'secondi':'ripetizioni'}`:`prossimo a ${fmt(Math.ceil(t*bodyKg()*2)/2)} kg di 1RM`};
   if(i===7)return {i,v,name,color,div:'',full:rname,pct:100,next:'Grado massimo',step:25};
   if(i===6)return {i,v,name,color,div:'',full:rname,pct:(v-c[6])/(c[7]-c[6])*100,next:kgTo(c[7]),step:24};
   const size=(c[i+1]-c[i])/4,d=Math.min(3,Math.floor((v-c[i])/size));
@@ -983,9 +983,35 @@ Object.assign(STD,{'Panca declinata':[0.732,0.988,1.302,1.661,2.044],'Croci con 
 Object.keys(EX).forEach(n=>{if(STD[n]&&LIFTS[EX[n]]&&!LIFTS[EX[n]].includes(n))LIFTS[EX[n]].push(n)});
 // parti anatomiche: [nome, vista, disegni, punto del numero, esercizi di riferimento]
 const pick=(list,...i)=>i.map(k=>list[k][1]);
+const PW={
+0:[ 
+ {'Panca inclinata bilanciere':1,'Panca inclinata manubri':1,'Chest press inclinata':1,'Croci inclinate':1,'Cavi bassi incrociati':1,'Panca piana':.85,'Panca piana manubri':.85,'Chest press':.85,'Panca al multipower':.85,'Floor press':.8,'Piegamenti':.8,'Chest press a braccio singolo':.8,'Panca piana manubrio singolo':.8,'Croci con manubri':.8,'Pec deck':.8,'Croci ai cavi':.8},
+ {'Panca piana':1,'Panca piana manubri':1,'Chest press':1,'Panca al multipower':1,'Chest press a braccio singolo':1,'Panca piana manubrio singolo':1,'Pec deck':1,'Croci con manubri':1,'Croci ai cavi':1,'Croci ai cavi a braccio singolo':1,'Floor press':.95,'Piegamenti':.95,'Panca inclinata bilanciere':.9,'Panca inclinata manubri':.9,'Panca declinata':.9,'Chest press inclinata':.85,'Dip':.85,'Pullover manubrio':.7},
+ {'Panca declinata':1,'Dip':1,'Cavi alti incrociati':1,'Cavi alti a braccio singolo':1,'Panca piana':.85,'Panca piana manubri':.8,'Chest press':.8,'Panca al multipower':.8,'Piegamenti':.8,'Pec deck':.7,'Croci con manubri':.7,'Croci ai cavi':.7}],
+1:[ 
+ {'Scrollate bilanciere':1,'Scrollate manubri':1,'Rack pull':.9,'Stacco da terra':.8,'Seal row':.85,'Rematore su panca inclinata':.85,'Rematore petto appoggiato macchina':.85,'Rematore manubri petto appoggiato':.85,'T-bar row':.8,'Pendlay row':.8,'Rematore bilanciere':.75,'Pull-apart con elastico':.7},
+ {'Rematore bilanciere':1,'T-bar row':1,'Pendlay row':1,'Seal row':1,'Rematore petto appoggiato macchina':1,'Rematore manubri petto appoggiato':1,'Rematore manubrio singolo petto appoggiato':1,'Rematore Yates':1,'Pulley':1,'Row machine':1,'Rematore manubrio':1,'Rematore inverso':1,'Rematore su panca inclinata':1,'Rematore al multipower':1,'Rematore ai cavi a braccio singolo':.95,'Pulley a braccio singolo':.95,'Row machine a braccio singolo':.95,'Meadows row':.9,'Pulley a presa larga':.9,'Pull-apart con elastico':.8},
+ {'Lat machine':1,'Lat machine presa stretta':1,'Trazioni':1,'Trazioni assistite':1,'Chin-up':1,'Lat machine a braccio singolo':1,'Pulldown a braccia tese':.9,'Meadows row':.9,'Pulley a presa larga':.85,'Rematore manubrio':.85,'Pulley':.8,'Pulley a braccio singolo':.8,'Rematore manubrio singolo petto appoggiato':.8,'Rematore bilanciere':.8,'T-bar row':.8},
+ {'Stacco da terra':1,'Iperestensioni':1,'Rack pull':.9}],
+2:[ 
+ {'Military press':1,'Lento avanti manubri':1,'Shoulder press machine':1,'Lento avanti manubrio singolo':1,'Shoulder press machine a braccio singolo':1,'Arnold press':1,'Push press':1,'Lento avanti al multipower':1,'Landmine press':1,'Alzate frontali':1,'Alzate frontali ai cavi a braccio singolo':1},
+ {'Alzate laterali':1,'Alzate laterali ai cavi':1,'Alzate laterali ai cavi a braccio singolo':1,'Alzate laterali a braccio singolo':1,'Lateral raise machine':1,'Tirate al mento':.9,'Lento avanti manubri':.75,'Arnold press':.75,'Lento avanti manubrio singolo':.75,'Military press':.7,'Shoulder press machine':.7,'Shoulder press machine a braccio singolo':.7,'Push press':.7,'Lento avanti al multipower':.7},
+ {'Reverse pec deck':1,'Alzate posteriori':1,'Alzate posteriori ai cavi a braccio singolo':1,'Face pull':1,'Face pull a braccio singolo':1}],
+3:[ 
+ {'Curl bilanciere':1,'Bayesian curl':1,'Curl ai cavi a braccio singolo':1,'Curl manubri a braccio singolo':1,'Curl manubri':1,'Curl panca Scott':1,'Curl ai cavi':1,'Curl panca inclinata':1,'Curl di concentrazione':1,'Spider curl':1,'Curl bilanciere EZ':1,'Curl panca Scott a braccio singolo':1,'Hammer curl':.9,'Hammer curl a braccio singolo':.9,'Curl inverso':.7},
+ {'Pushdown con corda':1,'Pushdown con corda a braccio singolo':1,'Pushdown a braccio singolo':1,'Pushdown tricipiti':1,'French press':1,'Triceps machine':1,'Kickback tricipiti':1,'Dip su panca':1,'Estensioni sopra la testa':1,'Estensioni sopra la testa a braccio singolo':1,'Kickback ai cavi a braccio singolo':1,'Panca presa stretta':.95},
+ {'Wrist curl':1,'Curl inverso':1,'Hammer curl':.8,'Hammer curl a braccio singolo':.8}],
+4:[ 
+ {'Crunch ai cavi':1,'Ab crunch machine':1,'Leg raise alla sbarra':1,'Ab wheel':1,'Leg raise':1,'Crunch':1,'Crunch inverso':1,'Sit-up':1,'Hollow hold (secondi)':1,'Bicycle crunch':.9,'Dead bug':.8,'Plank (secondi)':.8,'Mountain climber':.7},
+ {'Side plank (secondi)':1,'Pallof press':1,'Woodchopper ai cavi':1,'Russian twist':1,'Bicycle crunch':1,'Plank (secondi)':.9,'Mountain climber':.8,'Dead bug':.6}],
+5:[ 
+ {'Squat':1,'Front squat':1,'Leg press':1,'Hack squat':1,'Leg extension':1,'Leg extension monolaterale':1,'Goblet squat':1,'Squat al multipower':1,'Belt squat':1,'Bulgarian split squat':1,'Leg press monolaterale':1,'Wall sit (secondi)':1,'Affondi':.95,'Affondi camminati':.95,'Step-up':.9},
+ {'Leg curl':1,'Leg curl seduto':1,'Leg curl monolaterale':1,'Nordic curl':1,'Stacco rumeno':1,'Stacco rumeno con manubri':1,'Good morning':.9,'Pull through ai cavi':.8,'Stacco da terra':.7,'Stacco sumo':.7,'Stacco con trap bar':.6},
+ {'Hip thrust':1,'Hip thrust monolaterale':1,'Glute bridge':1,'Kickback glutei':1,'Pull through ai cavi':1,'Stacco rumeno':.85,'Stacco rumeno con manubri':.85,'Stacco sumo':.85,'Bulgarian split squat':.85,'Affondi':.85,'Affondi camminati':.85,'Step-up':.85,'Squat':.8,'Good morning':.8,'Stacco da terra':.8,'Abductor machine':.8,'Leg press':.7,'Front squat':.7,'Hack squat':.7},
+ {'Calf raise':1,'Calf raise monolaterale':1,'Calf seduto':1}]};
 function anatomy(m){
   const F=FRONT,B=BACK,fp=m=>F.filter(x=>x[0]===m).map(x=>x[1]);
-  return {
+  const R={
   0:{box:{F:[24,25,52,40]},parts:[
     ['Petto alto','F',['M49.500 35C45 33.500 39 33.500 36 35.500C34 37 32.500 39 31.500 41.500C37 40.500 43 41 49.500 43Z'],[42,38],['Panca inclinata bilanciere']],
     ['Petto centrale','F',['M49.500 43C43 41 37 40.500 31.500 41.500C30.500 43.500 30 45 30 47C30.500 49 31 50 31.500 51C37 49 43 49.500 49.500 50.500Z'],[40,45.500],['Panca piana']],
@@ -1015,9 +1041,11 @@ function anatomy(m){
     ['Corsa e camminata','F',[],[0,0],['Corsa','Tapis roulant','Camminata in salita']],
     ['Bici e remo','F',[],[0,0],['Cyclette','Spinning','Assault bike','Vogatore']],
     ['Altro cardio','F',[],[0,0],['Ellittica','Nuoto','Stair climber','Salto con la corda','HIIT']]]}}[m];
+  if(PW[m])R.parts.forEach((p,i)=>{const w=PW[m][i];p[4]=Object.keys(w).filter(n=>w[n]===1);p[5]=w});
+  return R;
 }
-const partRank=p=>p[4].map(grade).filter(Boolean).sort((a,b)=>b.step-a.step)[0]||null;
-function partCols(m){const a=anatomy(m),low=a.parts.filter(q=>q[4].length).map(partRank).filter(Boolean).sort((x,y)=>x.step-y.step)[0];return a.parts.map(p=>{const g=partRank(p)||(p[4].length||!low?null:low);return g?g.color:null})}
+const partRank=(p,m)=>{const w=p[5]||Object.fromEntries(p[4].map(n=>[n,1]));return Object.entries(w).filter(([n])=>STD[n]&&(m==null||LIFTS[m].includes(n))).map(([n,k])=>{const v=value(n);if(!v)return null;const r=gradeAt(n,v*k,k);r.k=k;return r}).filter(Boolean).sort((a,b)=>b.step-a.step)[0]||null};
+function partCols(m){const a=anatomy(m),low=a.parts.filter(q=>q[4].length).map(q=>partRank(q,m)).filter(Boolean).sort((x,y)=>x.step-y.step)[0];return a.parts.map(p=>{const g=partRank(p,m)||(p[4].length||!low?null:low);return g?g.color:null})}
 const B3P=(g,n)=>{n=n.toLowerCase();
   if(g===0)return /clavicular/.test(n)?1:/sternocostal/.test(n)?2:/abdominal/.test(n)?3:0;
   if(g===1)return /trapezius/.test(n)?1:/infraspinatus|teres|splenius/.test(n)?2:/latissimus/.test(n)?3:0;
@@ -1036,7 +1064,7 @@ function records(m){
   return Object.entries(map).sort((a,b)=>b[1].v-a[1].v);
 }
 function musclePage(m){
-  const a=anatomy(m),r=rankOf(m),low=a.parts.filter(q=>q[4].length).map(partRank).filter(Boolean).sort((x,y)=>x.step-y.step)[0],pr=p=>partRank(p)||(p[4].length||!low?null:{...low,inh:1});
+  const a=anatomy(m),r=rankOf(m),low=a.parts.filter(q=>q[4].length).map(q=>partRank(q,m)).filter(Boolean).sort((x,y)=>x.step-y.step)[0],pr=p=>partRank(p,m)||(p[4].length||!low?null:{...low,inh:1});
   const view=v=>{
     const list=v==='F'?FRONT:BACK,mine=a.parts.map((p,i)=>[p,i]).filter(([p])=>p[1]===v);
     const half=list.map(([,d])=>`<path d="${d}" fill="var(--line)" stroke="var(--card)" stroke-width=".5"/>`).join('')+mine.map(([p])=>{const g=pr(p);return p[2].map(d=>`<path d="${d}" fill="${g?g.color:'var(--mute)'}" fill-opacity="${g?1:.55}"/><path d="${d}" fill="url(#vol)" stroke="var(--ink)" stroke-width=".45"/>`).join('')}).join('');
@@ -1047,9 +1075,9 @@ function musclePage(m){
   sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div>
   <div class="row sp"><div><h1>${MUS[m]}</h1><p class="sub">${r?r.full+', '+r.next:'Ancora non valutato'}</p></div>${crest(r)}</div>
   <div class="zoom">${Object.keys(a.box).map(view).join('')}</div>
-  <h2>Le parti del muscolo</h2>${a.parts.map((p,i)=>{const g=pr(p);return `<div class="part"><span class="dot" style="background:${g?g.color:'var(--mute)'}">${i+1}</span><div><b>${p[0]}</b><div class="sub">${g?(g.inh?'Senza standard affidabile: rank pari al più basso attivo del gruppo':`${g.name}, ${g.next}`):p[4].length?'Registra: '+p[4].join(' o '):'Nessuno standard affidabile'}</div>${g?`<div class="bar"><i style="width:${g.pct}%;background:${g.color}"></i></div>`:''}</div>${g?`<div style="flex:none;text-align:center">${crest(g)}</div>`:''}</div>`}).join('')}
+  <h2>Le parti del muscolo</h2>${a.parts.map((p,i)=>{const g=pr(p);return `<div class="part"><span class="dot" style="background:${g?g.color:'var(--mute)'}">${i+1}</span><div><b>${p[0]}</b><div class="sub">${g?(g.inh?'Senza standard affidabile: rank pari al più basso attivo del gruppo':`${g.name}${g.k<1?' (conta il '+Math.round(g.k*100)+'%)':''}, ${g.next}`):p[4].length?'Registra: '+p[4].slice(0,3).join(', '):'Nessuno standard affidabile'}</div>${g?`<div class="bar"><i style="width:${g.pct}%;background:${g.color}"></i></div>`:''}</div>${g?`<div style="flex:none;text-align:center">${crest(g)}</div>`:''}</div>`}).join('')}
   <h2>I tuoi massimali</h2><div class="card">${rec.map(([n,o])=>`<div class="max"><div style="min-width:0"><b>${esc(n)}</b><div class="sub">${o.unit==='kg'?`Migliore: ${fmt(o.x.kg)} kg × ${o.x.reps}, `:''}${day(o.date)}</div></div><div style="text-align:right;white-space:nowrap"><b class="num" style="font-size:20px;color:var(--acc)">${fmt(o.v)} ${o.unit}</b><div class="sub">${o.unit==='kg'?'1RM stimato':'massimo'}</div></div></div>`).join('')||'<p class="sub">Ancora nessun esercizio registrato per questo muscolo.</p>'}</div>
-  <p class="sub" style="margin-top:14px">Il rank delle parti usa l'esercizio che le allena di più, ma ogni esercizio coinvolge anche altri muscoli. È un'indicazione, non una misura del singolo fascio.</p>`,'muscle');
+  <p class="sub" style="margin-top:14px">Ogni parte prende il rank dal suo esercizio migliore. Gli esercizi che la coinvolgono solo in parte contano con un peso ridotto (per esempio la panca piana vale l'85% per il petto alto). È un'indicazione, non una misura del singolo fascio.</p>`,'muscle');
   $('#sheet').scrollTop=0;
 }
 const demoIds=()=>Object.keys(items).filter(k=>k.startsWith('demo_'));
