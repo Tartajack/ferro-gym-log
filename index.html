@@ -773,7 +773,7 @@ const BACK=[
  [5,'M37 175.500C39 177.500 41 177.500 43.500 178C43 183 42 187 41.800 191L39.800 191C39.500 185 38.500 180 37 175.500Z']];
 function body(color,pc){
   const skin='M50 24C47 24 45 23 45 21L44.500 26C43 30 38 31 32 32.500C23 33 17.500 39 17.500 49C17.500 55 16 60 16.500 68C12 76 9.500 88 9 100C6 104 5 110 7.500 113C9 110 9.500 108 10.500 108C10 112 10.500 115 12 115C15 112 16 106 15 101C19 93 24 84 27 71C29.500 66 31 60 31.500 55C33 63 36 74 36 86C34 94 30.500 103 30.500 113C30 127 33 139 35.500 147C33.500 153 32.500 159 33 166C34 177 37 185 38 192C36 195 33.500 197 35 199L44 199C45 196 44 192 44 190C45 180 49 168 48 158C47.500 153 46.500 150 47 146C48 138 49 127 50 112Z';
-  const AN=pc?[0,1,2,3,4,5].map(anatomy):null,ov=v=>!pc?'':AN.map((a,m)=>`<g class="mp${m===B3.sel?' sel':''}" data-g="${m}">`+a.parts.map((p,i)=>pc[m]&&pc[m][i]&&p[1]===v?p[2].map(d=>`<path d="${d}" fill="${pc[m][i]}"/><path d="${d}" fill="url(#vol)" stroke="#0007" stroke-width=".5" stroke-linejoin="round"/>`).join(''):'').join('')+'</g>').join('');
+  const AN=pc?[0,1,2,3,4,5].map(anatomy):null,ov=v=>!pc?'':AN.map((a,m)=>`<g class="mp${m===B3.sel?' sel':''}" data-g="${m}">`+a.parts.map((p,i)=>pc[m]&&pc[m][i]&&(p[1]===v?p[2]:(p[6]&&p[6][v]))?(p[1]===v?p[2]:p[6][v]).map(d=>`<path d="${d}" fill="${pc[m][i]}"/><path d="${d}" fill="url(#vol)" stroke="#0007" stroke-width=".5" stroke-linejoin="round"/>`).join(''):'').join('')+'</g>').join('');
   const half=(list,v)=>`<path d="${skin}" fill="var(--line)"/>`+list.map(([m,d,fib])=>{const in_=`<path d="${d}" fill="${m===null?'var(--line)':color(m)}"/><path d="${d}" fill="url(#vol)" stroke="#0007" stroke-width=".5" stroke-linejoin="round"/>${fib?`<path d="${fib}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".5" stroke-linecap="round"/>`:''}`;return typeof m==='number'&&m>=0&&m<6?`<g class="mp${m===B3.sel?' sel':''}" data-g="${m}">${in_}</g>`:in_}).join('')+ov(v);
   const fig=(x,list,v)=>`<g transform="translate(${x})"><ellipse cx="50" cy="13" rx="8" ry="11" fill="var(--line)"/><ellipse cx="50" cy="13" rx="8" ry="11" fill="url(#vol)"/>${half(list,v)}<g transform="matrix(-1 0 0 1 100 0)">${half(list,v)}</g></g>`;
   return `<svg class="figure${B3.sel>=0?' hs':''}" viewBox="0 0 200 214" role="img" aria-label="Mappa dei muscoli">${fig(0,FRONT,'F')}${fig(100,BACK,'B')}<g font-size="8" fill="var(--mute)" text-anchor="middle"><text x="50" y="211">davanti</text><text x="150" y="211">dietro</text></g></svg>`;
@@ -1033,7 +1033,7 @@ function anatomy(m){
     ['Quadricipiti','F',F.slice(-6,-3).map(x=>x[1]),[40,120],['Squat','Leg extension']],
     ['Femorali','B',[B[B.length-5][1],B[B.length-4][1]],[40,133],['Leg curl seduto','Leg curl']],
     ['Glutei','B',[B[B.length-7][1],B[B.length-6][1]],[40,106],['Hip thrust']],
-    ['Polpacci','B',B.slice(-3).map(x=>x[1]),[40,163],['Calf raise']]]},
+    ['Polpacci','B',B.slice(-3).map(x=>x[1]),[40,163],['Calf raise'],null,{F:F.slice(-3).map(x=>x[1])}]]},
   4:{box:{F:[24,52,52,60]},parts:[
     ['Retto dell’addome','F',fp(4).slice(3,7),[46,72],['Crunch ai cavi','Ab crunch machine','Ab wheel','Leg raise alla sbarra']],
     ['Obliqui e serrato','F',fp(4).slice(0,3).concat(fp(4).slice(7)),[36,66],['Plank (secondi)','Side plank (secondi)']]]},
@@ -1041,7 +1041,7 @@ function anatomy(m){
     ['Corsa e camminata','F',[],[0,0],['Corsa','Tapis roulant','Camminata in salita']],
     ['Bici e remo','F',[],[0,0],['Cyclette','Spinning','Assault bike','Vogatore']],
     ['Altro cardio','F',[],[0,0],['Ellittica','Nuoto','Stair climber','Salto con la corda','HIIT']]]}}[m];
-  if(PW[m])R.parts.forEach((p,i)=>{const w=PW[m][i];p[4]=Object.keys(w).filter(n=>w[n]===1);p[5]=w});
+  if(PW[m])R.parts.forEach((p,i)=>{const w=PW[m][i];p[4]=Object.keys(w).filter(n=>w[n]===1);p[5]=Object.fromEntries(Object.entries(w).map(([n,k])=>[n,k<1?Math.round(k*k*100)/100:1]))});
   return R;
 }
 const partRank=(p,m)=>{const w=p[5]||Object.fromEntries(p[4].map(n=>[n,1]));return Object.entries(w).filter(([n])=>STD[n]&&(m==null||LIFTS[m].includes(n))).map(([n,k])=>{const v=value(n);if(!v)return null;const r=gradeAt(n,v*k,k);r.k=k;return r}).filter(Boolean).sort((a,b)=>b.step-a.step)[0]||null};
@@ -1052,7 +1052,7 @@ const B3P=(g,n)=>{n=n.toLowerCase();
   if(g===2)return /clavicular/.test(n)?1:/acromial/.test(n)?2:/spinal/.test(n)?3:0;
   if(g===3)return /biceps|brachialis|coracobrachialis/.test(n)?1:/triceps|anconeus/.test(n)?2:3;
   if(g===4)return /rectus abdominis/.test(n)?1:/oblique/.test(n)?2:0;
-  if(g===5)return /vastus|rectus femoris/.test(n)?1:/biceps femoris|semitendinosus|semimembranosus/.test(n)?2:/gluteus/.test(n)?3:/gastrocnemius|soleus|plantaris/.test(n)?4:0;
+  if(g===5)return /vastus|rectus femoris/.test(n)?1:/biceps femoris|semitendinosus|semimembranosus/.test(n)?2:/gluteus/.test(n)?3:/gastrocnemius|soleus|plantaris|tibialis|fibularis|extensor|flexor digitorum|hallucis/.test(n)?4:0;
   return 0};
 function records(m){
   const map={};
@@ -1066,10 +1066,10 @@ function records(m){
 function musclePage(m){
   const a=anatomy(m),r=rankOf(m),low=a.parts.filter(q=>q[4].length).map(q=>partRank(q,m)).filter(Boolean).sort((x,y)=>x.step-y.step)[0],pr=p=>partRank(p,m)||(p[4].length||!low?null:{...low,inh:1});
   const view=v=>{
-    const list=v==='F'?FRONT:BACK,mine=a.parts.map((p,i)=>[p,i]).filter(([p])=>p[1]===v);
-    const half=list.map(([,d])=>`<path d="${d}" fill="var(--line)" stroke="var(--card)" stroke-width=".5"/>`).join('')+mine.map(([p])=>{const g=pr(p);return p[2].map(d=>`<path d="${d}" fill="${g?g.color:'var(--mute)'}" fill-opacity="${g?1:.55}"/><path d="${d}" fill="url(#vol)" stroke="var(--ink)" stroke-width=".45"/>`).join('')}).join('');
+    const list=v==='F'?FRONT:BACK,mine=a.parts.map((p,i)=>[p,i]).filter(([p])=>p[1]===v||(p[6]&&p[6][v])),pth=p=>p[1]===v?p[2]:p[6][v];
+    const half=list.map(([,d])=>`<path d="${d}" fill="var(--line)" stroke="var(--card)" stroke-width=".5"/>`).join('')+mine.map(([p])=>{const g=pr(p);return pth(p).map(d=>`<path d="${d}" fill="${g?g.color:'var(--mute)'}" fill-opacity="${g?1:.55}"/><path d="${d}" fill="url(#vol)" stroke="var(--ink)" stroke-width=".45"/>`).join('')}).join('');
     const [x,y,w,h]=a.box[v],k=Math.max(w/(Object.keys(a.box).length>1?148:280),h/230);
-    return `<figure><svg viewBox="${x} ${y} ${w} ${h}" role="img" aria-label="${MUS[m]}, ${v==='F'?'davanti':'dietro'}">${half}<g transform="matrix(-1 0 0 1 100 0)">${half}</g>${mine.map(([p,i])=>`<circle cx="${p[3][0]}" cy="${p[3][1]}" r="${9*k}" fill="var(--card)" stroke="var(--ink)" stroke-width="${1.2*k}"/><text x="${p[3][0]}" y="${p[3][1]+4*k}" text-anchor="middle" font-size="${11*k}" font-weight="700" fill="var(--ink)">${i+1}</text>`).join('')}</svg><figcaption>${v==='F'?'Davanti':'Dietro'}</figcaption></figure>`;
+    return `<figure><svg viewBox="${x} ${y} ${w} ${h}" role="img" aria-label="${MUS[m]}, ${v==='F'?'davanti':'dietro'}">${half}<g transform="matrix(-1 0 0 1 100 0)">${half}</g>${mine.filter(([p])=>p[1]===v).map(([p,i])=>`<circle cx="${p[3][0]}" cy="${p[3][1]}" r="${9*k}" fill="var(--card)" stroke="var(--ink)" stroke-width="${1.2*k}"/><text x="${p[3][0]}" y="${p[3][1]+4*k}" text-anchor="middle" font-size="${11*k}" font-weight="700" fill="var(--ink)">${i+1}</text>`).join('')}</svg><figcaption>${v==='F'?'Davanti':'Dietro'}</figcaption></figure>`;
   };
   const rec=records(m);
   sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div>
