@@ -2482,7 +2482,7 @@ function fromLast(name,fallback){
 const keep=()=>LS.set('ferro.draft',draft);
 // ===== Amici e sfide (Supabase) =====
 const SB_URL='https://ciaauvlxhmsotawfvhui.supabase.co',SB_KEY='sb_publishable_98iy1uv_WSWdcdK2ZY5G6w_oJxg8XVs';
-let sbS=null,fr={t:0,gs:{},gOf:null,last:'',loaded:false,anim:false,skel:false,vsNew:false,vs:null,gid:null,busy:false,err:'',form:false,arm:'',groups:[],g:null,fd:{friends:[],incoming:[],outgoing:[]},fdOk:false,open:{f:1,g:1,p:0}};
+let sbS=null,fr={t:0,gs:{},gOf:null,last:'',loaded:false,anim:false,skel:false,vsNew:false,vs:null,gid:null,busy:false,err:'',form:false,arm:'',groups:[],g:null,fd:{friends:[],incoming:[],outgoing:[]},fdOk:false,open:{f:1,g:1,p:0,a:0}};
 {const o=LS.get('ferro.fro',null);if(o&&typeof o==='object')fr.open={...fr.open,...o}}
 try{sbS=JSON.parse(localStorage.getItem('ferro.sb')||'null')}catch(e){}
 
@@ -2750,21 +2750,22 @@ function frInner(){
     const O=fr.open,fd=fr.fd,ni=fd.incoming.length;
     const acc=(k,t,sub,body)=>`<button class="item acc" data-a="frAcc" data-v="${k}" aria-expanded="${!!O[k]}"><span><b>${t}</b><br><span class="sub">${sub}</span></span><b class="chev${O[k]?' op':''}">›</b></button>${O[k]?`<div class="accb">${body}</div>`:''}`;
     const lv=p=>`Lv ${p.level}${p.rank?' · '+esc(p.rank):''}`;
-    const fbody=`${ni?`<p class="sub" style="margin:6px 0">Richieste ricevute</p>${fd.incoming.map(p=>`<div class="card row sp" style="padding:12px 14px"><span style="min-width:0"><b>${esc(p.nick)}</b><br><span class="sub">${lv(p)}</span></span><span class="row" style="gap:6px"><button class="pri" data-a="frFrOk" data-v="${esc(p.id)}">Accetta</button><button class="ghost" data-a="frFrNo" data-v="${esc(p.id)}">Rifiuta</button></span></div>`).join('')}`:''}
-${fd.friends.length?fd.friends.map(p=>`<div class="card row sp" style="padding:12px 14px"><span style="min-width:0"><b>${esc(p.nick)}</b><br><span class="sub">${lv(p)} · ${fmt(p.xp)} XP</span></span><button class="ghost" data-a="frFrRm" data-v="${esc(p.id)}">${fr.arm==='rm'+p.id?'Conferma':'Rimuovi'}</button></div>`).join(''):(fr.fdOk?'<p class="sub" style="margin:6px 0 12px">Non hai ancora amici in app. Scrivi qui sotto il nickname di un amico per mandargli una richiesta.</p>':'<div class="sk"></div>')}
-<div class="card"><h3>Aggiungi un amico</h3><div class="row" style="margin-top:8px"><input id="fan" placeholder="Nickname dell’amico" maxlength="20" autocapitalize="none" aria-label="Nickname dell’amico"><button class="pri" data-a="frFrAdd">Invia</button></div></div>
+    const reqs=ni?`<div class="card" style="border:1px solid var(--acc)"><h3>${ni===1?'1 richiesta di amicizia':ni+' richieste di amicizia'}</h3>${fd.incoming.map(p=>`<div class="row sp" style="padding:8px 0"><span style="min-width:0"><b>${esc(p.nick)}</b><br><span class="sub">${lv(p)}</span></span><span class="row" style="gap:6px"><button class="pri" data-a="frFrOk" data-v="${esc(p.id)}">Accetta</button><button class="ghost" data-a="frFrNo" data-v="${esc(p.id)}">Rifiuta</button></span></div>`).join('')}</div>`:'';
+    const addf=`<div class="card"><h3>Aggiungi un amico</h3><p class="sub">Scrivi il suo nickname esatto: riceverà la richiesta e, quando accetta, vi vedrete a vicenda.</p><div class="row" style="margin-top:8px"><input id="fan" placeholder="Nickname dell’amico" maxlength="20" autocapitalize="none" aria-label="Nickname dell’amico"><button class="pri" data-a="frFrAdd">Invia</button></div></div>`;
+    const fbody=`${addf}
+${fd.friends.length?`<p class="sub" style="margin:10px 0 6px">I tuoi amici</p>`+fd.friends.map(p=>`<div class="card row sp" style="padding:12px 14px"><span style="min-width:0"><b>${esc(p.nick)}</b><br><span class="sub">${lv(p)} · ${fmt(p.xp)} XP</span></span><button class="ghost" data-a="frFrRm" data-v="${esc(p.id)}">${fr.arm==='rm'+p.id?'Conferma':'Rimuovi'}</button></div>`).join(''):(fr.fdOk?'<p class="sub" style="margin:6px 0 12px">Non hai ancora amici. Chiedi il nickname a un amico che usa Ferro e mandagli la richiesta.</p>':'<div class="sk"></div>')}
 ${fd.outgoing.length?`<p class="sub" style="margin:6px 0">Richieste inviate</p>${fd.outgoing.map(p=>`<div class="row sp" style="padding:2px 2px"><span>${esc(p.nick)} <span class="sub">· in attesa</span></span><button class="ghost" data-a="frFrCx" data-v="${esc(p.id)}">Annulla</button></div>`).join('')}`:''}`;
     const gbody=`${fr.groups.map(x=>`<button class="item" data-a="frGroup" data-v="${esc(x.id)}"><span>${esc(x.name)}<br><span class="sub">Codice ${esc(x.code)}</span></span><b>›</b></button>`).join('')}
 ${!fr.loaded&&!fr.groups.length&&!fr.err?(fr.skel=true,'<div class="sk"></div><div class="sk"></div>'):''}${!fr.groups.length&&fr.loaded&&!fr.busy&&!fr.err?'<p class="sub" style="margin:6px 0 12px">Non sei in nessun gruppo. Creane uno e invita gli amici col codice, oppure entra con il codice di un amico.</p>':''}
 <div class="card"><h3>Crea un gruppo</h3><div class="row" style="margin-top:8px"><input id="fgn" placeholder="Nome del gruppo" maxlength="30" aria-label="Nome del gruppo"><button class="pri" data-a="frNew">Crea</button></div></div>
 <div class="card"><h3>Entra con un codice</h3><div class="row" style="margin-top:8px"><input id="fgc" placeholder="Codice di 6 caratteri" maxlength="6" autocapitalize="characters" aria-label="Codice gruppo"><button class="pri" data-a="frJoin">Entra</button></div></div>`;
     const pbody=`<div class="card"><p class="sub">Apri la scheda di un amico con il suo codice, oppure guarda quelle che i tuoi amici e i membri dei tuoi gruppi hanno reso visibili.</p><div class="row" style="margin-top:8px"><input id="plc" placeholder="Codice scheda di 8 caratteri" maxlength="8" autocapitalize="characters" aria-label="Codice scheda"><button class="pri" data-a="plOpen">Apri</button></div><button class="ghost wide" data-a="plFriends" style="margin-top:8px">Schede dei miei amici ›</button></div>`;
-    return head('Amici e sfide')+err+busy+`<div class="card"><b>${esc(goals().fnick)}</b><br><span class="sub">Livello ${me.level}${me.rank?' · '+esc(me.rank):''} · ${fmt(me.xp)} XP</span></div>
-${acc('f','Amici',fr.fdOk?`${fd.friends.length} ${fd.friends.length===1?'amico':'amici'}${ni?` · ${ni} ${ni===1?'richiesta':'richieste'} da accettare`:''}`:'Carico…',fbody)}
-${acc('g','Gruppi',`${fr.groups.length} ${fr.groups.length===1?'gruppo':'gruppi'}`,gbody)}
-${acc('p','Schede condivise','Codice o schede degli amici',pbody)}
+    return head('Amici e sfide')+err+busy+`<div class="card"><b>${esc(goals().fnick)}</b><br><span class="sub">Livello ${me.level}${me.rank?' · '+esc(me.rank):''} · ${fmt(me.xp)} XP</span><br><span class="sub">Questo è il tuo nickname: dallo ai tuoi amici per farti trovare.</span></div>${reqs}
+${acc('f','Amici',fr.fdOk?`${fd.friends.length} ${fd.friends.length===1?'amico':'amici'}`:'Carico…',fbody)}
+${acc('g','Gruppi e sfide',fr.groups.length?fr.groups.map(x=>esc(x.name)).slice(0,3).join(', ')+(fr.groups.length>3?'…':''):'Crea un gruppo o entra con un codice',gbody)}
+${acc('p','Schede condivise','Apri una scheda con un codice o dai tuoi amici',pbody)}
 ${PRO.pw===false?'<div class="card" style="border:1px solid var(--acc)"><h3>Proteggi il tuo account</h3><p class="sub">Imposta una password per poter rientrare da un altro dispositivo o se perdi i dati.</p><button class="pri wide" data-a="pwPage" style="margin-top:8px">Imposta password</button></div>':''}
-<div class="card"><h3>Il tuo profilo</h3><p class="sub">Cancella dai server il tuo profilo, i gruppi che hai creato, i punteggi, le amicizie, le schede condivise e gli allenamenti salvati nell’account. Gli allenamenti sul telefono restano.</p><button class="ghost wide" data-a="frDelAcct" style="margin-top:8px">${fr.arm==='acct'?'Tocca di nuovo per confermare':'Elimina il mio profilo amici'}</button><button class="ghost wide" data-a="frLogout" style="margin-top:8px">${fr.arm==='out'?'Tocca di nuovo per uscire':'Esci da questo dispositivo'}</button></div>`}
+${acc('a','Account','Esci o elimina il profilo',`<div class="card"><button class="ghost wide" data-a="frLogout">${fr.arm==='out'?'Tocca di nuovo per uscire':'Esci da questo dispositivo'}</button><p class="sub" style="margin-top:14px">Elimina dai server il tuo profilo, i gruppi che hai creato, i punteggi, le amicizie, le schede condivise e gli allenamenti salvati nell’account. Gli allenamenti sul telefono restano.</p><button class="ghost wide" data-a="frDelAcct" style="margin-top:8px">${fr.arm==='acct'?'Tocca di nuovo per confermare':'Elimina il mio profilo amici'}</button></div>`)}`}
   const D=fr.g;
   const nick=id=>{const p=D&&D.pr.find(x=>x.id===id);return p?p.nick:'Atleta'},mine=g.owner===sbUid();
   let body='';
@@ -2840,7 +2841,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   syNow:()=>{if(!syOn()){toast('Accedi dalla scheda Amici');return false}syRun(true);return false},
   syUse:()=>{syReplace();closeSheet();syRun(true);render();return false},
   syMerge:()=>{syAdopt();closeSheet();syRun(true);return false},
-  frAcc:d=>{if(!['f','g','p'].includes(d.v))return false;fr.open={...fr.open,[d.v]:fr.open[d.v]?0:1};LS.set('ferro.fro',fr.open);frDraw();return false},
+  frAcc:d=>{if(!['f','g','p','a'].includes(d.v))return false;fr.open={...fr.open,[d.v]:fr.open[d.v]?0:1};LS.set('ferro.fro',fr.open);frDraw();return false},
   frFrAdd:()=>{frFrSend(($('#fan')?.value||'').trim());return false},
   frFrAddN:d=>{frFrSend(String(d.v||''));return false},
   frFrOk:d=>{if(frUuid(d.v))frFrDo(()=>sbRpc('friend_respond',{p_id:d.v,p_accept:true}),'Ora siete amici');return false},
