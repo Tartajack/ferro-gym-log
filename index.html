@@ -1285,12 +1285,12 @@ function nextTarget(e){
   if(muscle(e)===6||timed(e))return null;
   const prev=all('workout').filter(w=>w.date>=(goals().plansFrom||0)).reverse().flatMap(w=>w.ex).find(x=>x.name===e.name);
   if(!prev)return null;
-  if(nokg(e)){const R=Math.max(0,...prev.sets.map(s=>+s.reps||0));return R?{kg:0,reps:R+1,txt:`${R+1} ripetizioni su almeno una serie (ultima volta ${R})`,up:true}:null}
+  if(nokg(e)){const R=Math.max(0,...prev.sets.map(s=>+s.reps||0));return R?{kg:0,reps:R+1,txt:`Fai ${R+1} ripetizioni in almeno una serie<br>Ultima volta: ${R}`,up:true}:null}
   const sets=prev.sets.filter(s=>s.reps>0&&s.kg>0);if(!sets.length)return null;
   const W=Math.max(...sets.map(s=>s.kg)),at=sets.filter(s=>s.kg===W),low=Math.min(...at.map(s=>s.reps));
   const heavy=HEAVY.includes(e.name),top=heavy?8:12,inc=muscle(e)===5||heavy?5:2.5;
-  if(low>=top)return {kg:W+inc,reps:heavy?5:8,txt:`${fmt(W+inc)} kg × ${heavy?5:8} (+${fmt(inc)} kg)${dbMode(e.name)==='pair'?' per manubrio':dbMode(e.name)==='arm'?' per braccio':''}`,up:true};
-  return {kg:W,reps:low+1,txt:`${fmt(W)} kg × ${low+1} su ogni serie${dbMode(e.name)==='pair'?', per manubrio':dbMode(e.name)==='arm'?', per braccio':''}`,up:false};
+  if(low>=top)return {kg:W+inc,reps:heavy?5:8,txt:`Sali a ${fmt(W+inc)} kg × ${heavy?5:8} in ogni serie (+${fmt(inc)} kg)${dbMode(e.name)==='pair'?' per manubrio':dbMode(e.name)==='arm'?' per braccio':''}<br>Ultima volta: ${fmt(W)} kg × ${low}`,up:true};
+  return {kg:W,reps:low+1,txt:`Fai ${fmt(W)} kg × ${low+1} in ogni serie${dbMode(e.name)==='pair'?' (per manubrio)':dbMode(e.name)==='arm'?' (per braccio)':''}<br>Ultima volta: ${fmt(W)} kg × ${low}`,up:false};
 }
 function deload(){
   const g=goals(),w=all('workout'),now=+monday(Date.now());
