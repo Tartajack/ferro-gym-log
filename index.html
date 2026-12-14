@@ -2149,9 +2149,8 @@ function overall(){
 function todayCard(){
   const t=onDay(Date.now()),rest=isRest(Date.now());
   const card=(a,b,c)=>`<div class="card tcard" style="margin-top:0"><div class="sub">${a}</div><h2 style="margin:0">${b}</h2>${c}</div>`;
-  const done=()=>{const ex=t.flatMap(x=>x.ex),min=t.reduce((n,x)=>n+(+x.min||0),0),prs=t.reduce((n,x)=>n+(x.prs||0),0);return wStats({ex},min,prs)};
-  if(draft){const n=draft.ex.reduce((a,e)=>a+e.sets.filter(x=>x.done).length,0);return card('Oggi · in corso',esc(draft.name),`<div class="sub" style="margin-top:4px">${n} ${n===1?'serie fatta':'serie fatte'} finora</div>${t.length?'<div class="sub" style="margin-top:8px">Già fatto oggi:</div>'+done():''}`)}
-  if(t.length)return card(rest?'Oggi · extra nel giorno di riposo':'Oggi',t.map(x=>esc(x.name)).join(' + ')+' ✓',done());
+  if(draft){const n=draft.ex.reduce((a,e)=>a+e.sets.filter(x=>x.done).length,0);return card('Oggi · in corso',esc(draft.name),`<div class="sub" style="margin-top:4px">${n} ${n===1?'serie fatta':'serie fatte'} finora</div>`)}
+  if(t.length)return card(rest?'Oggi · extra nel giorno di riposo':'Oggi',t.map(x=>esc(x.name)).join(' + ')+' ✓','');
   if(rest)return card('Oggi · giorno di riposo','Si recupera ☾',`<div class="sub" style="margin-top:4px">Si riparte ${nextTrainDay()}.</div>`);
   return card('Oggi','Ancora nessun allenamento','')}
 const bkDue=w=>!demoIds().length&&!(syOn()&&SY.last&&Date.now()-SY.last<7*864e5)&&w.length>=5&&Date.now()-LS.get('ferro.bk',0)>14*864e5&&Date.now()>LS.get('ferro.bks',0);
