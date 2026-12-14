@@ -466,6 +466,7 @@ details.wk>summary::-webkit-details-marker{display:none}
 details.wk>summary i{width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .25s;margin-right:4px}
 details.wk[open]>summary i{transform:rotate(-135deg)}
 details.wk .wkb{padding:0 16px 16px;animation:wkin .25s ease}
+.wstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;margin-top:10px}.wstats>div{padding:8px 6px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,transparent);text-align:center;display:flex;flex-direction:column;gap:2px}.wstats b{font-size:1.25rem;line-height:1.1}.wstats span{font-size:.78rem;opacity:.75}.wbest{margin-top:8px;text-align:center}
 .wsum{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent);font-size:.9rem}
 @keyframes wkin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 
@@ -2148,7 +2149,7 @@ function overall(){
 function todayCard(){
   const t=onDay(Date.now()),rest=isRest(Date.now());
   const card=(a,b,c)=>`<div class="card tcard" style="margin-top:0"><div class="sub">${a}</div><h2 style="margin:0">${b}</h2>${c}</div>`;
-  const done=()=>{const ex=t.flatMap(x=>x.ex),min=t.reduce((n,x)=>n+(+x.min||0),0),prs=t.reduce((n,x)=>n+(x.prs||0),0);return `<p class="wsum" style="margin-top:8px">${esc(wSum({ex}))}${min?' · '+min+' min':''}${prs?' · '+prs+' record':''}</p>`};
+  const done=()=>{const ex=t.flatMap(x=>x.ex),min=t.reduce((n,x)=>n+(+x.min||0),0),prs=t.reduce((n,x)=>n+(x.prs||0),0);return wStats({ex},min,prs)};
   if(draft){const n=draft.ex.reduce((a,e)=>a+e.sets.filter(x=>x.done).length,0);return card('Oggi · in corso',esc(draft.name),`<div class="sub" style="margin-top:4px">${n} ${n===1?'serie fatta':'serie fatte'} finora</div>${t.length?'<div class="sub" style="margin-top:8px">Già fatto oggi:</div>'+done():''}`)}
   if(t.length)return card(rest?'Oggi · extra nel giorno di riposo':'Oggi',t.map(x=>esc(x.name)).join(' + ')+' ✓',done());
   if(rest)return card('Oggi · giorno di riposo','Si recupera ☾',`<div class="sub" style="margin-top:4px">Si riparte ${nextTrainDay()}.</div>`);
@@ -2445,18 +2446,18 @@ function workoutEditor(){
   <button class="wide" data-a="weAdd">+ Aggiungi esercizio</button><button class="pri wide" data-a="weSave">Salva modifiche</button><button class="ghost wide" data-a="weBack">Annulla</button>`,'wedit');
 }
 let openW=new Set();
-function wSum(x){
+function wStats(x,min,prs){
   const sets=x.ex.reduce((a,e)=>a+e.sets.length,0),v=vol(x),km=x.ex.reduce((a,e)=>a+(muscle(e)===6?e.sets.reduce((b,s)=>b+(+s.kg||0),0):0),0);
   let best=null;x.ex.forEach(e=>{if(muscle(e)===6||timed(e))return;e.sets.forEach(s=>{const sc=(+s.kg||0)*(+s.reps||0);if(sc>0&&(!best||sc>best.sc))best={sc,n:e.name,kg:s.kg,r:s.reps}})});
-  const p=[x.ex.length+(x.ex.length===1?' esercizio':' esercizi'),sets+(sets===1?' serie':' serie')];
-  if(v)p.push(fmt(v)+' kg sollevati');if(km)p.push(fmt(km)+' km');
-  if(best)p.push('Top: '+best.n+' '+(best.kg>0?fmt(best.kg)+'×':'')+fmt(best.r));
-  return p.join(' · ')}
+  const T=[[x.ex.length,x.ex.length===1?'esercizio':'esercizi'],[sets,'serie']];
+  if(v)T.push([fmt(v),'kg sollevati']);if(km)T.push([fmt(km),'km']);
+  if(min)T.push([min,'minuti']);if(prs)T.push([prs,prs===1?'record':'record']);
+  return `<div class="wstats">${T.map(([n,l])=>`<div><b class="num">${esc(n)}</b><span>${l}</span></div>`).join('')}</div>${best?`<div class="sub wbest">Serie migliore: ${esc(best.n)} · ${best.kg>0?fmt(best.kg)+' kg × ':''}${fmt(best.r)}${best.kg>0?' rip':''}</div>`:''}`}
 const wDate=d=>new Date(d).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 let stLim=40;
 function storico(){
   const w=[...all('workout')].reverse();
-  return `<h1>Storico</h1>${w.length?w.slice(0,stLim).map(x=>`<details class="card wk" data-wid="${esc(x.id)}" ${openW.has(x.id)?'open':''}><summary><span>${esc(wDate(x.date))}</span><i aria-hidden="true"></i></summary><div class="wkb"><h3>${esc(x.name)}</h3><div class="sub">${x.min} min${x.prs?' · '+x.prs+' record':''}</div><p class="wsum">${esc(wSum(x))}</p>${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:timed(e)?`${fmt(s.reps)} s`:nokg(e)&&!(s.kg>0)?`${fmt(s.reps)} rip`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}<div class="row" style="margin-top:12px"><button class="ghost" data-a="weOpen" data-v="${esc(x.id)}">Modifica</button><button class="ghost" data-a="delW" data-v="${esc(x.id)}">${armed===x.id?'Conferma':'Elimina'}</button></div></div></details>`).join('')+(w.length>stLim?`<button class="ghost wide" style="margin-top:12px" data-a="stMore">Mostra altri ${Math.min(40,w.length-stLim)} (${w.length-stLim} rimasti)</button>`:''):'<div class="card"><p>Qui trovi gli allenamenti salvati.</p><button class="pri wide" data-a="tab" data-v="1">Fai il primo</button></div>'}`;
+  return `<h1>Storico</h1>${w.length?w.slice(0,stLim).map(x=>`<details class="card wk" data-wid="${esc(x.id)}" ${openW.has(x.id)?'open':''}><summary><span>${esc(wDate(x.date))}</span><i aria-hidden="true"></i></summary><div class="wkb"><h3>${esc(x.name)}</h3><div class="sub">${x.min} min${x.prs?' · '+x.prs+' record':''}</div>${wStats(x,0,0)}${x.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>muscle(e)===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:timed(e)?`${fmt(s.reps)} s`:nokg(e)&&!(s.kg>0)?`${fmt(s.reps)} rip`:`${fmt(s.kg)}×${fmt(s.reps)}`).join(', ')}</span></p>`).join('')}<div class="row" style="margin-top:12px"><button class="ghost" data-a="weOpen" data-v="${esc(x.id)}">Modifica</button><button class="ghost" data-a="delW" data-v="${esc(x.id)}">${armed===x.id?'Conferma':'Elimina'}</button></div></div></details>`).join('')+(w.length>stLim?`<button class="ghost wide" style="margin-top:12px" data-a="stMore">Mostra altri ${Math.min(40,w.length-stLim)} (${w.length-stLim} rimasti)</button>`:''):'<div class="card"><p>Qui trovi gli allenamenti salvati.</p><button class="pri wide" data-a="tab" data-v="1">Fai il primo</button></div>'}`;
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('wk')){d.open?openW.add(d.dataset.wid):openW.delete(d.dataset.wid)}},true);
 function render(){applySkin();bigSync();$('#defs').innerHTML||($('#defs').innerHTML=RANKS.map(([,c],i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset=".7" stop-color="${c}"/></linearGradient>`).join('')+METAL.map(([h,m],i)=>`<linearGradient id="m${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${h}"/><stop offset=".55" stop-color="${m}"/><stop offset=".7" stop-color="${h}"/><stop offset="1" stop-color="${m}"/></linearGradient>`).join('')+'<radialGradient id="vol" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>');$('#v'+tab).innerHTML=[home,train,progress,storico,frHtml][tab]();if(tab===1)place();if(tab===2)b3Mount()}
