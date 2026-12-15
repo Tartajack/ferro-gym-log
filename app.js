@@ -139,7 +139,7 @@ const restFor=e=>goals().rest?.[e.name]??(HEAVY.includes(e.name)?180:muscle(e)==
 const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const restEl=$('#rest');restEl.remove();
 let restEnd=0,restTotal=1,restInt,restAt=null;
-function rest(i,j,sec){if(goals().restbar===false)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}restAt={i,j};restTotal=sec;restEnd=Date.now()+sec*1000;clearInterval(restInt);tick();restInt=setInterval(tick,250);place()}
+function rest(i,j,sec){if(goals().restbar===false)return;pushRest(sec);try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}restAt={i,j};restTotal=sec;restEnd=Date.now()+sec*1000;clearInterval(restInt);tick();restInt=setInterval(tick,250);place()}
 function place(){
   if(!restAt)return;
   const card=$('#ex'+restAt.i);if(!card)return;
@@ -152,7 +152,24 @@ function tick(){
   restEl.querySelector('b').textContent=clock(s);
   restEl.style.setProperty('--p',Math.min(100,left/restTotal*100)+'%');
 }
-function stopRest(){clearInterval(restInt);restAt=null;restEl.remove()}
+const PUSH_OK='PushManager' in window&&'Notification' in window&&'serviceWorker' in navigator&&location.protocol==='https:';
+const u8=b=>Uint8Array.from(atob(b.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((b.length+3)%4)),c=>c.charCodeAt(0));
+async function pushEnable(){
+  if(demoIds().length)throw 'Esci dai dati di prova prima di attivarle';
+  if(Notification.permission==='denied')throw 'Notifiche bloccate: abilitale nelle impostazioni del telefono';
+  if(await Notification.requestPermission()!=='granted')throw 'Permesso notifiche negato';
+  const {pub}=await (await fetch(SB_URL+'/functions/v1/push-send?init=1',{method:'POST'})).json();
+  if(!pub)throw 'Servizio notifiche non pronto';
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(sub&&sub.options?.applicationServerKey&&btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')!==pub){await sub.unsubscribe();sub=null}
+  sub=sub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(pub)});
+  await sbRpc('push_save',{p_sub:sub.toJSON()})}
+const pushOn=()=>PUSH_OK&&goals().push&&Notification.permission==='granted'&&!demoIds().length;
+const pushRest=sec=>{if(pushOn())sbRpc('push_rest',{p_sec:Math.ceil(sec)}).catch(()=>{})};
+const pushCancel=()=>{if(pushOn())sbRpc('push_cancel',{}).catch(()=>{})};
+async function pushOff(){try{await sbRpc('push_off',{});const reg=await navigator.serviceWorker.ready;(await reg.pushManager.getSubscription())?.unsubscribe()}catch{}}
+function stopRest(){pushCancel();clearInterval(restInt);restAt=null;restEl.remove()}
 
 function chart(pts,unit,goal){
   if(!pts.length)return '<p class="sub" style="padding:22px 0">Ancora nessun dato. Il grafico compare dopo il primo salvataggio.</p>';
@@ -721,7 +738,8 @@ function themes(){
 <div class="secb${setOpen.has('Allenamento')?' open':''}"><div>
 <button class="switch" role="switch" aria-checked="${goals().restbar!==false}" data-a="restbar"><span>Timer di recupero<br><span class="sub">Barra con il tempo tra le serie</span></span><i></i></button>
 <button class="switch" role="switch" aria-checked="${goals().guide!==false}" data-a="guide"><span>Prossima serie<br><span class="sub">Card guidata durante l’allenamento</span></span><i></i></button>
-<button class="switch" role="switch" aria-checked="${goals().alert!==false}" data-a="alert"><span>Suono e vibrazione<br><span class="sub">Avviso quando finisce il recupero</span></span><i></i></button>
+${PUSH_OK?`<button class="switch" role="switch" aria-checked="${!!goals().push}" data-a="push"><span>Notifica a schermo bloccato<br><span class="sub">Avvisa quando finisce il recupero anche con l’app chiusa</span></span><i></i></button>
+`:''}<button class="switch" role="switch" aria-checked="${goals().alert!==false}" data-a="alert"><span>Suono e vibrazione<br><span class="sub">Avviso quando finisce il recupero</span></span><i></i></button>
 <button class="switch" data-a="barPage" data-v="back"><span>Bilancieri<br><span class="sub">Peso del bilanciere per ogni esercizio</span></span><b>›</b></button>
 <button class="switch" data-a="restPage"><span>Giorni di riposo<br><span class="sub">${restLabel()}</span></span><b>›</b></button>
 <button class="switch" data-a="exGuide"><span>Guida esercizi<br><span class="sub">Tutte le animazioni, con interruttore</span></span><b>›</b></button>
@@ -2471,6 +2489,11 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
     if(d.v==='copy'){wkDays(+monday(restWk-6*864e5)).forEach((p,i)=>{if(restSet().has(dkey(p)))r.push(dkey(days[i]))})}
     restWrite(r);restPage();render();return false},
   restbar:()=>{write('settings',{...goals(),restbar:goals().restbar===false});if(goals().restbar===false)stopRest();themes();return false},
+  push:async()=>{const sw=$('#sheet [data-a=push]');
+    if(goals().push){write('settings',{...goals(),push:false});if(sw)sw.setAttribute('aria-checked','false');pushOff();return false}
+    try{toast('Attivo le notifiche…');await pushEnable();write('settings',{...goals(),push:true});const s2=$('#sheet [data-a=push]');if(s2)s2.setAttribute('aria-checked','true');toast('Notifica attiva a schermo bloccato')}
+    catch(e){toast(typeof e==='string'?e:'Non riesco ad attivare le notifiche')}
+    return false},
   alert:()=>{write('settings',{...goals(),alert:goals().alert===false});themes();return false},
   exportData:()=>{exportData();return false},
   claim:d=>{if(demoIds().length){toast('Con i dati di prova non puoi riscattare');return false}const c=[...chal(),...dchal()].find(x=>x.id===d.v);if(!c||!c.ok||c.got)return false;const k=c.k,g=goals();write('settings',{...g,bonus:(g.bonus||0)+c.xp,claims:{...(g.claims||{}),[k]:[...(g.claims?.[k]||[]),c.id]}});toast('+'+c.xp+' XP');if(sheetKind==='chal'){const y=$('#sheet').scrollTop;setTimeout(()=>{chalPage();$('#sheet').scrollTop=y},0)}return true},
@@ -2675,7 +2698,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
     if(done(e)===e.sets.length){const n=draft.ex.findIndex(x=>done(x)<x.sets.length);if(n>=0)A.open({i:n===open?-1:n})}
     guideSync();return false;
   },
-  rest:d=>{restEnd+=d.v*1000;restTotal=Math.max(restTotal,(restEnd-Date.now())/1000);tick();return false},
+  rest:d=>{restEnd+=d.v*1000;pushRest((restEnd-Date.now())/1000);restTotal=Math.max(restTotal,(restEnd-Date.now())/1000);tick();return false},
   restStop:()=>{stopRest();return false},
   restSet:d=>{const e=draft.ex[d.i],sec=Math.min(600,Math.max(15,restFor(e)+ +d.v));write('settings',{...goals(),rest:{...goals().rest,[e.name]:sec}});$('#ex'+d.i+' .restset b').textContent=clock(sec);return false},
   finish:()=>{
