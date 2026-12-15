@@ -978,13 +978,13 @@ function b3Init(){
   for(int i=0;i<9;i++){if(i==gi)base=C[i];}
   if(!under&&gi<6&&vq>.5){int kq=9+gi*4+int(vq+.5)-1;for(int i=9;i<33;i++){if(i==kq)base=C[i];}}
   bool bone=gi==7,skin=gi==8;vec3 e=normalize(vec3(0.,.2,3.2)-vp);vec3 L1=normalize(vec3(.6,.8,.9)),L2=normalize(vec3(-.8,.3,-.6));
-  float ao=mix(.3,1.,va),w1=dot(n,L1);float d=skin?((w1*.5+.5)*.72+max(dot(n,L2),0.)*.22+(n.y*.5+.5)*.22+.12)*ao:(max(w1*.8+.2,0.)/1.2*.82+max(dot(n,L2),0.)*.28+(n.y*.5+.5)*.3+.1)*ao;
+  float ao=mix(.52,1.,va),w1=dot(n,L1),fl=max(dot(n,e),0.);float d=skin?((w1*.5+.5)*.72+max(dot(n,L2),0.)*.26+(n.y*.5+.5)*.26+fl*.26+.2)*ao:(max(w1*.8+.2,0.)/1.2*.82+max(dot(n,L2),0.)*.32+(n.y*.5+.5)*.36+fl*.34+.2)*ao;
   float sp=pow(max(dot(n,normalize(L1+e)),0.),skin?12.:bone?18.:22.)*(skin?.07:bone?.22:.24)*ao*ao;
-  float rim=pow(1.-max(dot(n,e),0.),3.)*(skin?.18:.26)*ao;
+  float rim=pow(1.-fl,2.6)*(skin?.24:.36)*ao;
   float fib=1.;
-  float sss=skin||bone?0.:pow(max(-w1,0.)*.5+.5*(1.-abs(w1)),2.)*.12*ao;vec3 c=base*d*fib+base*sss+vec3(sp)+rim*vec3(.55,.6,.75);if(under)c=base*d*.72;
+  float sss=skin||bone?0.:pow(max(-w1,0.)*.5+.5*(1.-abs(w1)),2.)*.12*ao;vec3 c=base*d*fib+base*sss+vec3(sp)+rim*vec3(.7,.76,.95);if(under)c=base*d*.78;float lu=dot(c,vec3(.3,.59,.11));c=mix(vec3(lu),c,skin||bone?1.:1.2);
   if(S>-.5&&float(gi)==S)c=mix(c,vec3(1.),.12+.22*U);
-  gl_FragColor=vec4(pow(c,vec3(.95)),1.);}`;
+  gl_FragColor=vec4(pow(clamp(c*1.1,0.,1.),vec3(.86)),1.);}`;
   const PFS=`precision mediump float;varying float vg;void main(){gl_FragColor=vec4((floor(vg+.001)+1.)/255.,0.,0.,1.);}`;
   B3.p=prog(VS,FS);B3.pp=prog(VS,PFS);
   const buf=(a,t)=>{const b=gl.createBuffer();gl.bindBuffer(t||gl.ARRAY_BUFFER,b);gl.bufferData(t||gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);return b};
