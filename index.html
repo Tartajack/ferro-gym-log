@@ -3257,6 +3257,8 @@ document.addEventListener('input',e=>{
   const d=e.target.dataset;if(d.k&&draft){const x=draft.ex[d.i];x.sets[d.j][d.k]=d.k==='kg'?barTotal(x.name,e.target.value):e.target.value;keep();guideSync()}});
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.tagName==='SELECT'&&t._o&&t.hasAttribute('size')){const v=t.value,q=document.querySelector('.selq[data-for="'+t.id+'"]');
+    t.innerHTML=t._o.innerHTML;t.removeAttribute('size');t.value=v;if(q)q.value=''}
   if(t.id==='pName'){write('settings',{...goals(),name:t.value.trim().slice(0,20)||'Atleta'});t.blur()}
   if(t.dataset.bar)barSet(t.dataset.bar,t.value);
   if(t.id==='barAdd'&&t.value){barSet(t.value,goals().bars?.[t.value]??20);barPage()}
