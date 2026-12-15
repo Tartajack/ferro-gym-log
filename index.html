@@ -1128,7 +1128,7 @@ function lgRow(o){
 function lgPage(){
   const ex=known().filter(([n,m])=>m!==6).map(([n])=>n).sort((a,b)=>a.localeCompare(b,'it')),f=lgF;
   sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div><h1>Nuovo obiettivo</h1>
-  <div class="card"><label class="sub">Esercizio<select id="lgEx" style="margin-top:6px">${ex.map(n=>`<option ${n===f.ex?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+  <div class="card"><label class="sub">Esercizio<input class="selq" data-for="lgEx" type="search" placeholder="Cerca esercizio" aria-label="Cerca esercizio" autocomplete="off" style="margin-top:6px"><select id="lgEx" style="margin-top:6px">${ex.map(n=>`<option ${n===f.ex?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
   <label class="sub" style="display:block;margin-top:12px">Traguardo <b id="lgU">${lgUnitLabel(f.ex||ex[0])}</b><input id="lgT" type="number" inputmode="decimal" min="1" step="any" placeholder="es. 100" value="${esc(f.t||'')}"></label>
   <label class="sub" style="display:block;margin-top:12px">Entro quando (facoltativo)<input id="lgBy" type="date" value="${esc(f.by||'')}"></label>
   <button class="pri wide" data-a="lgSave" style="margin-top:14px">Salva obiettivo</button></div>`,'muscle')}
@@ -1298,7 +1298,7 @@ function barPage(){
   sheet(`<div class="row sp"><h3>Bilancieri</h3><button class="ghost" data-a="${barNav==='back'?'barBack':'close'}">${barNav==='back'?'Indietro':'Chiudi'}</button></div>
   <p class="sub">Scrivi quanto pesa il bilanciere di ogni esercizio: nell’allenamento inserisci solo i dischi e il totale lo calcola Ferro. Metti 0 per scrivere tu il peso totale.</p>
   ${list.map(n=>`<label class="row sp" style="margin-top:10px;gap:10px"><span style="min-width:0">${esc(n)}</span><span class="row" style="gap:6px"><input type="number" inputmode="decimal" min="0" max="100" step="any" data-bar="${esc(n)}" value="${barKg(n)}" style="width:80px"><span class="sub">kg</span></span></label>`).join('')}
-  <h3 style="margin-top:18px">Altro esercizio</h3><select id="barAdd" aria-label="Aggiungi un esercizio" style="margin-top:8px;width:100%"><option value="">Scegli…</option>${names.filter(n=>!list.includes(n)).sort((a,b)=>a.localeCompare(b,'it')).map(n=>`<option>${esc(n)}</option>`).join('')}</select>`,'bars')
+  <h3 style="margin-top:18px">Altro esercizio</h3><input class="selq" data-for="barAdd" type="search" placeholder="Cerca esercizio" aria-label="Cerca esercizio" autocomplete="off" style="margin-top:8px"><select id="barAdd" aria-label="Aggiungi un esercizio" style="margin-top:8px;width:100%"><option value="">Scegli…</option>${names.filter(n=>!list.includes(n)).sort((a,b)=>a.localeCompare(b,'it')).map(n=>`<option>${esc(n)}</option>`).join('')}</select>`,'bars')
 }
 function barSet(n,v){
   const old=barKg(n),nv=Math.min(100,Math.max(0,+v||0));
@@ -1346,7 +1346,7 @@ function tbCard(){
 function calcPage(){
   if(!calc.pre){const f=tbRows()[0];calc={n:f.n,kg:String(f.w),reps:'8',pre:1}}
   const rk=Object.keys(STD).filter(n=>n!=='Trazioni'&&!REPS.has(n)),others=calcList().filter(n=>!rk.includes(n)),opt=n=>`<option ${n===calc.n?'selected':''}>${esc(n)}</option>`;
-  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Prova i massimali</h1><p class="sub">Simula una serie e vedi il massimale stimato, il rank e i carichi. Non salva nulla.</p>${tbCard()}<label class="sub" for="cEx" style="display:block;margin-top:14px">Esercizio</label><select id="cEx" style="margin-top:6px"><optgroup label="Con rank">${rk.map(opt).join('')}</optgroup><optgroup label="Altri">${others.map(opt).join('')}</optgroup></select><div class="row" style="gap:10px;margin-top:12px"><div style="flex:1"><label class="sub" for="cKg">Peso (kg)</label><input id="cKg" inputmode="decimal" placeholder="80" value="${esc(calc.kg)}" style="margin-top:6px"></div><div style="flex:1"><label class="sub" for="cReps">Ripetizioni</label><input id="cReps" inputmode="numeric" placeholder="5" value="${esc(calc.reps)}" style="margin-top:6px"></div></div><div id="calcOut">${calcOut()}</div>`,'calc');
+  sheet(`<div class="row sp"><button class="ghost" data-a="themes">‹ Indietro</button><button class="ghost" data-a="close">Fine</button></div><h1>Prova i massimali</h1><p class="sub">Simula una serie e vedi il massimale stimato, il rank e i carichi. Non salva nulla.</p>${tbCard()}<label class="sub" for="cEx" style="display:block;margin-top:14px">Esercizio</label><input class="selq" data-for="cEx" type="search" placeholder="Cerca esercizio" aria-label="Cerca esercizio" autocomplete="off" style="margin-top:6px"><select id="cEx" style="margin-top:6px"><optgroup label="Con rank">${rk.map(opt).join('')}</optgroup><optgroup label="Altri">${others.map(opt).join('')}</optgroup></select><div class="row" style="gap:10px;margin-top:12px"><div style="flex:1"><label class="sub" for="cKg">Peso (kg)</label><input id="cKg" inputmode="decimal" placeholder="80" value="${esc(calc.kg)}" style="margin-top:6px"></div><div style="flex:1"><label class="sub" for="cReps">Ripetizioni</label><input id="cReps" inputmode="numeric" placeholder="5" value="${esc(calc.reps)}" style="margin-top:6px"></div></div><div id="calcOut">${calcOut()}</div>`,'calc');
 }
 // ===== Backup, suono, progressione, scarico, sfide =====
 let actx=null;
@@ -2409,7 +2409,7 @@ function progress(){
   const wk={};w.forEach(x=>{const k=+monday(x.date);wk[k]=(wk[k]||0)+vol(x)});
   const bw=all('weight');
   return `<h1>Progressi</h1>${muscles(weekSets())}
-  <div class="card"><h3>Forza per esercizio</h3>${names.length?`<select id="chartEx" style="margin:10px 0">${names.map(n=>`<option ${n===chartEx?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}${chart(pts,m===6?'km':timed({name:chartEx})?'secondi':weighted?'kg (1RM stimato)':'ripetizioni')}</div>
+  <div class="card"><h3>Forza per esercizio</h3>${names.length?`<input class="selq" data-for="chartEx" type="search" placeholder="Cerca esercizio" aria-label="Cerca esercizio" autocomplete="off" style="margin-top:10px"><select id="chartEx" style="margin:10px 0">${names.map(n=>`<option ${n===chartEx?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}${chart(pts,m===6?'km':timed({name:chartEx})?'secondi':weighted?'kg (1RM stimato)':'ripetizioni')}</div>
   ${(()=>{const l=prList();return `<div class="card"><h3>Record personali</h3>${l.length?l.slice(0,4).map(prRow).join('')+`<button class="ghost wide" data-a="prAll" style="margin-top:8px">Vedi tutti (${l.length})</button>`:'<p class="sub">Qui compaiono i tuoi record: ogni volta che batti il tuo migliore in un esercizio.</p>'}</div>`})()}
   <div class="card"><h3>Volume settimanale</h3>${chart(Object.entries(wk).slice(-12).map(([k,v])=>[+k,v]),'kg')}</div>
   <div class="card"><h3>Peso corporeo</h3>${chart(bw.map(x=>[x.date,x.kg]),'kg',g.goal)}
@@ -2943,7 +2943,7 @@ ${acc('a','Account','Esci o elimina il profilo',`<div class="card"><button class
     body=frMembers(D)+frRanking(D)+frWorkouts(D,nick)+`<div class="card"><h3>Classifica XP</h3><p class="sub">Per XP totali</p>${frBoard(tbl,v=>fmt(v)+' XP')}</div>`+frChals(D,nick,mine,today)
   }
   const ex=known().filter(([n,m])=>m!==6).map(([n])=>n);
-  const form=mine?(fr.form?`<div class="card"><h3>Nuova sfida</h3><select id="chk" aria-label="Tipo di sfida" style="margin-top:8px"><option value="volume">Volume ÷ peso corporeo</option><option value="lift">Record ÷ peso corporeo</option><option value="xp">XP guadagnati</option></select><select id="che" aria-label="Esercizio per il record" style="margin-top:8px">${ex.map(n=>`<option>${esc(n)}</option>`).join('')}</select><p class="sub">L’esercizio conta solo per il record.</p><select id="chd" aria-label="Durata" style="margin-top:8px"><option value="7">Una settimana</option><option value="14">Due settimane</option><option value="30">Un mese</option></select><input id="cht" placeholder="Nome (facoltativo)" maxlength="40" style="margin-top:8px" aria-label="Nome della sfida"><div class="row" style="margin-top:10px"><button class="ghost" data-a="frForm">Annulla</button><button class="pri" data-a="frMk">Lancia la sfida</button></div></div>`:'<button class="pri wide" data-a="frForm" style="margin-top:12px">Nuova sfida</button>'):'';
+  const form=mine?(fr.form?`<div class="card"><h3>Nuova sfida</h3><select id="chk" aria-label="Tipo di sfida" style="margin-top:8px"><option value="volume">Volume ÷ peso corporeo</option><option value="lift">Record ÷ peso corporeo</option><option value="xp">XP guadagnati</option></select><input class="selq" data-for="che" type="search" placeholder="Cerca esercizio" aria-label="Cerca esercizio" autocomplete="off" style="margin-top:8px"><select id="che" aria-label="Esercizio per il record" style="margin-top:8px">${ex.map(n=>`<option>${esc(n)}</option>`).join('')}</select><p class="sub">L’esercizio conta solo per il record.</p><select id="chd" aria-label="Durata" style="margin-top:8px"><option value="7">Una settimana</option><option value="14">Due settimane</option><option value="30">Un mese</option></select><input id="cht" placeholder="Nome (facoltativo)" maxlength="40" style="margin-top:8px" aria-label="Nome della sfida"><div class="row" style="margin-top:10px"><button class="ghost" data-a="frForm">Annulla</button><button class="pri" data-a="frMk">Lancia la sfida</button></div></div>`:'<button class="pri wide" data-a="frForm" style="margin-top:12px">Nuova sfida</button>'):'';
   return `<div class="row sp"><button class="ghost" data-a="frHome">‹ Gruppi</button></div><h1>${esc(g.name)}</h1>${err}${busy}
 <div class="card" style="text-align:center"><span class="sub">Codice d’invito</span><div class="code">${esc(g.code)}</div><div class="row" style="margin-top:10px;justify-content:center"><button class="ghost" data-a="frShare" data-v="${esc(g.code)}">Condividi</button><button class="ghost" data-a="frRefresh">Aggiorna</button></div></div>${body}${form}
 <button class="ghost wide" data-a="${mine?'frDelGroup':'frLeave'}" style="margin-top:16px">${fr.arm==='grp'?'Conferma':mine?'Elimina il gruppo':'Esci dal gruppo'}</button>`}
@@ -2978,7 +2978,8 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   muscle:d=>{musclePage(+d.v);return false},
   lgAdd:()=>{lgF={ex:'',t:'',by:''};lgPage();$('#sheet').scrollTop=0;return false},
   lgSave:()=>{const ex=$('#lgEx').value,t=+$('#lgT').value,by=$('#lgBy').value;
-    if(!ex||!(t>0)){toast('Inserisci un traguardo');return false}
+    if(!ex){toast('Scegli un esercizio');return false}
+    if(!(t>0)){toast('Inserisci un traguardo');return false}
     const b=by?+new Date(by+'T23:59'):0;if(by&&isNaN(b)){toast('Data non valida');return false}
     const g=goals(),lg=[...(g.lg||[]),{id:'g'+Date.now(),ex,t:Math.round(t*10)/10,by:b}].slice(-12);
     write('settings',{...g,lg});closeSheet();render();toast('Obiettivo salvato');return false},
@@ -3235,6 +3236,15 @@ document.addEventListener('click',e=>{
   const r=A[a](b.dataset);keep();if(r!==false&&a!=='tab'&&a!=='finish')render();
 });
 document.addEventListener('input',e=>{
+  if(e.target.classList&&e.target.classList.contains('selq')){const q=e.target,sel=document.getElementById(q.dataset.for);
+    if(sel){const nm=x=>String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),v=nm(q.value.trim()),cur=sel.value,base=sel._o||(sel._o=sel.cloneNode(true)),ok=o=>!v||nm(o.textContent).includes(v);
+      sel.innerHTML='';
+      [...base.children].forEach(c=>{if(c.tagName==='OPTGROUP'){const g=c.cloneNode(false);[...c.children].filter(ok).forEach(o=>g.appendChild(o.cloneNode(true)));if(g.children.length)sel.appendChild(g)}else if(ok(c)&&!(v&&c.value===''))sel.appendChild(c.cloneNode(true))});
+      const n=sel.querySelectorAll('option').length;
+      if(!n)sel.innerHTML='<option value="" disabled>Nessun risultato</option>';
+      else{const o=[...sel.options].find(x=>x.value===cur);if(o)o.selected=true;else sel.selectedIndex=v?-1:0}
+      if(v&&n)sel.size=Math.min(6,Math.max(2,n));else sel.removeAttribute('size')}
+    return}
   if(e.target.id==='pname'){builder.name=e.target.value;pdSave()}
   if(e.target.dataset.we&&wed){const t=e.target,k=t.dataset.we;
     if(k==='name')wed.name=t.value;else if(k==='min')wed.min=t.value;
