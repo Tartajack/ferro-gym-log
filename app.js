@@ -368,12 +368,13 @@ function rkCheck(){
   const s=steps(),st=s.filter(v=>v>=0),os=st.length?Math.floor(st.reduce((a,b)=>a+b,0)/st.length):-1,cur={m:s,o:os};
   if(!RK||!Array.isArray(RK.m)){RK=cur;LS.set('ferro.rk',RK);return}
   const lastW=Math.max(0,...all('workout').map(w=>+w.date||0)),fresh=!!draft||Date.now()-lastW<12*36e5,ev=[];
-  if(goals().fx!==false&&fresh){
+  if(fresh){
     s.forEach((v,m)=>{const p=RK.m[m]??-1;if(v>p&&v>=0)ev.push({k:MUS[m],r:rankOf(m),from:p,to:v})});
     const po=RK.o??-1;if(os>po&&os>=0){const o=overall();if(o)ev.push({k:'Livello generale',r:o,from:po,to:os,all:1})}
   }
   RK=cur;LS.set('ferro.rk',RK);
-  if(ev.length)rkPlay(ev)}
+  if(ev.length){const lg=LS.get('ferro.nt',[]);ev.forEach(e=>lg.unshift({t:Date.now(),x:`${e.k}: sei salito a ${stepName(e.to)}`}));LS.set('ferro.nt',lg.slice(0,20))}
+  if(ev.length&&goals().fx!==false)rkPlay(ev)}
 function rkPlay(ev){
   ev.sort((a,b)=>(b.all?1:0)-(a.all?1:0)||b.to-a.to);
   rkQ.push(...ev.slice(0,3));if(!rkBusy)rkNext()}
@@ -567,6 +568,25 @@ function wkCard(){
   ${vd?`<p class="sub" style="margin-top:8px">Volume ${vd} rispetto agli stessi giorni della settimana scorsa</p>`:''}
   <p style="margin-top:10px"><b>${prs.length?`${prs.length} ${prs.length===1?'record':'record'}`:'Nessun record'}</b>${pn.length?`<br><span class="sub">${esc(pn.slice(0,3).join(', '))}${pn.length>3?' e altri':''}</span>`:''}</p>
   ${miss.length?`<p style="margin-top:10px"><b>Da allenare</b><br><span class="sub">${esc(miss.join(', '))}: ancora nessuna serie</span></p>`:'<p class="sub" style="margin-top:10px">Hai allenato tutti i muscoli questa settimana.</p>'}</div>`}
+const NT_BELL='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+function ntItems(){
+  const D=864e5,now=Date.now(),w=all('workout'),out=[],demo=demoIds().length>0;
+  if(demo)return out;
+  LS.get('ferro.nt',[]).forEach(n=>out.push({t:n.t,ic:'▲',h:esc(n.x)}));
+  prList().filter(r=>now-r.date<14*D).slice(0,6).forEach(r=>out.push({t:r.date,ic:'★',h:`Nuovo record: <b>${esc(r.name)}</b> · ${fmt(r.v)} ${r.unit}`}));
+  if(fr&&fr.fd)fr.fd.incoming.forEach(p=>out.push({t:now,ic:'+',h:`<b>${esc(p.nick)}</b> ti ha mandato una richiesta di amicizia`,a:'tab4'}));
+  const last=Math.max(0,...w.map(x=>+x.date||0));
+  if(w.length&&ago(last)>=4)out.push({t:now,ic:'!',h:`Sono ${ago(last)} giorni che non ti alleni`,a:'tab1'});
+  const goal=goals().weekly||4,m0=+monday(now),n=w.filter(x=>x.date>=m0).length,dow=(new Date().getDay()+6)%7;
+  if(w.length&&dow>=3&&n<goal&&n>0)out.push({t:now,ic:'!',h:`Questa settimana ${n} allenamenti su ${goal}`,a:'tab1'});
+  if(bkDue(w))out.push({t:now,ic:'!',h:'È il momento di fare un backup'});
+  return out.sort((a,b)=>b.t-a.t)}
+const ntNew=()=>{const seen=LS.get('ferro.nts',0);return ntItems().filter(n=>n.t>seen).length};
+function ntBell(){const n=ntNew();return `<div class="row" style="justify-content:flex-end;margin-bottom:4px"><button class="ghost" data-a="ntOpen" aria-label="Notifiche${n?' ('+n+' nuove)':''}" style="position:relative;padding:8px 10px">${NT_BELL}${n?`<i class="nbd" style="top:-4px;left:auto;right:-4px">${n>9?'9+':n}</i>`:''}</button></div>`}
+function ntPage(){
+  const seen=LS.get('ferro.nts',0),l=ntItems();LS.set('ferro.nts',Date.now());
+  sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div><h1>Notifiche</h1><div class="card">${l.map(n=>`<div class="max"${n.a?` data-a="ntGo" data-v="${n.a}" role="button" tabindex="0"`:''}><div style="min-width:0"><span style="color:var(--acc);font-weight:700;margin-right:8px">${n.ic}</span>${n.h}<div class="sub">${n.t>Date.now()-6e4?'adesso':day(n.t)}${n.t>seen?' · nuova':''}</div></div></div>`).join('')||'<p class="sub">Nessuna notifica. Qui compaiono record, rank, richieste di amicizia e promemoria.</p>'}</div>`);
+  document.querySelectorAll('[data-a=ntOpen] .nbd').forEach(e=>e.remove())}
 function prList(){
   const best={},ev=[];
   [...all('workout')].sort((a,b)=>a.date-b.date).forEach(w=>w.ex.forEach(e=>{
@@ -1724,6 +1744,7 @@ function home(){
   return `${demoIds().length?'<div class="card row sp" style="margin:0 0 12px"><div><b>Dati di prova attivi</b><div class="sub">Numeri finti</div></div><button data-a="demoOff">Cancella</button></div>':''}
   ${/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&window.top===window?'<div class="card" style="margin:0 0 8px"><b>Usala a tutto schermo</b><div class="sub">In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.</div></div>':''}
   ${bkDue(w)?`<div class="card" style="margin:0 0 12px"><h3>Fai un backup</h3><p class="sub">I tuoi allenamenti stanno solo su questo dispositivo. Ultimo backup: ${LS.get('ferro.bk',0)?ago(LS.get('ferro.bk',0))+(ago(LS.get('ferro.bk',0))===1?' giorno fa':' giorni fa'):'mai'}.</p><div class="row" style="margin-top:10px"><button data-a="exportData">Esporta ora</button><button class="ghost" data-a="bkLater">Più tardi</button></div></div>`:''}
+  ${ntBell()}
   ${todayCard()}
   <div class="player" data-a="xp" role="button" tabindex="0" style="margin-top:18px">${crest(o,'emblem')}<h2 style="--c:${o?o.color:'var(--mute)'};color:${o?rkInk(o.color):'var(--mute)'}">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`${HERO_ON?HERO[o.i][0]+', rango':'Rango'} medio di ${o.count} ${o.count===1?'muscolo':'muscoli'}`:'Registra un esercizio di riferimento per entrare in classifica'}</div></div>
   <div class="row sp" style="margin-top:18px"><b class="num">LV ${l.lv}</b><span class="sub">${l.xp} / ${l.to} XP</span></div><div class="xpwrap"><i style="width:${l.pct}%"></i></div>
@@ -2431,6 +2452,8 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
     const g=goals(),lg=[...(g.lg||[]),{id:'g'+Date.now(),ex,t:Math.round(t*10)/10,by:b}].slice(-12);
     write('settings',{...g,lg});closeSheet();render();toast('Obiettivo salvato');return false},
   lgDel:d=>{if(armed!=='lg'+d.v){armed='lg'+d.v;render();return false}armed=null;write('settings',{...goals(),lg:(goals().lg||[]).filter(o=>o.id!==d.v)});render();return false},
+  ntOpen:()=>{ntPage();$('#sheet').scrollTop=0;return false},
+  ntGo:d=>{closeSheet();go(+d.v.slice(3));return false},
   prAll:()=>{prPage();$('#sheet').scrollTop=0;return false},
   b3off:()=>{B3.off=!B3.off;localStorage.setItem('ferro.b3off',B3.off?'1':'0')},b3f:()=>{b3Turn(false);return false},b3lock:()=>{const el=document.querySelector('[data-a="b3lock"]');B3.lock=!B3.lock;localStorage.setItem('ferro.b3lock',B3.lock?'1':'0');if(B3.lock){B3.zoom=1}if(el)el.setAttribute('aria-checked',!B3.lock);if(B3.cv)B3.cv.style.touchAction='pan-y';b3Select(B3.sel);b3Draw();return false},b3b:()=>{b3Turn(true);return false},
   tint:()=>{write('settings',{...goals(),tint:goals().tint===false});render();themes();return false},
