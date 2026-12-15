@@ -523,7 +523,7 @@ function anatomy(m){
   3:{box:{F:[6,46,40,60],B:[6,46,40,60]},parts:[
     ['Bicipite','F',[F[3][1]],[25,60],['Curl bilanciere']],
     ['Tricipite','B',[B[6][1],B[7][1]],[23.500,61],['Pushdown tricipiti']],
-    ['Avambraccio','F',[FOREARM[0][1]],[18,81],[]]]},
+    ['Avambraccio','F',[FOREARM[0][1]],[18,81],[],null,{B:[FOREARM[0][1]]}]]},
   5:{box:{F:[27,88,46,108],B:[27,88,46,108]},parts:[
     ['Quadricipiti','F',F.slice(-6,-3).map(x=>x[1]),[40,120],['Squat','Leg extension']],
     ['Femorali','B',[B[B.length-5][1],B[B.length-4][1]],[40,133],['Leg curl seduto','Leg curl']],
