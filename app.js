@@ -553,6 +553,20 @@ function lgPage(){
   <button class="pri wide" data-a="lgSave" style="margin-top:14px">Salva obiettivo</button></div>`,'muscle')}
 const lgUnitLabel=n=>({kg:'in kg (1RM stimato)',s:'in secondi',rip:'in ripetizioni'})[lgUnit(n)];
 let lgF={ex:'',t:'',by:''};
+function wkCard(){
+  const D=864e5,m0=+monday(Date.now()),now=Date.now(),ws=all('workout'),cur=ws.filter(w=>w.date>=m0),prev=ws.filter(w=>w.date>=m0-7*D&&w.date<now-7*D);
+  const sm=l=>({v:l.reduce((a,w)=>a+vol(w),0),s:l.reduce((a,w)=>a+w.ex.reduce((b,e)=>b+e.sets.length,0),0),t:l.reduce((a,w)=>a+(+w.min||0),0)});
+  const c=sm(cur),p=sm(prev),goal=goals().weekly||4;
+  if(!cur.length)return `<div class="card"><h3>Questa settimana</h3><p class="sub">Nessun allenamento ancora da lunedì. Obiettivo: ${goal} a settimana.</p></div>`;
+  const dl=(a,b)=>b>0?(a>=b?'▲ +':'▼ −')+Math.abs(Math.round((a-b)/b*100))+'%':'';
+  const cnt=[0,0,0,0,0,0];cur.forEach(w=>w.ex.forEach(e=>{const m=muscle(e);if(m<6)cnt[m]+=e.sets.length}));
+  const miss=cnt.map((n,m)=>n?null:MUS[m]).filter(Boolean),prs=prList().filter(r=>r.date>=m0),pn=[...new Set(prs.map(r=>r.name))];
+  const T=[[cur.length+'/'+goal,'allenamenti'],[c.s,'serie'],[fmt(Math.round(c.v)),'kg sollevati'],[c.t,'minuti']];
+  const vd=dl(c.v,p.v);
+  return `<div class="card"><h3>Questa settimana</h3><div class="wstats">${T.map(([n,l])=>`<div><b class="num">${esc(n)}</b><span>${l}</span></div>`).join('')}</div>
+  ${vd?`<p class="sub" style="margin-top:8px">Volume ${vd} rispetto agli stessi giorni della settimana scorsa</p>`:''}
+  <p style="margin-top:10px"><b>${prs.length?`${prs.length} ${prs.length===1?'record':'record'}`:'Nessun record'}</b>${pn.length?`<br><span class="sub">${esc(pn.slice(0,3).join(', '))}${pn.length>3?' e altri':''}</span>`:''}</p>
+  ${miss.length?`<p style="margin-top:10px"><b>Da allenare</b><br><span class="sub">${esc(miss.join(', '))}: ancora nessuna serie</span></p>`:'<p class="sub" style="margin-top:10px">Hai allenato tutti i muscoli questa settimana.</p>'}</div>`}
 function prList(){
   const best={},ev=[];
   [...all('workout')].sort((a,b)=>a.date-b.date).forEach(w=>w.ex.forEach(e=>{
@@ -1842,6 +1856,7 @@ function progress(){
   const bw=all('weight');
   return `<h1>Progressi</h1>${muscles(weekSets())}
   <div class="card"><h3>Forza per esercizio</h3>${names.length?`<input class="selq" data-for="chartEx" type="search" placeholder="Cerca esercizio" aria-label="Cerca esercizio" autocomplete="off" style="margin-top:10px"><select id="chartEx" style="margin:10px 0">${names.map(n=>`<option ${n===chartEx?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}${chart(pts,m===6?'km':timed({name:chartEx})?'secondi':weighted?'kg (1RM stimato)':'ripetizioni')}</div>
+  ${wkCard()}
   ${(()=>{const l=prList();return `<div class="card"><h3>Record personali</h3>${l.length?l.slice(0,4).map(prRow).join('')+`<button class="ghost wide" data-a="prAll" style="margin-top:8px">Vedi tutti (${l.length})</button>`:'<p class="sub">Qui compaiono i tuoi record: ogni volta che batti il tuo migliore in un esercizio.</p>'}</div>`})()}
   <div class="card"><h3>Volume settimanale</h3>${chart(Object.entries(wk).slice(-12).map(([k,v])=>[+k,v]),'kg')}</div>
   <div class="card"><h3>Peso corporeo</h3>${chart(bw.map(x=>[x.date,x.kg]),'kg',g.goal)}
