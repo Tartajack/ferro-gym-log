@@ -1117,6 +1117,23 @@ function records(m){
   })));
   return Object.entries(map).sort((a,b)=>b[1].v-a[1].v);
 }
+const lgUnit=n=>timed({name:n})?'s':(nokg({name:n})||n==='Trazioni'||n==='Chin-up')?'rip':'kg';
+function lgRow(o){
+  const u=lgUnit(o.ex),cur=best(o.ex),ok=cur>=o.t,pct=Math.min(100,Math.round(cur/o.t*100)),lab=u==='kg'?'kg (1RM stimato)':u==='s'?'secondi':'ripetizioni';
+  let when='';
+  if(ok)when='✓ Raggiunto';
+  else if(o.by){const dl=Math.ceil((o.by-Date.now())/864e5),wk=Math.max(1,Math.ceil(dl/7));
+    when=dl<0?'Scaduto il '+day(o.by):`entro il ${day(o.by)} · ${dl} ${dl===1?'giorno':'giorni'}${dl>0?` · serve +${fmt((o.t-cur)/wk)} ${u==='kg'?'kg':u==='s'?'s':'rip'} a settimana`:''}`}
+  return `<div class="lgr"><div class="row sp"><div style="min-width:0"><b>${esc(o.ex)}</b><div class="sub">${fmt(cur)} / ${fmt(o.t)} ${lab}</div></div><button class="ghost" data-a="lgDel" data-v="${esc(o.id)}" aria-label="Elimina obiettivo">${armed==='lg'+o.id?'Conferma':'✕'}</button></div><div class="bar"><i style="width:${pct}%;background:${ok?'var(--acc)':'var(--hot)'}"></i></div><div class="sub">${pct}%${when?' · '+when:''}</div></div>`}
+function lgPage(){
+  const ex=known().filter(([n,m])=>m!==6).map(([n])=>n).sort((a,b)=>a.localeCompare(b,'it')),f=lgF;
+  sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div><h1>Nuovo obiettivo</h1>
+  <div class="card"><label class="sub">Esercizio<select id="lgEx" style="margin-top:6px">${ex.map(n=>`<option ${n===f.ex?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+  <label class="sub" style="display:block;margin-top:12px">Traguardo <b id="lgU">${lgUnitLabel(f.ex||ex[0])}</b><input id="lgT" type="number" inputmode="decimal" min="1" step="any" placeholder="es. 100" value="${esc(f.t||'')}"></label>
+  <label class="sub" style="display:block;margin-top:12px">Entro quando (facoltativo)<input id="lgBy" type="date" value="${esc(f.by||'')}"></label>
+  <button class="pri wide" data-a="lgSave" style="margin-top:14px">Salva obiettivo</button></div>`,'muscle')}
+const lgUnitLabel=n=>({kg:'in kg (1RM stimato)',s:'in secondi',rip:'in ripetizioni'})[lgUnit(n)];
+let lgF={ex:'',t:'',by:''};
 function prList(){
   const best={},ev=[];
   [...all('workout')].sort((a,b)=>a.date-b.date).forEach(w=>w.ex.forEach(e=>{
@@ -2397,6 +2414,7 @@ function progress(){
   <div class="card"><h3>Volume settimanale</h3>${chart(Object.entries(wk).slice(-12).map(([k,v])=>[+k,v]),'kg')}</div>
   <div class="card"><h3>Peso corporeo</h3>${chart(bw.map(x=>[x.date,x.kg]),'kg',g.goal)}
   <div class="row" style="margin-top:10px"><input id="bw" type="number" inputmode="decimal" step="0.1" placeholder="Peso di oggi (kg)" aria-label="Peso di oggi"><button class="pri" data-a="weigh">Salva</button></div></div>
+  <div class="card"><h3>Obiettivi di forza</h3>${(g.lg||[]).length?(g.lg||[]).map(lgRow).join(''):'<p class="sub">Scegli un esercizio e un traguardo, per esempio 100 kg di panca entro marzo: qui vedi quanto manca.</p>'}<button class="ghost wide" data-a="lgAdd" style="margin-top:8px">+ Nuovo obiettivo</button></div>
   <div class="card"><h3>Obiettivi</h3><div class="grid2" style="margin-top:10px"><label class="sub">Peso obiettivo (kg)<input id="goal" type="number" step="0.5" value="${g.goal}"></label><label class="sub">Allenamenti a settimana<input id="weekly" type="number" min="1" max="7" value="${g.weekly}"></label></div></div>${proStats()}`;
 }
 // ===== Statistiche avanzate (Pro) =====
@@ -2958,6 +2976,13 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   pslot:d=>{pSlot=pSlot===+d.v?null:+d.v;const y=$('#sheet').scrollTop;profile();$('#sheet').scrollTop=y;return false},
   pbadge:d=>{if(pSlot===null){badgeDetail(d.v);return false}const b=BADGES.find(x=>x.id===d.v),x=bstate(b,PSTAT());if(!x.t){toast('Ancora bloccato');return false}const cur=[0,1,2].map(i=>goals().slots?.[i]!==undefined?goals().slots[i]:null);const auto=BADGES.map(y=>({y,...bstate(y,PSTAT())})).filter(z=>z.t>0).sort((a,c)=>c.t-a.t).slice(0,3).map(z=>z.y.id);const sl=[0,1,2].map(i=>cur[i]!==null?cur[i]:(goals().slots?null:auto[i]||null));sl[pSlot]=d.v;write('settings',{...goals(),slots:sl});pSlot=null;profile();return false},
   muscle:d=>{musclePage(+d.v);return false},
+  lgAdd:()=>{lgF={ex:'',t:'',by:''};lgPage();$('#sheet').scrollTop=0;return false},
+  lgSave:()=>{const ex=$('#lgEx').value,t=+$('#lgT').value,by=$('#lgBy').value;
+    if(!ex||!(t>0)){toast('Inserisci un traguardo');return false}
+    const b=by?+new Date(by+'T23:59'):0;if(by&&isNaN(b)){toast('Data non valida');return false}
+    const g=goals(),lg=[...(g.lg||[]),{id:'g'+Date.now(),ex,t:Math.round(t*10)/10,by:b}].slice(-12);
+    write('settings',{...g,lg});closeSheet();render();toast('Obiettivo salvato');return false},
+  lgDel:d=>{if(armed!=='lg'+d.v){armed='lg'+d.v;render();return false}armed=null;write('settings',{...goals(),lg:(goals().lg||[]).filter(o=>o.id!==d.v)});render();return false},
   prAll:()=>{prPage();$('#sheet').scrollTop=0;return false},
   b3off:()=>{B3.off=!B3.off;localStorage.setItem('ferro.b3off',B3.off?'1':'0')},b3f:()=>{b3Turn(false);return false},b3lock:()=>{const el=document.querySelector('[data-a="b3lock"]');B3.lock=!B3.lock;localStorage.setItem('ferro.b3lock',B3.lock?'1':'0');if(B3.lock){B3.zoom=1}if(el)el.setAttribute('aria-checked',!B3.lock);if(B3.cv)B3.cv.style.touchAction='pan-y';b3Select(B3.sel);b3Draw();return false},b3b:()=>{b3Turn(true);return false},
   tint:()=>{write('settings',{...goals(),tint:goals().tint===false});render();themes();return false},
@@ -3206,7 +3231,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
-  const a=b.dataset.a;if(!['cancel','delW','delPlan','resetPlans','admFbDel','pdDrop'].includes(a))armed=null;
+  const a=b.dataset.a;if(!['cancel','delW','delPlan','resetPlans','admFbDel','pdDrop','lgDel'].includes(a))armed=null;
   const r=A[a](b.dataset);keep();if(r!==false&&a!=='tab'&&a!=='finish')render();
 });
 document.addEventListener('input',e=>{
@@ -3227,6 +3252,7 @@ document.addEventListener('change',e=>{
   if(t.id==='imp'&&t.files[0]){importData(t.files[0]);t.value=''}
   if(t.id==='cEx'){calc.n=t.value;$('#calcOut').innerHTML=calcOut()}
   if(t.id==='chartEx'){chartEx=t.value;t.blur();render()}
+  if(t.id==='lgEx'){const u=$('#lgU');if(u)u.textContent=lgUnitLabel(t.value)}
   if((t.id==='goal'||t.id==='weekly')&&+t.value>0){write('settings',{...goals(),[t.id]:+t.value});t.blur();render()}
 });
 // gesti: il tasto/gesto "indietro" del telefono sale di un livello invece di chiudere l'app
