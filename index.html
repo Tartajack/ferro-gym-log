@@ -2717,10 +2717,10 @@ async function frFetchG(t){
   const gid=fr.gid;if(!frUuid(gid))return;
   const [,mem]=await Promise.all([sbRpc('ensure_auto_challenges',{p_group:gid}).catch(()=>{}),sbq(`/members?select=user_id&group_id=eq.${gid}`)]);
   const ids=mem.map(x=>x.user_id);
-  const [pr,ch]=await Promise.all([sbq(`/profiles?select=*&id=in.(${ids.join(',')})`),sbq(`/challenges?select=*&group_id=eq.${gid}&order=ends_at.desc`)]);
+  const [pr,ch,wk]=await Promise.all([sbq(`/profiles?select=*&id=in.(${ids.join(',')})`),sbq(`/challenges?select=*&group_id=eq.${gid}&order=ends_at.desc`),sbRpc('group_recent_workouts',{p_group:gid}).then(frWkSan).catch(()=>null)]);
   const sc=ch.length?await sbq(`/scores?select=*&challenge_id=in.(${ch.map(c=>c.id).join(',')})`):[];
   if(t!==fr.t||gid!==fr.gid)return;
-  fr.g=fr.gs[gid]={pr:pr.map(frSan),ch,sc};fr.gOf=gid}
+  fr.g=fr.gs[gid]={pr:pr.map(frSan),ch,sc,wk};fr.gOf=gid}
 async function frLoad(){
   syKick(800);
   const t=++fr.t;fr.busy=true;fr.err='';frBar();
@@ -2761,6 +2761,15 @@ const frCr=(c)=>c&&Number.isInteger(c.i)&&c.i>=0&&c.i<RANKS.length?{i:c.i,div:c.
 function frTile(p,me){
   const c=p.card||{},o=frCr(c),col=o?o.color:'#7a84a6';
   return `<button class="fcard${fr.vs===p.id?' on':''}" style="--rc:${col}" data-a="${me?'frVs':'frVs'}" data-v="${esc(p.id)}"><span class="fcr">${crest(o,'crest')}</span><span class="fci"><b>${esc(p.nick)}${me?' (tu)':''}</b><span class="rcl">${esc(c.cls||'Novizio')}</span><span class="sub">${o?esc(o.name+(o.div?' '+o.div:'')):'Senza rank'} · Lv ${p.level}</span></span><b class="num">${fmt(p.xp)}<small> XP</small></b></button>`}
+function frWkSan(a){const n=(v,m)=>Math.min(m,Math.max(0,+v||0));return (Array.isArray(a)?a:[]).slice(0,120).map(w=>({uid:String(w.uid),id:String(w.id),date:n(w.date,4e12),name:String(w.name||'Allenamento').slice(0,40),min:n(w.min,1e4),prs:n(w.prs,1e4),ex:(Array.isArray(w.ex)?w.ex:[]).slice(0,40).map(e=>({m:n(e.m,6),name:String(e&&e.name||'').slice(0,60),sets:(Array.isArray(e.sets)?e.sets:[]).slice(0,30).map(s=>({kg:n(s.kg,1e4),reps:n(s.reps,1e5)}))}))})).filter(w=>w.date&&w.ex.length)}
+const frWo=new Set();
+function frWorkouts(D,nick){
+  if(!D.wk)return '';
+  const me=sbUid(),by={};D.wk.forEach(w=>(by[w.uid]=by[w.uid]||[]).push(w));
+  const ids=[...new Set(D.pr.map(p=>p.id))].sort((a,b)=>(a===me?-1:b===me?1:0));
+  const dd=d=>new Date(d).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
+  const row=w=>{const k=w.uid+w.id,o=frWo.has(k);return `<button class="item acc" data-a="frWk" data-v="${esc(k)}" aria-expanded="${o}"><span><b>${esc(w.name)}</b><br><span class="sub">${esc(dd(w.date))} · ${w.ex.length} ${w.ex.length===1?'esercizio':'esercizi'}</span></span><b class="chev${o?' op':''}">›</b></button>${o?`<div class="accb">${wStats(w,w.min,w.prs)}${w.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>e.m===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:`${s.kg>0?fmt(s.kg)+' kg × ':''}${fmt(s.reps)}${s.kg>0?'':' rip'}`).join(' · ')}</span></p>`).join('')}</div>`:''}`};
+  return `<div class="card"><h3>Ultimi allenamenti</h3><p class="sub">Gli ultimi 3 di ogni membro del gruppo.</p>${ids.map(id=>{const l=by[id]||[];return `<div style="margin-top:12px"><b>${id===me?'Tu':esc(nick(id))}</b>${l.length?l.map(row).join(''):'<p class="sub" style="margin:2px 0">Nessun allenamento condiviso ancora.</p>'}</div>`}).join('')}</div>`}
 function frMembers(D){
   const fd=fr.fd,fs=new Set(fd.friends.map(x=>x.id)),os=new Set(fd.outgoing.map(x=>x.id)),is=new Set(fd.incoming.map(x=>x.id)),me=sbUid();
   const rows=D.pr.filter(p=>p.id!==me).map(p=>`<div class="row sp" style="padding:4px 0"><span style="min-width:0">${esc(p.nick)}<br><span class="sub">Lv ${p.level}${p.rank?' · '+esc(p.rank):''}</span></span>${fs.has(p.id)?'<span class="sub">Amico ✓</span>':os.has(p.id)?'<span class="sub">Richiesta inviata</span>':is.has(p.id)?`<button class="pri" data-a="frFrOk" data-v="${esc(p.id)}">Accetta</button>`:`<button class="ghost" data-a="frFrAddN" data-v="${esc(p.nick)}">Aggiungi agli amici</button>`}</div>`).join('');
@@ -2824,7 +2833,7 @@ ${acc('a','Account','Esci o elimina il profilo',`<div class="card"><button class
   if(D){
     const tbl=[...D.pr].sort((a,b)=>b.xp-a.xp).map(p=>({nick:p.nick,sub:'Lv '+p.level+(p.rank?' · '+p.rank:''),v:p.xp,me:p.id===sbUid()}));
     const today=ymd(Date.now());
-    body=frMembers(D)+frRanking(D)+`<div class="card"><h3>Classifica XP</h3><p class="sub">Per XP totali</p>${frBoard(tbl,v=>fmt(v)+' XP')}</div>`+frChals(D,nick,mine,today)
+    body=frMembers(D)+frRanking(D)+frWorkouts(D,nick)+`<div class="card"><h3>Classifica XP</h3><p class="sub">Per XP totali</p>${frBoard(tbl,v=>fmt(v)+' XP')}</div>`+frChals(D,nick,mine,today)
   }
   const ex=known().filter(([n,m])=>m!==6).map(([n])=>n);
   const form=mine?(fr.form?`<div class="card"><h3>Nuova sfida</h3><select id="chk" aria-label="Tipo di sfida" style="margin-top:8px"><option value="volume">Volume ÷ peso corporeo</option><option value="lift">Record ÷ peso corporeo</option><option value="xp">XP guadagnati</option></select><select id="che" aria-label="Esercizio per il record" style="margin-top:8px">${ex.map(n=>`<option>${esc(n)}</option>`).join('')}</select><p class="sub">L’esercizio conta solo per il record.</p><select id="chd" aria-label="Durata" style="margin-top:8px"><option value="7">Una settimana</option><option value="14">Due settimane</option><option value="30">Un mese</option></select><input id="cht" placeholder="Nome (facoltativo)" maxlength="40" style="margin-top:8px" aria-label="Nome della sfida"><div class="row" style="margin-top:10px"><button class="ghost" data-a="frForm">Annulla</button><button class="pri" data-a="frMk">Lancia la sfida</button></div></div>`:'<button class="pri wide" data-a="frForm" style="margin-top:12px">Nuova sfida</button>'):'';
@@ -3008,6 +3017,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   frMk:()=>{const k=$('#chk').value,e=$('#che').value,days=+$('#chd').value,t=($('#cht').value||'').trim()||(FRK[k]+(k==='lift'?' '+e:''));
     frDo(async()=>{await sbIns('challenges',{group_id:fr.gid,kind:k,exercise:k==='lift'?e:null,title:t.slice(0,40),starts_at:ymd(Date.now()),ends_at:ymd(Date.now()+(days-1)*864e5),created_by:sbUid()});fr.form=false});return false},
   frDelCh:d=>{if(!frUuid(d.v))return false;if(fr.arm!==d.v){fr.arm=d.v;frDraw();return false}fr.arm='';frDo(()=>sbDel('/challenges?id=eq.'+d.v));return false},
+  frWk:d=>{frWo.has(d.v)?frWo.delete(d.v):frWo.add(d.v);frDraw();return false},
   frLeave:()=>{if(fr.arm!=='grp'){fr.arm='grp';frDraw();return false}fr.arm='';const id=fr.gid;fr.gid=null;frDo(()=>sbDel(`/members?group_id=eq.${id}&user_id=eq.${sbUid()}`));return false},
   frDelGroup:()=>{if(fr.arm!=='grp'){fr.arm='grp';frDraw();return false}fr.arm='';const id=fr.gid;fr.gid=null;frDo(()=>sbDel('/groups?id=eq.'+id));return false},
   frShare:d=>{const t=`Entra nel mio gruppo su Ferro Gym Log con il codice ${d.v}: https://tartajack.github.io/ferro-gym-log/`;
