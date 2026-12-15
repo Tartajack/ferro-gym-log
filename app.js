@@ -866,7 +866,7 @@ async function importData(file){
 }
 // progressione: doppia progressione sull'ultimo allenamento
 const ARM=/^(chest press|chest press inclinata|shoulder press machine|row machine|lateral raise machine)$/i,MACH=/machine|macchina|leg press|hack|smith|pendulum|belt squat|hammer|pec deck|leg extension|leg curl|chest press|pulley|lat machine|calf press|calf raise/i,
-mtCur=n=>goals().mt?.[n]||(ARM.test(n)?'d':'p'),armK=n=>mtCur(n)==='d'?2:1,
+mtCur=n=>goals().mt?.[n]||'p',armK=n=>mtCur(n)==='d'?2:1,
 mtBox=(n,i)=>{if(!MACH.test(n))return '';const c=mtCur(n);return `<div class="goalhint" style="flex-direction:column;align-items:stretch"><b>Tipo di macchinario</b><div class="chips" data-mt="${i}"><button class="${c==='p'?'on':''}" data-a="mt" data-i="${i}" data-v="p">Pacco pesi</button><button class="${c==='d'?'on':''}" data-a="mt" data-i="${i}" data-v="d">Dischi</button></div><div class="sub mtn" style="margin-top:6px">${c==='d'?'Inserisci il peso dei dischi per lato: nei conteggi lo conto ×2':'Inserisci il peso totale del pacco'}</div></div>`};
 const SIDE=/braccio singolo|monolaterale|manubrio singolo|bayesian/i;
 const dbMode=n=>ARM.test(n)?'arm':SIDE.test(n)?'side':/goblet|pullover manubrio|concentrazione|kickback tricipiti|rematore manubrio/i.test(n)?'one':/manubri|alzate (laterali|frontali|posteriori)|curl panca inclinata|bulgarian|step-up|affondi/i.test(n)?'pair':null;
