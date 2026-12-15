@@ -1,6 +1,6 @@
 // Rete prima, copia salvata se sei offline
-const CACHE='ferro-v4';
-const FILES=['./','index.html','manifest.webmanifest','manubrio-180.png','manubrio-192.png','manubrio-512.png'];
+const CACHE='ferro-v5';
+const FILES=['./','index.html','stile.css','app.js','manifest.webmanifest','manubrio-180.png','manubrio-192.png','manubrio-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
 // Cancella le cache delle versioni precedenti
 self.addEventListener('activate',e=>e.waitUntil(
