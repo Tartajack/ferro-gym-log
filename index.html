@@ -1230,6 +1230,7 @@ function themes(){
 <button class="sech" data-a="setsec" data-v="Allenamento" aria-expanded="${setOpen.has('Allenamento')}"><span>Allenamento</span><i>›</i></button>
 <div class="secb${setOpen.has('Allenamento')?' open':''}"><div>
 <button class="switch" role="switch" aria-checked="${goals().restbar!==false}" data-a="restbar"><span>Timer di recupero<br><span class="sub">Barra con il tempo tra le serie</span></span><i></i></button>
+<button class="switch" role="switch" aria-checked="${goals().guide!==false}" data-a="guide"><span>Prossima serie<br><span class="sub">Card guidata durante l’allenamento</span></span><i></i></button>
 <button class="switch" role="switch" aria-checked="${goals().alert!==false}" data-a="alert"><span>Suono e vibrazione<br><span class="sub">Avviso quando finisce il recupero</span></span><i></i></button>
 <button class="switch" data-a="barPage" data-v="back"><span>Bilancieri<br><span class="sub">Peso del bilanciere per ogni esercizio</span></span><b>›</b></button>
 <button class="switch" data-a="restPage"><span>Giorni di riposo<br><span class="sub">${restLabel()}</span></span><b>›</b></button>
@@ -2261,7 +2262,7 @@ function guideNext(){
   let i=ok(open)?open:draft.ex.findIndex((_,k)=>ok(k));
   if(i<0)return null;const j=draft.ex[i].sets.findIndex(s=>!s.done);return {i,j}}
 function guideInner(){
-  if(!draft||!draft.ex.length)return '';
+  if(!draft||!draft.ex.length||goals().guide===false)return '';
   const n=guideNext();
   if(!n)return `<div class="gd"><small>Allenamento completato</small><h3>Tutte le serie sono fatte</h3><div class="row"><button class="pri" data-a="finish">Termina e salva</button></div></div>`;
   const e=draft.ex[n.i],s=e.sets[n.j],c=muscle(e)===6,t=nextTarget(e),has=v=>v!==''&&v!=null;
@@ -2959,6 +2960,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   resetPlans:()=>{if(armed!=='resetPlans'){armed='resetPlans';themes();return false}armed=null;write('settings',{...goals(),plansFrom:Date.now()});themes();toast('Schede ripristinate');return false},
   fx:()=>{const on=goals().fx===false;write('settings',{...goals(),fx:on});$('#sheet [data-a=fx]').setAttribute('aria-checked',on);return false},
   fxTest:()=>{fxTest();return false},
+  guide:()=>{const on=goals().guide===false;write('settings',{...goals(),guide:on});const sw=$('#sheet [data-a=guide]');if(sw)sw.setAttribute('aria-checked',on);guideSync();return false},
   greet:()=>{const on=goals().greet===false;write('settings',{...goals(),greet:on});$('#sheet [data-a=greet]').setAttribute('aria-checked',on);return false},
   choose:()=>{choosing=true;welcome();return false},
   chip:d=>{document.querySelectorAll('#sheet .chips button').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v));filterList();return false},
