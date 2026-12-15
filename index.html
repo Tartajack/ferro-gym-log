@@ -1278,6 +1278,7 @@ function themes(){
 <button class="sech" data-a="setsec" data-v="Dati" aria-expanded="${setOpen.has('Dati')}"><span>Dati</span><i>›</i></button>
 <div class="secb${setOpen.has('Dati')?' open':''}"><div>
 <a class="switch" href="https://tartajack.github.io/ferro-gym-log/privacy.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;font-weight:700"><span>Privacy<br><span class="sub">Come vengono trattati i tuoi dati</span></span><b>›</b></a>
+<button class="switch" role="switch" aria-checked="${goals().shareW!==false}" data-a="shareW"><span>Allenamenti nei gruppi<br><span class="sub">I membri dei tuoi gruppi vedono i tuoi ultimi 3 allenamenti</span></span><i></i></button>
 ${syArt()?'':`<button class="switch" data-a="syNow"><span>Sincronizza<br><span class="sub" id="sylb">${syLine()}</span></span><b>⟳</b></button>`}
 <button class="switch" data-a="demoOn"><span>Genera dati di prova<br><span class="sub">Allenamenti finti per provare l'app</span></span><b>＋</b></button>
 <button class="switch" data-a="exportData"><span>Esporta i dati<br><span class="sub">Salva un backup di allenamenti e impostazioni</span></span><b>⇪</b></button>
@@ -2869,15 +2870,15 @@ const frCr=(c)=>c&&Number.isInteger(c.i)&&c.i>=0&&c.i<RANKS.length?{i:c.i,div:c.
 function frTile(p,me){
   const c=p.card||{},o=frCr(c),col=o?o.color:'#7a84a6';
   return `<button class="fcard${fr.vs===p.id?' on':''}" style="--rc:${col}" data-a="${me?'frVs':'frVs'}" data-v="${esc(p.id)}"><span class="fcr">${crest(o,'crest')}</span><span class="fci"><b>${esc(p.nick)}${me?' (tu)':''}</b><span class="rcl">${esc(c.cls||'Novizio')}</span><span class="sub">${o?esc(o.name+(o.div?' '+o.div:'')):'Senza rank'} · Lv ${p.level}</span></span><b class="num">${fmt(p.xp)}<small> XP</small></b></button>`}
-function frWkSan(a){const n=(v,m)=>Math.min(m,Math.max(0,+v||0));return (Array.isArray(a)?a:[]).slice(0,120).map(w=>({uid:String(w.uid),id:String(w.id),date:n(w.date,4e12),name:String(w.name||'Allenamento').slice(0,40),min:n(w.min,1e4),prs:n(w.prs,1e4),ex:(Array.isArray(w.ex)?w.ex:[]).slice(0,40).map(e=>({m:n(e.m,6),name:String(e&&e.name||'').slice(0,60),sets:(Array.isArray(e.sets)?e.sets:[]).slice(0,30).map(s=>({kg:n(s.kg,1e4),reps:n(s.reps,1e5)}))}))})).filter(w=>w.date&&w.ex.length)}
+function frWkSan(a){const n=(v,m)=>Math.min(m,Math.max(0,+v||0));return (Array.isArray(a)?a:[]).slice(0,120).map(w=>w&&w.hidden?{uid:String(w.uid),hidden:true,date:1,ex:[1]}:({uid:String(w.uid),id:String(w.id),date:n(w.date,4e12),name:String(w.name||'Allenamento').slice(0,40),min:n(w.min,1e4),prs:n(w.prs,1e4),ex:(Array.isArray(w.ex)?w.ex:[]).slice(0,40).map(e=>({m:n(e.m,6),name:String(e&&e.name||'').slice(0,60),sets:(Array.isArray(e.sets)?e.sets:[]).slice(0,30).map(s=>({kg:n(s.kg,1e4),reps:n(s.reps,1e5)}))}))})).filter(w=>w.date&&w.ex.length)}
 const frWo=new Set();
 function frWorkouts(D,nick){
   if(!D.wk)return '';
-  const me=sbUid(),by={};D.wk.forEach(w=>(by[w.uid]=by[w.uid]||[]).push(w));
+  const me=sbUid(),by={},hid=new Set();D.wk.forEach(w=>w.hidden?hid.add(w.uid):(by[w.uid]=by[w.uid]||[]).push(w));
   const ids=[...new Set(D.pr.map(p=>p.id))].sort((a,b)=>(a===me?-1:b===me?1:0));
   const dd=d=>new Date(d).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
   const row=w=>{const k=w.uid+w.id,o=frWo.has(k);return `<button class="item acc" data-a="frWk" data-v="${esc(k)}" aria-expanded="${o}"><span><b>${esc(w.name)}</b><br><span class="sub">${esc(dd(w.date))} · ${w.ex.length} ${w.ex.length===1?'esercizio':'esercizi'}</span></span><b class="chev${o?' op':''}">›</b></button>${o?`<div class="accb">${wStats(w,w.min,w.prs)}${w.ex.map(e=>`<p style="margin-top:8px"><b>${esc(e.name)}</b><br><span class="sub">${e.sets.map(s=>e.m===6?`${fmt(s.kg)} km in ${fmt(s.reps)} min`:`${s.kg>0?fmt(s.kg)+' kg × ':''}${fmt(s.reps)}${s.kg>0?'':' rip'}`).join(' · ')}</span></p>`).join('')}</div>`:''}`};
-  return `<div class="card"><h3>Ultimi allenamenti</h3><p class="sub">Gli ultimi 3 di ogni membro del gruppo.</p>${ids.map(id=>{const l=by[id]||[];return `<div style="margin-top:12px"><b>${id===me?'Tu':esc(nick(id))}</b>${l.length?l.map(row).join(''):'<p class="sub" style="margin:2px 0">Nessun allenamento condiviso ancora.</p>'}</div>`}).join('')}</div>`}
+  return `<div class="card"><h3>Ultimi allenamenti</h3><p class="sub">Gli ultimi 3 di ogni membro del gruppo.</p>${ids.map(id=>{const l=by[id]||[];return `<div style="margin-top:12px"><b>${id===me?'Tu':esc(nick(id))}</b>${hid.has(id)?'<p class="sub" style="margin:2px 0">Non condivide i suoi allenamenti.</p>':l.length?l.map(row).join(''):'<p class="sub" style="margin:2px 0">Nessun allenamento condiviso ancora.</p>'}</div>`}).join('')}</div>`}
 function frMembers(D){
   const fd=fr.fd,fs=new Set(fd.friends.map(x=>x.id)),os=new Set(fd.outgoing.map(x=>x.id)),is=new Set(fd.incoming.map(x=>x.id)),me=sbUid();
   const rows=D.pr.filter(p=>p.id!==me).map(p=>`<div class="row sp" style="padding:4px 0"><span style="min-width:0">${esc(p.nick)}<br><span class="sub">Lv ${p.level}${p.rank?' · '+esc(p.rank):''}</span></span>${fs.has(p.id)?'<span class="sub">Amico ✓</span>':os.has(p.id)?'<span class="sub">Richiesta inviata</span>':is.has(p.id)?`<button class="pri" data-a="frFrOk" data-v="${esc(p.id)}">Accetta</button>`:`<button class="ghost" data-a="frFrAddN" data-v="${esc(p.nick)}">Aggiungi agli amici</button>`}</div>`).join('');
@@ -3006,6 +3007,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   resetPlans:()=>{if(armed!=='resetPlans'){armed='resetPlans';themes();return false}armed=null;write('settings',{...goals(),plansFrom:Date.now()});themes();toast('Schede ripristinate');return false},
   fx:()=>{const on=goals().fx===false;write('settings',{...goals(),fx:on});$('#sheet [data-a=fx]').setAttribute('aria-checked',on);return false},
   fxTest:()=>{fxTest();return false},
+  shareW:()=>{const on=goals().shareW===false;write('settings',{...goals(),shareW:on});const sw=$('#sheet [data-a=shareW]');if(sw)sw.setAttribute('aria-checked',on);toast(on?'Gli allenamenti sono visibili nei gruppi':'Gli allenamenti non sono più visibili nei gruppi');return false},
   guide:()=>{const on=goals().guide===false;write('settings',{...goals(),guide:on});const sw=$('#sheet [data-a=guide]');if(sw)sw.setAttribute('aria-checked',on);guideSync();return false},
   greet:()=>{const on=goals().greet===false;write('settings',{...goals(),greet:on});$('#sheet [data-a=greet]').setAttribute('aria-checked',on);return false},
   choose:()=>{choosing=true;welcome();return false},
