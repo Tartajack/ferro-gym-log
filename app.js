@@ -148,7 +148,7 @@ function place(){
 }
 function tick(){
   const left=(restEnd-Date.now())/1000,s=Math.ceil(left);
-  if(s<=0){stopRest();if(goals().alert!==false){navigator.vibrate?.([250,100,250]);beep()}toast('Recupero finito, prossima serie');return}
+  if(s<=0){if(document.hidden||Date.now()-restEnd>3000)ntLog('Recupero finito','⏱');stopRest();if(goals().alert!==false){navigator.vibrate?.([250,100,250]);beep()}toast('Recupero finito, prossima serie');return}
   restEl.querySelector('b').textContent=clock(s);
   restEl.style.setProperty('--p',Math.min(100,left/restTotal*100)+'%');
 }
@@ -589,10 +589,11 @@ function wkCard(){
   <p style="margin-top:10px"><b>${prs.length?`${prs.length} ${prs.length===1?'record':'record'}`:'Nessun record'}</b>${pn.length?`<br><span class="sub">${esc(pn.slice(0,3).join(', '))}${pn.length>3?' e altri':''}</span>`:''}</p>
   ${miss.length?`<p style="margin-top:10px"><b>Da allenare</b><br><span class="sub">${esc(miss.join(', '))}: ancora nessuna serie</span></p>`:'<p class="sub" style="margin-top:10px">Hai allenato tutti i muscoli questa settimana.</p>'}</div>`}
 const NT_BELL='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+const ntLog=(x,ic)=>{const l=LS.get('ferro.nt',[]).filter(n=>n.x!==x);l.unshift({t:Date.now(),x,ic});LS.set('ferro.nt',l.slice(0,20))};
 function ntItems(){
   const D=864e5,now=Date.now(),w=all('workout'),out=[],demo=demoIds().length>0;
   if(demo)return out;
-  LS.get('ferro.nt',[]).forEach(n=>out.push({t:n.t,ic:'▲',h:esc(n.x)}));
+  LS.get('ferro.nt',[]).forEach(n=>out.push({t:n.t,ic:n.ic||'▲',h:esc(n.x)}));
   prList().filter(r=>now-r.date<14*D).slice(0,6).forEach(r=>out.push({t:r.date,ic:'★',h:`Nuovo record: <b>${esc(r.name)}</b> · ${fmt(r.v)} ${r.unit}`}));
   if(fr&&fr.fd)fr.fd.incoming.forEach(p=>out.push({t:now,ic:'+',h:`<b>${esc(p.nick)}</b> ti ha mandato una richiesta di amicizia`,a:'tab4'}));
   const last=Math.max(0,...w.map(x=>+x.date||0));
