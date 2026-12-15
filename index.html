@@ -1117,6 +1117,23 @@ function records(m){
   })));
   return Object.entries(map).sort((a,b)=>b[1].v-a[1].v);
 }
+function prList(){
+  const best={},ev=[];
+  [...all('workout')].sort((a,b)=>a.date-b.date).forEach(w=>w.ex.forEach(e=>{
+    const m=muscle(e),d=m===6&&DUR.has(e.name);let top=null;
+    e.sets.forEach(x=>{
+      const v=m===6?(d?+x.reps:(+x.reps>=5?+x.kg/(+x.reps/60):0)):timed(e)?+x.reps:x.kg>0?e1rm(x):+x.reps;
+      if(v>0&&(!top||v>top.v))top={v,x}});
+    if(!top)return;
+    const unit=m===6?(d?'min':'km/h'):timed(e)?'s':top.x.kg>0?'kg':'rip',p=best[e.name];
+    if(p&&top.v>p.v+1e-9)ev.push({name:e.name,date:w.date,v:top.v,prev:p.v,unit,x:top.x,m});
+    if(!p||top.v>p.v)best[e.name]={v:top.v}}));
+  return ev.reverse()}
+const prRow=r=>{const d=r.v-r.prev,u=r.unit==='rip'?'rip':r.unit,set=r.m===6?'':r.x.kg>0?`${fmt(r.x.kg)} kg × ${fmt(r.x.reps)}`:'';
+  return `<div class="max"><div style="min-width:0"><b>${esc(r.name)}</b><div class="sub">${esc(day(r.date))}${set?' · '+set:''}</div></div><div style="text-align:right;white-space:nowrap"><b class="num" style="font-size:18px;color:var(--acc)">${fmt(r.v)} ${u}</b><div class="sub">prima ${fmt(r.prev)} · ▲ +${fmt(d)}</div></div></div>`};
+function prPage(){
+  const l=prList().slice(0,100);
+  sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div><h1>Record personali</h1><p class="sub">Ogni volta che hai battuto il tuo migliore. Per i pesi è il massimale stimato (1RM).</p><div class="card">${l.map(prRow).join('')||'<p class="sub">Ancora nessun record: batti il tuo migliore in un esercizio già fatto.</p>'}</div>`,'muscle')}
 function musclePage(m){
   const a=anatomy(m),r=rankOf(m),low=a.parts.filter(q=>q[4].length).map(q=>partRank(q,m)).filter(Boolean).sort((x,y)=>x.step-y.step)[0],pr=p=>partRank(p,m)||(p[4].length||!low?null:{...low,inh:1});
   const view=v=>{
@@ -2376,6 +2393,7 @@ function progress(){
   const bw=all('weight');
   return `<h1>Progressi</h1>${muscles(weekSets())}
   <div class="card"><h3>Forza per esercizio</h3>${names.length?`<select id="chartEx" style="margin:10px 0">${names.map(n=>`<option ${n===chartEx?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}${chart(pts,m===6?'km':timed({name:chartEx})?'secondi':weighted?'kg (1RM stimato)':'ripetizioni')}</div>
+  ${(()=>{const l=prList();return `<div class="card"><h3>Record personali</h3>${l.length?l.slice(0,4).map(prRow).join('')+(l.length>4?`<button class="ghost wide" data-a="prAll" style="margin-top:8px">Vedi tutti (${l.length})</button>`:''):'<p class="sub">Qui compaiono i tuoi record: ogni volta che batti il tuo migliore in un esercizio.</p>'}</div>`})()}
   <div class="card"><h3>Volume settimanale</h3>${chart(Object.entries(wk).slice(-12).map(([k,v])=>[+k,v]),'kg')}</div>
   <div class="card"><h3>Peso corporeo</h3>${chart(bw.map(x=>[x.date,x.kg]),'kg',g.goal)}
   <div class="row" style="margin-top:10px"><input id="bw" type="number" inputmode="decimal" step="0.1" placeholder="Peso di oggi (kg)" aria-label="Peso di oggi"><button class="pri" data-a="weigh">Salva</button></div></div>
@@ -2940,6 +2958,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   pslot:d=>{pSlot=pSlot===+d.v?null:+d.v;const y=$('#sheet').scrollTop;profile();$('#sheet').scrollTop=y;return false},
   pbadge:d=>{if(pSlot===null){badgeDetail(d.v);return false}const b=BADGES.find(x=>x.id===d.v),x=bstate(b,PSTAT());if(!x.t){toast('Ancora bloccato');return false}const cur=[0,1,2].map(i=>goals().slots?.[i]!==undefined?goals().slots[i]:null);const auto=BADGES.map(y=>({y,...bstate(y,PSTAT())})).filter(z=>z.t>0).sort((a,c)=>c.t-a.t).slice(0,3).map(z=>z.y.id);const sl=[0,1,2].map(i=>cur[i]!==null?cur[i]:(goals().slots?null:auto[i]||null));sl[pSlot]=d.v;write('settings',{...goals(),slots:sl});pSlot=null;profile();return false},
   muscle:d=>{musclePage(+d.v);return false},
+  prAll:()=>{prPage();$('#sheet').scrollTop=0;return false},
   b3off:()=>{B3.off=!B3.off;localStorage.setItem('ferro.b3off',B3.off?'1':'0')},b3f:()=>{b3Turn(false);return false},b3lock:()=>{const el=document.querySelector('[data-a="b3lock"]');B3.lock=!B3.lock;localStorage.setItem('ferro.b3lock',B3.lock?'1':'0');if(B3.lock){B3.zoom=1}if(el)el.setAttribute('aria-checked',!B3.lock);if(B3.cv)B3.cv.style.touchAction='pan-y';b3Select(B3.sel);b3Draw();return false},b3b:()=>{b3Turn(true);return false},
   tint:()=>{write('settings',{...goals(),tint:goals().tint===false});render();themes();return false},
   sec:d=>{const x=draft.ex[d.i].sets[d.j];x.reps=Math.max(0,(+x.reps||0)+ +d.v);$(`#s${d.i}-${d.j}-reps`).value=x.reps;guideSync();return false},
