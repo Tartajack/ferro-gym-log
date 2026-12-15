@@ -876,8 +876,8 @@ const r3=v=>Math.round(v*1000)/1000;
 const plates=(n,kg)=>{const b=barKg(n);return !b||kg===''||kg==null?kg??'':Math.max(0,r3(+kg-b))};
 const barTotal=(n,v)=>{const b=barKg(n);return !b||v===''?v:String(r3(+v+b))};
 const barBox=n=>{const b=barKg(n);return b?`<div class="goalhint"><span>🏋</span><div><b>Bilanciere da ${fmt(b)} kg già incluso</b><div class="sub">Inserisci solo i dischi, sommando i due lati. Esempio: 5 kg per lato = scrivi 10, totale ${fmt(10+b)} kg.</div><button class="ghost" data-a="barPage" data-v="close" style="color:inherit;text-decoration:underline;padding-left:0">Cambia peso bilanciere</button></div></div>`:''};
-const dbShort=n=>barKg(n)?` · dischi + bilanciere ${fmt(barKg(n))} kg`:({one:' · peso del manubrio',pair:' · kg per manubrio',arm:' · kg per braccio',side:' · kg per lato'})[dbMode(n)]||'';
-const dbBox=n=>{const m=dbMode(n);return barKg(n)?barBox(n):m?`<div class="goalhint"><span>🏋</span><div><b>${m==='side'?'Un lato alla volta':m==='arm'?'Carico di un braccio':m==='pair'?'Peso di un manubrio':'Peso del manubrio'}</b><div class="sub">${m==='side'?'Inserisci il carico di un solo braccio (o gamba). Ogni serie vale per un lato: fai poi l’altro lato con lo stesso carico.':m==='arm'?'Se i due bracci hanno dischi separati, inserisci i kg di un solo braccio: nel ranking e nel volume li raddoppio io.':m==='pair'?'Inserisci i kg di un solo manubrio, non la somma dei due.':'Usi un solo manubrio: inserisci i suoi kg.'}</div></div></div>`:''};
+const dbShort=n=>barKg(n)?` · dischi + bilanciere ${fmt(barKg(n))} kg`:({one:' · peso del manubrio',pair:' · kg per manubrio',arm:mtCur(n)==='d'?' · kg per braccio':'',side:' · kg per lato'})[dbMode(n)]||'';
+const dbBox=n=>{const m=dbMode(n);return barKg(n)?barBox(n):m&&!(m==='arm'&&mtCur(n)!=='d')?`<div class="goalhint"><span>🏋</span><div><b>${m==='side'?'Un lato alla volta':m==='arm'?'Carico di un braccio':m==='pair'?'Peso di un manubrio':'Peso del manubrio'}</b><div class="sub">${m==='side'?'Inserisci il carico di un solo braccio (o gamba). Ogni serie vale per un lato: fai poi l’altro lato con lo stesso carico.':m==='arm'?'Se i due bracci hanno dischi separati, inserisci i kg di un solo braccio: nel ranking e nel volume li raddoppio io.':m==='pair'?'Inserisci i kg di un solo manubrio, non la somma dei due.':'Usi un solo manubrio: inserisci i suoi kg.'}</div></div></div>`:''};
 function nextTarget(e){
   if(muscle(e)===6||timed(e))return null;
   const prev=all('workout').filter(w=>w.date>=(goals().plansFrom||0)).reverse().flatMap(w=>w.ex).find(x=>x.name===e.name);
@@ -886,8 +886,8 @@ function nextTarget(e){
   const sets=prev.sets.filter(s=>s.reps>0&&s.kg>0);if(!sets.length)return null;
   const W=Math.max(...sets.map(s=>s.kg)),at=sets.filter(s=>s.kg===W),low=Math.min(...at.map(s=>s.reps));
   const heavy=HEAVY.includes(e.name),top=heavy?8:12,inc=muscle(e)===5||heavy?5:2.5;
-  if(low>=top)return {kg:W+inc,reps:heavy?5:8,txt:`Sali a ${fmt(W+inc)} kg × ${heavy?5:8} in ogni serie (+${fmt(inc)} kg)${dbMode(e.name)==='pair'?' per manubrio':dbMode(e.name)==='arm'?' per braccio':''}<br>Ultima volta: ${fmt(W)} kg × ${low}`,up:true};
-  return {kg:W,reps:low+1,txt:`Fai ${fmt(W)} kg × ${low+1} in ogni serie${dbMode(e.name)==='pair'?' (per manubrio)':dbMode(e.name)==='arm'?' (per braccio)':''}<br>Ultima volta: ${fmt(W)} kg × ${low}`,up:false};
+  if(low>=top)return {kg:W+inc,reps:heavy?5:8,txt:`Sali a ${fmt(W+inc)} kg × ${heavy?5:8} in ogni serie (+${fmt(inc)} kg)${dbMode(e.name)==='pair'?' per manubrio':(dbMode(e.name)==='arm'&&mtCur(e.name)==='d')?' per braccio':''}<br>Ultima volta: ${fmt(W)} kg × ${low}`,up:true};
+  return {kg:W,reps:low+1,txt:`Fai ${fmt(W)} kg × ${low+1} in ogni serie${dbMode(e.name)==='pair'?' (per manubrio)':(dbMode(e.name)==='arm'&&mtCur(e.name)==='d')?' (per braccio)':''}<br>Ultima volta: ${fmt(W)} kg × ${low}`,up:false};
 }
 function deload(){
   const g=goals(),w=all('workout'),now=+monday(Date.now());
