@@ -544,3 +544,4 @@ nav>button.go{width:100%!important;height:auto!important;margin:0!important;clip
 .pwrap>*{break-inside:avoid;margin:0 0 16px}
 body.sheet,body{overflow-x:hidden}
 }
+.lgr,.lgr .row,.max{text-align:left}.lgr{padding:12px 0;border-top:1px solid var(--line)}.lgr:first-of-type,h3+.lgr{border-top:0}.lgr .bar{margin-top:8px}.lgr .sub{margin-top:4px}.lgr .row.sp{align-items:flex-start}

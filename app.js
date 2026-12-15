@@ -1922,7 +1922,7 @@ function progress(){
   <div class="card"><h3>Peso corporeo</h3>${chart(bw.map(x=>[x.date,x.kg]),'kg',g.goal)}
   <div class="row" style="margin-top:10px"><input id="bw" type="number" inputmode="decimal" step="0.1" placeholder="Peso di oggi (kg)" aria-label="Peso di oggi"><button class="pri" data-a="weigh">Salva</button></div></div>
   <div class="card"><h3>Obiettivi di forza</h3>${(g.lg||[]).length?(g.lg||[]).map(lgRow).join(''):'<p class="sub">Scegli un esercizio e un traguardo, per esempio 100 kg di panca entro marzo: qui vedi quanto manca.</p>'}<button class="ghost wide" data-a="lgAdd" style="margin-top:8px">+ Nuovo obiettivo</button></div>
-  <div class="card"><h3>Obiettivi</h3><div class="grid2" style="margin-top:10px"><label class="sub">Peso obiettivo (kg)<input id="goal" type="number" step="0.5" value="${g.goal}"></label><label class="sub">Allenamenti a settimana<input id="weekly" type="number" min="1" max="7" value="${g.weekly}"></label></div></div>${proStats()}`;
+  <div class="card"><h3>Obiettivi</h3><div class="grid2" style="margin-top:10px;align-items:end"><label class="sub">Peso obiettivo (kg)<input id="goal" type="number" step="0.5" value="${g.goal}"></label><label class="sub">Allenamenti a settimana<input id="weekly" type="number" min="1" max="7" value="${g.weekly}"></label></div></div>${proStats()}`;
 }
 // ===== Statistiche avanzate (Pro) =====
 const proTag='<span class="pro">PRO</span>';
