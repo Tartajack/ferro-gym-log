@@ -1,6 +1,6 @@
 // Rete prima, copia salvata se sei offline
-const CACHE='ferro-v7';
-const FILES=['./','index.html','stile.css','app.js','manifest.webmanifest','manubrio-180.png','manubrio-192.png','manubrio-512.png'];
+const CACHE='ferro-v8';
+const FILES=['./','index.html','stile.css','app.js','manifest.webmanifest','manubrio-180.png','manubrio-192.png','manubrio-512.png','badge-96.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
 // Cancella le cache delle versioni precedenti
 self.addEventListener('activate',e=>e.waitUntil(
@@ -15,5 +15,5 @@ self.addEventListener('fetch',e=>{
 });
 
 // Notifica di fine recupero (arriva dal server anche a schermo bloccato)
-self.addEventListener('push',e=>e.waitUntil(self.registration.showNotification('Recupero finito',{body:'Tocca per la prossima serie',icon:'manubrio-192.png',badge:'manubrio-192.png',tag:'rest',renotify:true,requireInteraction:true,silent:false,timestamp:Date.now(),vibrate:[250,100,250]})));
+self.addEventListener('push',e=>e.waitUntil(self.registration.showNotification('Recupero finito',{body:'Tocca per la prossima serie',icon:'manubrio-192.png',badge:'badge-96.png',tag:'rest',renotify:true,requireInteraction:true,silent:false,timestamp:Date.now(),vibrate:[250,100,250]})));
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l[0]?l[0].focus():clients.openWindow('./')))});

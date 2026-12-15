@@ -165,7 +165,7 @@ async function pushEnable(){
   if(sub&&sub.options?.applicationServerKey&&btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')!==pub){await sub.unsubscribe();sub=null}
   sub=sub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(pub)});
   await sbRpc('push_save',{p_sub:sub.toJSON()})}
-function pushLocal(){if(!PUSH_OK||!goals().push||Notification.permission!=='granted')return;navigator.serviceWorker.ready.then(r=>r.showNotification('Recupero finito',{body:'Tocca per la prossima serie',icon:'manubrio-192.png',badge:'manubrio-192.png',tag:'rest',renotify:true,requireInteraction:true,vibrate:[250,100,250]})).catch(()=>{})}
+function pushLocal(){if(!PUSH_OK||!goals().push||Notification.permission!=='granted')return;navigator.serviceWorker.ready.then(r=>r.showNotification('Recupero finito',{body:'Tocca per la prossima serie',icon:'manubrio-192.png',badge:'badge-96.png',tag:'rest',renotify:true,requireInteraction:true,vibrate:[250,100,250]})).catch(()=>{})}
 const pushOn=()=>PUSH_OK&&goals().push&&Notification.permission==='granted'&&!demoIds().length;
 const pushRest=sec=>{if(pushOn())sbRpc('push_rest',{p_sec:Math.ceil(sec)}).catch(()=>{})};
 const pushCancel=()=>{if(pushOn())sbRpc('push_cancel',{}).catch(()=>{})};
