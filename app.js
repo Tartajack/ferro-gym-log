@@ -879,7 +879,7 @@ const ARM=/^(chest press|chest press inclinata|shoulder press machine|row machin
 mtCur=n=>goals().mt?.[n]||'p',armK=n=>mtCur(n)==='d'?2:1,
 MTO=[['p','🧱','Pacco pesi','Inserisci il peso totale indicato sul pacco'],['c','🏋️','Dischi','Dischi su un solo carrello: inserisci il peso totale dei dischi'],['d','⚖️','Dischi separati','Un braccio per lato: inserisci il peso di un solo lato, nei conteggi lo conto ×2']],
 mtTxt=v=>(MTO.find(x=>x[0]===v)||MTO[0])[3],
-mtBox=(n,i)=>{if(!MACH.test(n))return '';const c=mtCur(n);return `<div class="goalhint" style="flex-direction:column;align-items:stretch"><b>Tipo di macchinario</b><div class="seg mtseg" data-mt="${i}">${MTO.map(o=>`<button class="${c===o[0]?'on':''}" data-a="mt" data-i="${i}" data-v="${o[0]}"><span class="mti">${o[1]}</span><span>${o[2]}</span></button>`).join('')}</div><div class="sub mtn">${mtTxt(c)}</div></div>`};
+mtBox=(n,i,act='mt')=>{if(!MACH.test(n))return '';const c=mtCur(n);return `<div class="goalhint" style="flex-direction:column;align-items:stretch"><b>Tipo di macchinario</b><div class="seg mtseg" data-mt="${i}">${MTO.map(o=>`<button class="${c===o[0]?'on':''}" data-a="${act}" data-i="${i}" data-v="${o[0]}"><span class="mti">${o[1]}</span><span>${o[2]}</span></button>`).join('')}</div><div class="sub mtn">${mtTxt(c)}</div>${act==='mtw'?'<div class="sub" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">Vale per tutti gli allenamenti con questo esercizio e aggiorna il rank</div>':''}</div>`};
 const SIDE=/braccio singolo|monolaterale|manubrio singolo|bayesian/i;
 const dbMode=n=>ARM.test(n)?'arm':SIDE.test(n)?'side':/goblet|pullover manubrio|concentrazione|kickback tricipiti|rematore manubrio/i.test(n)?'one':/manubri|alzate (laterali|frontali|posteriori)|curl panca inclinata|bulgarian|step-up|affondi/i.test(n)?'pair':null;
 const BAR_DEF={'Curl bilanciere':10,'Curl bilanciere EZ':10,'French press':10};
@@ -2106,6 +2106,7 @@ function workoutEditor(){
   <div class="card"><label class="sub">Nome<input data-we="name" maxlength="40" value="${esc(w.name)}"></label>
   <div class="grid2" style="margin-top:10px"><label class="sub">Data<input data-we="date" type="date" value="${dIso(w.date)}"></label><label class="sub">Durata (min)<input data-we="min" type="number" inputmode="numeric" min="0" value="${esc(w.min)}"></label></div></div>
   ${w.ex.map((e,i)=>{const c=muscle(e)===6,t=nk(e),tm=timed(e);return `<div class="card"><div class="row sp"><h3>${esc(e.name)}</h3><button class="ghost" data-a="weExDel" data-i="${i}" aria-label="Rimuovi ${esc(e.name)}">Rimuovi</button></div>
+  ${mtBox(e.name,i,'mtw')}
   ${e.sets.map((s,j)=>`<div class="row" style="gap:8px;margin-top:8px"><b class="num" style="width:22px">${j+1}</b>${t?'':`<input data-we="set" data-i="${i}" data-j="${j}" data-k="kg" type="text" inputmode="decimal" value="${esc(s.kg)}" aria-label="${c?'Km':'Kg'}" placeholder="${c?'km':barKg(e.name)?'kg totali':'kg'}">`}<input data-we="set" data-i="${i}" data-j="${j}" data-k="reps" type="text" inputmode="decimal" value="${esc(s.reps)}" aria-label="${c?'Minuti':tm?'Secondi':'Ripetizioni'}" placeholder="${c?'min':tm?'sec':'rip'}"><button class="ghost" data-a="weSetDel" data-i="${i}" data-j="${j}" aria-label="Elimina serie ${j+1}">✕</button></div>`).join('')}
   <button class="ghost wide" data-a="weSetAdd" data-i="${i}">+ Serie</button></div>`}).join('')}
   <button class="wide" data-a="weAdd">+ Aggiungi esercizio</button><button class="pri wide" data-a="weSave">Salva modifiche</button><button class="ghost wide" data-a="weBack">Annulla</button>`,'wedit');
@@ -2733,6 +2734,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   },
   rest:d=>{restEnd+=d.v*1000;pushRest((restEnd-Date.now())/1000);restTotal=Math.max(restTotal,(restEnd-Date.now())/1000);tick();return false},
   restStop:()=>{stopRest();return false},
+  mtw:d=>{const e=wed&&wed.ex[d.i];if(!e)return false;write('settings',{...goals(),mt:{...goals().mt,[e.name]:d.v}});const row=document.querySelector('[data-mt="'+d.i+'"]');if(row){row.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v));const t=row.parentNode.querySelector('.mtn');if(t)t.textContent=mtTxt(d.v)}rkSoon();if(sbS)setTimeout(()=>frSync().catch(()=>{}),600);return false},
   mt:d=>{const e=draft.ex[d.i];if(!e)return false;write('settings',{...goals(),mt:{...goals().mt,[e.name]:d.v}});const row=$('#ex'+d.i+' [data-mt]');if(row){row.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===d.v));const t=row.parentNode.querySelector('.mtn');if(t)t.textContent=mtTxt(d.v)}return false},
   restSet:d=>{const e=draft.ex[d.i],sec=Math.min(600,Math.max(15,restFor(e)+ +d.v));write('settings',{...goals(),rest:{...goals().rest,[e.name]:sec}});$('#ex'+d.i+' .restset b').textContent=clock(sec);return false},
   finish:()=>{
