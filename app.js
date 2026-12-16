@@ -612,12 +612,13 @@ function ntItems(){
   const goal=goals().weekly||4,m0=+monday(now),n=w.filter(x=>x.date>=m0).length,dow=(new Date().getDay()+6)%7;
   if(w.length&&dow>=3&&n<goal&&n>0)out.push({t:now,ic:'!',h:`Questa settimana ${n} allenamenti su ${goal}`,a:'tab1'});
   if(bkDue(w))out.push({t:now,ic:'!',h:'È il momento di fare un backup'});
-  return out.sort((a,b)=>b.t-a.t)}
+  const clr=LS.get('ferro.ntc',0),hid=LS.get('ferro.ntx',[]);
+  return out.filter(n=>n.t===now?!hid.includes(n.h):n.t>clr).sort((a,b)=>b.t-a.t)}
 const ntNew=()=>{const seen=LS.get('ferro.nts',0);return ntItems().filter(n=>n.t>seen).length};
 function ntBell(){const n=ntNew();return `<div class="row" style="justify-content:flex-end;margin-bottom:4px"><button class="ghost" data-a="ntOpen" aria-label="Notifiche${n?' ('+n+' nuove)':''}" style="position:relative;padding:8px 10px">${NT_BELL}${n?`<i class="nbd" style="top:-4px;left:auto;right:-4px">${n>9?'9+':n}</i>`:''}</button></div>`}
 function ntPage(){
   const seen=LS.get('ferro.nts',0),l=ntItems();LS.set('ferro.nts',Date.now());
-  sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div><h1>Notifiche</h1><div class="card">${l.map(n=>`<div class="max"${n.a?` data-a="ntGo" data-v="${n.a}" role="button" tabindex="0"`:''}><div style="min-width:0"><span style="color:var(--acc);font-weight:700;margin-right:8px">${n.ic}</span>${n.h}<div class="sub">${n.t>Date.now()-6e4?'adesso':day(n.t)}${n.t>seen?' · nuova':''}</div></div></div>`).join('')||'<p class="sub">Nessuna notifica. Qui compaiono record, rank, richieste di amicizia e promemoria.</p>'}</div>`);
+  sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button>${l.length?`<button class="ghost" data-a="ntClr">${armed==='ntClr'?'Conferma':'Svuota'}</button>`:''}</div><h1>Notifiche</h1><div class="card">${l.map(n=>`<div class="max"${n.a?` data-a="ntGo" data-v="${n.a}" role="button" tabindex="0"`:''}><div style="min-width:0"><span style="color:var(--acc);font-weight:700;margin-right:8px">${n.ic}</span>${n.h}<div class="sub">${n.t>Date.now()-6e4?'adesso':day(n.t)}${n.t>seen?' · nuova':''}</div></div></div>`).join('')||'<p class="sub">Nessuna notifica. Qui compaiono record, rank, richieste di amicizia e promemoria.</p>'}</div>`);
   document.querySelectorAll('[data-a=ntOpen] .nbd').forEach(e=>e.remove())}
 function prList(){
   const best={},ev=[];
@@ -2506,6 +2507,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   lgEdit:d=>{const o=(goals().lg||[]).find(x=>x.id===d.v);if(!o)return false;lgF={id:o.id,ex:o.ex,t:o.t,by:lgDate(o.by)};lgPage();$('#sheet').scrollTop=0;return false},
   lgDel:d=>{if(armed!=='lg'+d.v){armed='lg'+d.v;render();return false}armed=null;write('settings',{...goals(),lg:(goals().lg||[]).filter(o=>o.id!==d.v)});render();return false},
   ntOpen:()=>{ntPage();$('#sheet').scrollTop=0;return false},
+  ntClr:()=>{if(armed!=='ntClr'){armed='ntClr';ntPage();return false}armed=null;const now=Date.now();LS.set('ferro.ntx',ntItems().filter(n=>n.t>=now-5e3).map(n=>n.h));LS.set('ferro.ntc',now);LS.set('ferro.nt',[]);ntPage();toast('Notifiche svuotate');return false},
   ntGo:d=>{closeSheet();go(+d.v.slice(3));return false},
   prAll:()=>{prPage();$('#sheet').scrollTop=0;return false},
   b3off:()=>{B3.off=!B3.off;localStorage.setItem('ferro.b3off',B3.off?'1':'0')},b3f:()=>{b3Turn(false);return false},b3lock:()=>{const el=document.querySelector('[data-a="b3lock"]');B3.lock=!B3.lock;localStorage.setItem('ferro.b3lock',B3.lock?'1':'0');if(B3.lock){B3.zoom=1}if(el)el.setAttribute('aria-checked',!B3.lock);if(B3.cv)B3.cv.style.touchAction='pan-y';b3Select(B3.sel);b3Draw();return false},b3b:()=>{b3Turn(true);return false},
@@ -2765,7 +2767,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
-  const a=b.dataset.a;if(!['cancel','delW','delPlan','resetPlans','admFbDel','pdDrop','lgDel'].includes(a))armed=null;
+  const a=b.dataset.a;if(!['cancel','delW','delPlan','resetPlans','admFbDel','pdDrop','lgDel','ntClr'].includes(a))armed=null;
   const r=A[a](b.dataset);keep();if(r!==false&&a!=='tab'&&a!=='finish')render();
 });
 document.addEventListener('input',e=>{
