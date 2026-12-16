@@ -2756,10 +2756,10 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   weSave:()=>{const name=(wed.name||'').trim();if(!name){toast('Dai un nome all’allenamento');return false}
     const ex=wed.ex.map(e=>({...e,sets:e.sets.map(s=>({kg:nk(e)?0:numIn(s.kg),reps:numIn(s.reps)})).filter(s=>s.reps>0)})).filter(e=>e.sets.length);
     if(!ex.length){toast('Serve almeno una serie con le ripetizioni');return false}
-    const orig=items[wed.id];write(wed.id,{...orig,name,date:wed.date,min:Math.max(0,Math.round(numIn(wed.min))),ex});render();
+    const orig=items[wed.id];write(wed.id,{...orig,name,date:wed.date,min:Math.max(0,Math.round(numIn(wed.min))),ex});render();if(sbS)setTimeout(()=>frSync().catch(()=>{}),600);
     const t=wedDay&&dIso(wedDay)===dIso(wed.date)?wedDay:null;wed=null;
     if(t)dayView(t);else closeSheet();toast('Allenamento modificato');return false},
-  delW:d=>{if(armed!==d.v){armed=d.v;return}write(d.v,null);armed=null}
+  delW:d=>{if(armed!==d.v){armed=d.v;return}write(d.v,null);armed=null;if(sbS)setTimeout(()=>frSync().catch(()=>{}),600)}
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
