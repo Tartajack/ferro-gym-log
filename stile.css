@@ -567,3 +567,12 @@ input::placeholder,textarea::placeholder{font-weight:500;color:var(--mute);opaci
 
 /* tastiera sopra la lista */
 body.sheet #sheet{bottom:var(--kb,0px)!important;max-height:min(86%,calc(var(--vvh,100vh) - env(safe-area-inset-top) - 12px))!important}
+
+/* confronto: colonne allineate */
+.vr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.vr b{justify-self:center;width:100%;max-width:132px;box-sizing:border-box;padding:4px 8px;border-radius:10px;white-space:nowrap;font-size:clamp(14px,4.4vw,18px);text-align:center}
+.vr b.w{padding:4px 8px}
+.vr>span{text-align:center;font-size:13px}
+.vh>div{display:flex;flex-direction:column;align-items:center;min-width:0}
+.vh .vcr{display:flex;justify-content:center;width:100%}
+.vh .vcr svg,.vh .vcr>*{margin:0 auto}
