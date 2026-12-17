@@ -2126,7 +2126,7 @@ async function admList(){
     admMsg('Non riesco a caricare gli utenti: '+esc(e.message||'errore'),'<button class="pri wide" style="margin-top:12px" data-a="admOpen">Riprova</button>');return}
   let nf=0;try{nf=(await sbRpc('admin_feedback',{p_token:ADM.t})).filter(x=>x.status==='nuovo').length}catch(e){}
   const d=t=>t?new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short'}):'';
-  sheet(admHd+`<p class="sub">${u.length} utenti · ${u.filter(x=>x.pro).length} con Pro</p><button class="switch" data-a="admFb" style="margin-top:10px"><span>Feedback<br><span class="sub">${nf?nf+(nf===1?' nuovo':' nuovi'):'Nessun messaggio nuovo'}</span></span><b>›</b></button>${u.map(x=>`<div class="card" style="margin-top:10px;text-align:left"><div class="row sp"><b>${esc(x.nick)}</b>${x.pro?proTag:''}</div><div class="sub">LV ${x.level} · ${x.xp} XP${x.rank?' · '+esc(x.rank):''} · visto ${d(x.updated_at)}${x.has_password?'':' · senza password'}${x.pro?' · '+(x.pro_until?'Pro fino al '+d(x.pro_until):'Pro senza scadenza'):''}</div><div class="row" style="margin-top:10px;gap:8px">${x.pro?`<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="off">Disattiva Pro</button>`:`<button class="pri" data-a="admPro" data-v="${esc(x.id)}" data-m="30d">Pro 30 giorni</button>`}<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="forever">${x.pro&&!x.pro_until?'Rinnova':'Pro sempre'}</button></div></div>`).join('')}`,'admin');
+  sheet(admHd+`<p class="sub">${u.length} utenti · ${u.filter(x=>x.pro).length} con Pro</p><button class="switch" data-a="admFb" style="margin-top:10px"><span>Feedback<br><span class="sub">${nf?nf+(nf===1?' nuovo':' nuovi'):'Nessun messaggio nuovo'}</span></span><b>›</b></button>${u.map(x=>`<div class="card" style="margin-top:10px;text-align:left"><div class="row sp"><b>${esc(x.nick)}</b>${x.pro?proTag:''}</div><div class="sub">LV ${x.level} · ${x.xp} XP${x.rank?' · '+esc(x.rank):''} · visto ${d(x.updated_at)}${x.has_password?'':' · senza password'}${x.pro?' · '+(x.pro_until?'Pro fino al '+d(x.pro_until):'Pro senza scadenza'):''}</div><div class="row" style="margin-top:10px;gap:8px">${x.pro?`<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="off">Disattiva Pro</button>`:`<button class="pri" data-a="admPro" data-v="${esc(x.id)}" data-m="30d">Pro 30 giorni</button>`}<button class="ghost" data-a="admPro" data-v="${esc(x.id)}" data-m="forever">${x.pro&&!x.pro_until?'Rinnova':'Pro sempre'}</button><button class="ghost" data-a="admDel" data-v="${esc(x.id)}" style="margin-left:auto">${armed==='ad'+x.id?'Conferma: elimina':'Elimina'}</button></div></div>`).join('')}`,'admin');
 }
 function proLock(){
   return `<div class="pwrap" style="text-align:left"><h2 style="margin-top:26px">Statistiche avanzate</h2><div class="card" style="text-align:center"><div class="row sp"><h3>Statistiche avanzate</h3>${proTag}</div><p class="sub" style="margin-top:8px">${PRO_LIST.map(x=>x[0]).join(' · ')}</p><button class="pri wide" style="margin-top:12px" data-a="paywall">Scopri Pro</button></div></div>`;
@@ -2700,6 +2700,8 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   admList:()=>{admList();return false},
   admReg:async()=>{try{await pkReg();toast('Biometria registrata');admList()}catch(e){toast(pkErr(e))}return false},
   admUnlock:async()=>{try{await pkAuth();admList()}catch(e){toast(pkErr(e))}return false},
+  admDel:async d=>{if(!frUuid(d.v))return false;if(armed!=='ad'+d.v){armed='ad'+d.v;admList();return false}armed=null;
+    try{await sbRpc('admin_delete_user',{p_user:d.v,p_token:ADM.t});toast('Account eliminato')}catch(e){if(/non autorizzato/i.test(e.message)||e.status===403){ADM={t:null,exp:0};admin();return false}toast(e.message||'Operazione non riuscita')}admList();return false},
   admPro:async d=>{if(!frUuid(d.v)||!['30d','forever','off'].includes(d.m))return false;try{await sbRpc('admin_set_pro',{p_user:d.v,p_mode:d.m,p_token:ADM.t});toast(d.m==='off'?'Pro disattivato':'Pro attivato');if(sbS&&d.v===sbUid())proLoad()}catch(e){if(/non autorizzato/i.test(e.message)||e.status===403){ADM={t:null,exp:0};admin();return false}toast('Operazione non riuscita: '+(e.message||'errore'))}admList();return false},
   cu:d=>{const [k,...vv]=d.v.split(':'),v=vv.join(':'),g=goals(),cu={...cuGet(),...(g.cu||{})};
     if(k==='a'&&v==='rank'){write('settings',{...g,skin:'custom',cu,tint:true})}
@@ -2887,7 +2889,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
-  const a=b.dataset.a;if(!['resetPlans','admFbDel','pdDrop','lgDel','ntClr'].includes(a))armed=null;
+  const a=b.dataset.a;if(!['resetPlans','admFbDel','admDel','pdDrop','lgDel','ntClr'].includes(a))armed=null;
   const r=A[a](b.dataset);keep();if(r!==false&&a!=='tab'&&a!=='finish')render();
 });
 document.addEventListener('input',e=>{
