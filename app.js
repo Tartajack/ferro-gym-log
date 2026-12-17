@@ -2960,12 +2960,13 @@ function swipeTab(dir){
 let T=null;
 addEventListener('touchstart',e=>{
   const t=e.touches[0],el=e.target,inSheet=!!el.closest('#sheet');
-  T=e.touches.length>1||el.closest('input,select,textarea,nav,.chips,#veil')||(!B3.lock&&el.closest('.b3cv'))?null:{x:t.clientX,y:t.clientY,at:Date.now(),inSheet,top:inSheet&&$('#sheet').scrollTop<=0,drag:0,axis:''};
+  const sh=inSheet?$('#sheet').getBoundingClientRect():null,edge=t.clientX<28||t.clientX>innerWidth-28;
+  T=e.touches.length>1||edge||el.closest('input,select,textarea,nav,.chips,.icchips,.week,.zoom,.seg,[role=slider],#veil')||(!B3.lock&&el.closest('.b3cv'))?null:{x:t.clientX,y:t.clientY,at:Date.now(),inSheet,top:inSheet&&$('#sheet').scrollTop<=0&&t.clientY-sh.top<150,sy:scrollY,drag:0,axis:'',my:0};
 },{passive:true});
 addEventListener('touchmove',e=>{
   if(!T)return;
   const t=e.touches[0],dx=t.clientX-T.x,dy=t.clientY-T.y;
-  if(!T.axis&&Math.hypot(dx,dy)>10)T.axis=Math.abs(dx)>Math.abs(dy)*1.5?'x':'y';
+  if(!T.axis&&Math.hypot(dx,dy)>16)T.axis=Math.abs(dx)>Math.abs(dy)*2.2?'x':'y';T.my=Math.max(T.my,Math.abs(dy));
   if(T.axis==='y'&&T.inSheet&&T.top&&dy>0&&sheetKind!=='edit'&&sheetKind!=='pick'){
     e.preventDefault();T.drag=dy;const el=$('#sheet');el.style.transition='none';el.style.transform=`translateY(${dy}px)`;
   }
@@ -2973,8 +2974,8 @@ addEventListener('touchmove',e=>{
 function touchEnd(e){
   if(!T)return;
   const g=T,t=e.changedTouches[0],dx=t.clientX-g.x;T=null;
-  if(g.drag){const el=$('#sheet');el.style.transition='';el.style.transform='';if(g.drag>110&&e.type==='touchend')closeSheet();return}
-  if(e.type!=='touchend'||g.axis!=='x'||Math.abs(dx)<70||Date.now()-g.at>700)return;
+  if(g.drag){const el=$('#sheet');el.style.transition='';el.style.transform='';if(g.drag>160&&e.type==='touchend')closeSheet();return}
+  if(e.type!=='touchend'||g.axis!=='x'||Math.abs(dx)<Math.max(110,innerWidth*.3)||g.my>Math.abs(dx)*.4||Math.abs(scrollY-g.sy)>8||Date.now()-g.at>600||Date.now()-g.at<60)return;
   const dir=dx<0?1:-1;
   if(g.inSheet){
     if(sheetKind==='calendar'){month=new Date(month.getFullYear(),month.getMonth()+dir,1);calendar()}
