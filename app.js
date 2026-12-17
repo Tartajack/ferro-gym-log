@@ -2934,7 +2934,7 @@ document.addEventListener('mousedown',e=>{const a=document.activeElement;if(a&&a
 const ORDER=[0,2,1,3,4]; // ordine delle pagine come nella barra in basso
 let fromCal=false,depth=0,skipPop=false;
 const shown=()=>document.body.classList.contains('sheet')&&sheetKind!=='welcome'&&sheetKind!=='onb';
-const sub=()=>sheetKind==='badge'||sheetKind==='skins'||sheetKind==='calc'||(sheetKind==='pick'&&(pickFor==='plan'||pickFor==='wedit'))||sheetKind==='wedit'||(sheetKind==='day'&&fromCal);
+const sub=()=>sheetKind==='badge'||sheetKind==='skins'||sheetKind==='calc'||(sheetKind==='day'&&fromCal);
 function syncNav(){
   if(skipPop)return;
   const want=(tab?1:0)+(shown()?(sub()?2:1):0);
@@ -2966,7 +2966,7 @@ addEventListener('touchmove',e=>{
   if(!T)return;
   const t=e.touches[0],dx=t.clientX-T.x,dy=t.clientY-T.y;
   if(!T.axis&&Math.hypot(dx,dy)>10)T.axis=Math.abs(dx)>Math.abs(dy)*1.5?'x':'y';
-  if(T.axis==='y'&&T.inSheet&&T.top&&dy>0&&sheetKind!=='edit'){
+  if(T.axis==='y'&&T.inSheet&&T.top&&dy>0&&sheetKind!=='edit'&&sheetKind!=='pick'){
     e.preventDefault();T.drag=dy;const el=$('#sheet');el.style.transition='none';el.style.transform=`translateY(${dy}px)`;
   }
 },{passive:false});
@@ -2978,7 +2978,7 @@ function touchEnd(e){
   const dir=dx<0?1:-1;
   if(g.inSheet){
     if(sheetKind==='calendar'){month=new Date(month.getFullYear(),month.getMonth()+dir,1);calendar()}
-    else if(dir<0&&sheetKind!=='welcome'&&sheetKind!=='onb'&&sheetKind!=='edit')stepBack();
+    else if(dir<0&&sheetKind!=='welcome'&&sheetKind!=='onb'&&sheetKind!=='edit'&&sheetKind!=='pick')stepBack();
   }else if(!document.body.classList.contains('sheet'))swipeTab(dir);
 }
 addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchEnd);
