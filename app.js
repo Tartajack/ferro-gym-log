@@ -2987,7 +2987,10 @@ if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname
   const up=()=>reg.update().catch(()=>{});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)up()});setInterval(up,36e5);
   let had=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(draft)return;location.reload()});
+  // nuova versione: la pagina si ricarica solo quando non stai facendo niente (nessun allenamento, scheda o finestra aperta)
+  let wantReload=false;const idle=()=>!draft&&!document.body.classList.contains('sheet')&&!document.activeElement?.matches('input,textarea,select');
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}wantReload=true});
+  setInterval(()=>{if(wantReload&&idle())location.reload()},4000);
 }).catch(()=>{});
 
 /* Effetto 3D e parallasse: inclinazione col dito/mouse o col giroscopio */
