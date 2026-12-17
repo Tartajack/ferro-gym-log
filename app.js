@@ -1138,7 +1138,7 @@ function b3Mount(){
   for(let m=0;m<6;m++)for(let pi=0;pi<4;pi++){const sc=B3.pcols&&B3.pcols[m]&&B3.pcols[m][pi],r=sc?b3Rgb(sc):null;B3.rgb.push(...(r||B3.rgb.slice(m*3,m*3+3)))}
   if(!B3.cur||B3.cur.length!==B3.rgb.length||B3.rm)B3.cur=B3.rgb.slice();else if(old&&old.some((v,i)=>Math.abs(v-B3.rgb[i])>.002)){B3.from=B3.cur.slice();B3.tw=performance.now()}
   if(B3.intro){B3.intro=0;if(!B3.rm){B3.y0=B3.yaw-1.1;B3.y1=B3.yaw;B3.it=performance.now();B3.yaw=B3.y0}}
-  const w=host.clientWidth||340,hh=Math.round(w*1.25),dpr=Math.min(2,devicePixelRatio||1);
+  const w=host.clientWidth||340,hh=Math.min(Math.round(w*1.62),Math.round(innerHeight*.78)),dpr=Math.min(2,devicePixelRatio||1);
   B3.cv.style.touchAction='pan-y';B3.cv.style.width=w+'px';B3.cv.style.height=hh+'px';B3.cv.width=w*dpr;B3.cv.height=hh*dpr;
   host.innerHTML='';host.appendChild(B3.cv);host.classList.add('on');b3Select(B3.sel);b3Draw();b3Go();
 }
