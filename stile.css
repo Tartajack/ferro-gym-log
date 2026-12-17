@@ -547,3 +547,4 @@ body.sheet,body{overflow-x:hidden}
 .lgr,.lgr .row,.max{text-align:left}.lgr{padding:12px 0;border-top:1px solid var(--line)}.lgr:first-of-type,h3+.lgr{border-top:0}.lgr .bar{margin-top:8px}.lgr .sub{margin-top:4px}.lgr .row.sp{align-items:flex-start}
 
 .mtseg{margin:8px 0 6px}.mtseg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;line-height:1.15;padding:8px 4px;min-height:58px}.mtseg .mti{font-size:20px}.mtn{text-align:center}
+.icseg{margin:8px 0 6px}.icseg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;line-height:1.15;padding:8px 4px;min-height:58px}.icseg .mti,.icchips .mti{font-size:20px;line-height:1}.icchips button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:66px;font-size:12px;padding:8px 6px}
