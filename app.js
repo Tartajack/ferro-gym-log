@@ -677,7 +677,7 @@ function musclePage(m){
   const a=anatomy(m),r=rankOf(m),low=a.parts.filter(q=>q[4].length).map(q=>partRank(q,m)).filter(Boolean).sort((x,y)=>x.step-y.step)[0],pr=p=>partRank(p,m)||(p[4].length||!low?null:{...low,inh:1});
   const view=v=>{
     const list=v==='F'?FRONT:BACK,mine=a.parts.map((p,i)=>[p,i]).filter(([p])=>p[1]===v||(p[6]&&p[6][v])),pth=p=>p[1]===v?p[2]:p[6][v];
-    const half=list.map(([,d])=>`<path d="${d}" fill="var(--line)" stroke="var(--card)" stroke-width=".5"/>`).join('')+mine.map(([p])=>{const g=pr(p);return pth(p).map(d=>`<path d="${d}" fill="${g?g.color:'var(--mute)'}" fill-opacity="${g?1:.55}"/><path d="${d}" fill="url(#vol)" stroke="var(--ink)" stroke-width=".45"/>`).join('')}).join('');
+    const half=list.map(([,d])=>`<path d="${d}" fill="var(--line)" stroke="var(--card)" stroke-width=".5"/>`).join('')+mine.map(([p,pi])=>{const g=pr(p);return pth(p).map(d=>`<path d="${d}" fill="${g?g.color:'var(--mute)'}" fill-opacity="${g?1:.55}"/><path d="${d}" fill="url(#vol)" stroke="var(--ink)" stroke-width=".45" data-a="part" data-v="${m}:${pi}" style="cursor:pointer"/>`).join('')}).join('');
     const [x,y,w,h]=a.box[v],k=Math.max(w/(Object.keys(a.box).length>1?148:280),h/230);
     return `<figure><svg viewBox="${x} ${y} ${w} ${h}" role="img" aria-label="${MUS[m]}, ${v==='F'?'davanti':'dietro'}">${half}<g transform="matrix(-1 0 0 1 100 0)">${half}</g>${mine.filter(([p])=>p[1]===v).map(([p,i])=>`<circle cx="${p[3][0]}" cy="${p[3][1]}" r="${9*k}" fill="var(--card)" stroke="var(--ink)" stroke-width="${1.2*k}"/><text x="${p[3][0]}" y="${p[3][1]+4*k}" text-anchor="middle" font-size="${11*k}" font-weight="700" fill="var(--ink)">${i+1}</text>`).join('')}</svg><figcaption>${v==='F'?'Davanti':'Dietro'}</figcaption></figure>`;
   };
@@ -685,9 +685,23 @@ function musclePage(m){
   sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div>
   <div class="row sp"><div><h1>${MUS[m]}</h1><p class="sub">${r?r.full+', '+r.next:'Ancora non valutato'}</p></div>${crest(r)}</div>
   <div class="zoom">${Object.keys(a.box).map(view).join('')}</div>
-  <h2>Le parti del muscolo</h2>${a.parts.map((p,i)=>{const g=pr(p);return `<div class="part"><span class="dot" style="background:${g?g.color:'var(--mute)'}">${i+1}</span><div><b>${p[0]}</b><div class="sub">${g?(g.inh?'Senza standard affidabile: rank pari al più basso attivo del gruppo':`${g.name}${g.k<1?' (conta il '+Math.round(g.k*100)+'%)':''}, ${g.next}`):p[4].length?'Registra: '+p[4].slice(0,3).join(', '):'Nessuno standard affidabile'}</div>${g?`<div class="bar"><i style="width:${g.pct}%;background:${g.color}"></i></div>`:''}</div>${g?`<div style="flex:none;text-align:center">${crest(g)}</div>`:''}</div>`}).join('')}
+  <h2>Le parti del muscolo</h2>${a.parts.map((p,i)=>{const g=pr(p);return `<div class="part" data-a="part" data-v="${m}:${i}" role="button" tabindex="0" style="cursor:pointer"><span class="dot" style="background:${g?g.color:'var(--mute)'}">${i+1}</span><div><b>${p[0]}</b><div class="sub">${g?(g.inh?'Senza standard affidabile: rank pari al più basso attivo del gruppo':`${g.name}${g.k<1?' (conta il '+Math.round(g.k*100)+'%)':''}, ${g.next}`):p[4].length?'Registra: '+p[4].slice(0,3).join(', '):'Nessuno standard affidabile'}</div>${g?`<div class="bar"><i style="width:${g.pct}%;background:${g.color}"></i></div>`:''}</div>${g?`<div style="flex:none;text-align:center">${crest(g)}</div>`:''}</div>`}).join('')}
   <h2>I tuoi massimali</h2><div class="card">${rec.map(([n,o])=>`<div class="max"><div style="min-width:0"><b>${esc(n)}</b><div class="sub">${o.unit==='kg'?`Migliore: ${fmt(o.x.kg)} kg × ${o.x.reps}, `:''}${day(o.date)}</div></div><div style="text-align:right;white-space:nowrap"><b class="num" style="font-size:20px;color:var(--acc)">${fmt(o.v)} ${o.unit}</b><div class="sub">${o.unit==='kg'?'1RM stimato':'massimo'}</div></div></div>`).join('')||'<p class="sub">Ancora nessun esercizio registrato per questo muscolo.</p>'}</div>
   <p class="sub" style="margin-top:14px">Ogni parte prende il rank dal suo esercizio migliore. Gli esercizi che la coinvolgono solo in parte contano con un peso ridotto (per esempio la panca piana vale l'85% per il petto alto). È un'indicazione, non una misura del singolo fascio.</p>`,'muscle');
+  $('#sheet').scrollTop=0;
+}
+function partSheet(m,i){
+  const a=anatomy(m),p=a.parts[i];if(!p)return;
+  const w=p[5]||Object.fromEntries(p[4].map(n=>[n,1])),g=partRank(p,m),
+  L=Object.entries(w).filter(([n])=>STD[n]&&LIFTS[m].includes(n)).sort((x,y)=>y[1]-x[1]);
+  const rows=L.map(([n,k])=>{const v=value(n),r=v?gradeAt(n,v*k,k):null,o=lastOf(n),
+    info=r?`${r.full}, ${r.next}`:'Non l’hai ancora fatto',
+    last=o?`Ultimo: ${nk(o.e)||!(+o.s.kg>0)?(+o.s.reps+(timed(o.e)?' s':' rip')):(fmt(+o.s.kg)+' kg × '+o.s.reps)} · ${when(ago(o.date))}`:'';
+    return `<button class="item rec" data-a="partGo" data-v="${esc(n)}" data-m="${m}" style="text-align:left"><span class="recth">${exIcon(n,false)||IC[['chest','back','shoulder','arm','core','leg'][m]]||''}</span><span class="recx"><b>${esc(n)}</b><span class="sub">${esc(info)}${k<1?' · conta il '+Math.round(k*100)+'%':''}</span>${last?`<span class="sub">${last}</span>`:''}</span><span class="rtag">Aggiungi</span></button>`}).join('');
+  sheet(`<div class="row sp"><button class="ghost" data-a="muscle" data-v="${m}">‹ ${MUS[m]}</button></div>
+  <div class="row sp"><div><h1>${esc(p[0])}</h1><p class="sub">${g?g.full+', '+g.next:'Ancora non valutato'}</p></div>${g?crest(g):''}</div>
+  <h3 style="margin-top:16px">Per salire di rank</h3><p class="sub" style="margin-top:4px">${L.length?'Dal più efficace. Un tocco e lo aggiungi all’allenamento.':'Per questa parte non c’è ancora un esercizio con uno standard affidabile.'}</p>${rows}
+  <p class="sub" style="margin-top:14px">Il rank della parte è quello del suo esercizio migliore: per salire, batti il tuo massimale (1RM) in uno di questi.</p>`,'part');
   $('#sheet').scrollTop=0;
 }
 const demoIds=()=>Object.keys(items).filter(k=>k.startsWith('demo_'));
@@ -2585,6 +2599,8 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   pslot:d=>{pSlot=pSlot===+d.v?null:+d.v;const y=$('#sheet').scrollTop;profile();$('#sheet').scrollTop=y;return false},
   pbadge:d=>{if(pSlot===null){badgeDetail(d.v);return false}const b=BADGES.find(x=>x.id===d.v),x=bstate(b,PSTAT());if(!x.t){toast('Ancora bloccato');return false}const cur=[0,1,2].map(i=>goals().slots?.[i]!==undefined?goals().slots[i]:null);const auto=BADGES.map(y=>({y,...bstate(y,PSTAT())})).filter(z=>z.t>0).sort((a,c)=>c.t-a.t).slice(0,3).map(z=>z.y.id);const sl=[0,1,2].map(i=>cur[i]!==null?cur[i]:(goals().slots?null:auto[i]||null));sl[pSlot]=d.v;write('settings',{...goals(),slots:sl});pSlot=null;profile();return false},
   muscle:d=>{musclePage(+d.v);return false},
+  part:d=>{const[m,i]=d.v.split(':');partSheet(+m,+i);return false},
+  partGo:d=>{if(!draft){draft={name:'Libero',start:Date.now(),ex:[]};}pickFor='draft';addExercise(d.v,+d.m);keep();go(1);return false},
   lgAdd:()=>{lgF={ex:'',t:'',by:''};lgPage();$('#sheet').scrollTop=0;return false},
   lgSave:()=>{const ex=$('#lgEx').value,t=+$('#lgT').value,by=$('#lgBy').value;
     if(!ex){toast('Scegli un esercizio');return false}

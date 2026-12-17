@@ -563,3 +563,4 @@ input::placeholder,textarea::placeholder{font-weight:500;color:var(--mute);opaci
 .card>p:first-child:not(.sub){color:var(--mute);font-size:14px;line-height:1.5;text-align:left}
 .card{transition:transform .12s}[data-a].card:active{transform:scale(.985)}
 .ghost{letter-spacing:.02em}
+.zoom svg circle,.zoom svg text{pointer-events:none}.part:active{transform:scale(.985)}
