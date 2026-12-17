@@ -2925,6 +2925,11 @@ document.addEventListener('change',e=>{
   if(t.id==='lgEx'){const u=$('#lgU');if(u)u.textContent=lgUnitLabel(t.value)}
   if((t.id==='goal'||t.id==='weekly')&&+t.value>0){write('settings',{...goals(),[t.id]:+t.value});t.blur();render()}
 });
+// tastiera: la finestra si alza sopra la tastiera e toccare un esercizio non la chiude
+(()=>{const vv=window.visualViewport;if(!vv)return;
+  const fit=()=>{const kb=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)),r=document.documentElement.style;r.setProperty('--kb',kb+'px');r.setProperty('--vvh',Math.round(vv.height)+'px')};
+  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()})();
+document.addEventListener('mousedown',e=>{const a=document.activeElement;if(a&&a.id==='search'&&e.target.closest&&e.target.closest('#sheet .item,#sheet .chips button,#sheet .icchips button'))e.preventDefault()});
 // gesti: il tasto/gesto "indietro" del telefono sale di un livello invece di chiudere l'app
 const ORDER=[0,2,1,3,4]; // ordine delle pagine come nella barra in basso
 let fromCal=false,depth=0,skipPop=false;
