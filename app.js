@@ -2282,6 +2282,13 @@ function sbCaptcha(){
     else{const e=document.createElement('script');e.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';e.async=true;e.onload=draw;e.onerror=()=>end(no,new Error('Verifica non raggiungibile: controlla la connessione'));document.head.appendChild(e)}
   })
 }
+async function nickFree(n){const r=await sbRaw('/rest/v1/rpc/nick_free',{method:'POST',body:JSON.stringify({p_nick:n})});return r!==false}
+let nickT=0;
+document.addEventListener('input',e=>{const el=e.target;if(!el||el.id!=='fnick'||!$('#fpw2'))return;
+  let note=$('#fnote');if(!note){note=document.createElement('div');note.id='fnote';note.className='sub';note.style.cssText='text-align:left;min-height:18px;margin-top:6px';el.after(note)}
+  clearTimeout(nickT);const n=el.value.trim();if(n.length<2){note.textContent='';return}
+  note.textContent='Controllo…';note.style.color='';
+  nickT=setTimeout(async()=>{try{const ok=await nickFree(n);if(el.value.trim()!==n)return;note.textContent=ok?'Nickname libero ✓':'Nickname già in uso: scegline un altro';note.style.color=ok?'var(--acc)':'var(--bad,#e5484d)'}catch(x){note.textContent=''}},450)});
 async function sbLogin(){const t=await sbCaptcha();const j=await sbRaw('/auth/v1/signup',{method:'POST',body:JSON.stringify(t?{gotrue_meta_security:{captcha_token:t}}:{})});sbSave(sbSess(j))}
 async function sbTok(){
   if(!sbS)return null;
@@ -2709,7 +2716,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
     if(pw.length<8)return toast('La password deve avere almeno 8 caratteri'),false;
     if(pw!==pw2)return toast('Le due password non coincidono'),false;
     if(demoIds().length)return toast('Con i dati di prova attivi non puoi creare il profilo: cancellali dalle Impostazioni'),false;
-    frDo(async()=>{if(!sbS)await sbLogin();await write('settings',{...goals(),fnick:n});
+    frDo(async()=>{if(!(await nickFree(n).catch(()=>true)))throw new Error('duplicate key profiles_nick_lower');if(!sbS)await sbLogin();await write('settings',{...goals(),fnick:n});
       try{await frSync(true)}catch(e){await write('settings',{...goals(),fnick:''});throw e}
       await sbRpc('set_password',{p_pw:pw});PRO.pw=true;LS.set('ferro.pro',PRO);proLoad()},false).then(()=>{if(sbS&&goals().fnick)frLoad()});return false},
   frLogin:()=>{const n=($('#fnick').value||'').trim(),pw=$('#fpw').value||'';
