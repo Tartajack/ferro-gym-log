@@ -1882,12 +1882,30 @@ let sheetOpener=null;const closeSheet=()=>{const op=sheetOpener;sheetOpener=null
 addEventListener('keydown',e=>{if(!document.body.classList.contains('sheet'))return;const el=$('#sheet');if(e.key==='Escape'){closeSheet();return}if(e.key!=='Tab')return;const f=[...el.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&!x.hidden&&x.offsetParent!==null);if(!f.length){e.preventDefault();return}const a=document.activeElement,i=f.indexOf(a);if(!el.contains(a)){e.preventDefault();f[0].focus()}else if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}});
 function picker(){
   sheet(`<div class="row sp"><h3>Aggiungi esercizio</h3><button class="ghost" data-a="${pickFor==='plan'||pickFor==='wedit'?'back':'close'}">Chiudi</button></div>${pickFor==='draft'?'':''}<input id="search" placeholder="Cerca" aria-label="Cerca esercizio" style="margin-top:8px"><div class="chips icchips">${['Tutti',...MUS].map((m,i)=>`<button class="${i?'':'on'}" data-a="chip" data-v="${i-1}"><span class="mti">${IC[['all','chest','back','shoulder','arm','core','leg','heart'][i]]}</span><span>${m}</span></button>`).join('')}</div>
+  <div id="recs" data-m="-1"></div><h3 id="recmore" style="margin-top:14px" hidden>Tutti gli altri</h3>
   ${known().sort((a,b)=>a[1]-b[1]).map(([n,m])=>`<button class="item" data-a="add" data-v="${esc(n)}" data-m="${m}"><span>${esc(n)}</span><span class="sub">${MUS[m]}</span></button>`).join('')}
   <h3 style="margin-top:18px">Non c'è? Crealo</h3><div class="row" style="margin-top:8px"><input id="cn" placeholder="Nome" aria-label="Nome esercizio"><select id="cm" aria-label="Muscolo">${MUS.map((m,i)=>`<option value="${i}">${m}</option>`).join('')}</select><button class="pri" data-a="custom">Crea</button></div><label class="check"><input type="checkbox" id="ct">Si misura in secondi</label>`,'pick')
 }
+const RECS=[['Panca piana','Panca inclinata manubri','Chest press inclinata','Croci ai cavi','Dip','Pec deck'],
+['Lat machine','Rematore bilanciere','Pulley','Trazioni','Rematore manubrio','Row machine'],
+['Military press','Alzate laterali','Lento avanti manubri','Face pull','Alzate posteriori','Lateral raise machine'],
+['Curl bilanciere','Pushdown tricipiti','Hammer curl','French press','Curl panca inclinata','Pushdown con corda'],
+['Crunch ai cavi','Leg raise alla sbarra','Plank (secondi)','Ab wheel','Ab crunch machine','Pallof press'],
+['Squat','Leg press','Stacco rumeno','Affondi','Leg curl','Leg extension','Hip thrust']];
+function lastOf(name){const w=all('workout').filter(x=>x.ex.some(e=>e.name===name)).sort((a,b)=>b.date-a.date)[0];if(!w)return null;const e=w.ex.find(x=>x.name===name),ss=e.sets.filter(s=>+s.reps>0||+s.kg>0);if(!ss.length)return null;const s=ss.reduce((a,b)=>score(e,b)>score(e,a)?b:a);return {date:w.date,e,s}}
+function recHtml(m){
+  const k=new Set(known().map(x=>x[0])),l=(RECS[m]||[]).filter(n=>k.has(n));if(!l.length)return '';
+  return `<h3 style="margin-top:14px">Consigliati per ${MUS[m]}</h3><p class="sub" style="margin-top:4px">In ordine di efficacia. Un tocco e lo aggiungi.</p>${l.map(n=>{
+    const o=lastOf(n),d=o?ago(o.date):0,ic=exIcon(n,false)||IC[['chest','back','shoulder','arm','core','leg'][m]];
+    const info=o?`Ultimo: ${nk(o.e)||!(+o.s.kg>0)?(+o.s.reps+(timed(o.e)?' s':' rip')):(fmt(+o.s.kg)+' kg × '+o.s.reps)} · ${when(d)}`:'Non l’hai ancora fatto';
+    const tag=!o?'<span class="rtag">Nuovo</span>':d>=14?`<span class="rtag">Da ${Math.round(d/7)} sett.</span>`:'';
+    return `<button class="item rec" data-a="add" data-v="${esc(n)}" data-m="${m}"><span class="recth">${ic}</span><span class="recx"><b>${esc(n)}</b><span class="sub">${info}</span></span>${tag}</button>`}).join('')}`}
 function filterList(){
-  const q=$('#search').value.toLowerCase(),m=+$('#sheet .chips .on').dataset.v;
-  document.querySelectorAll('#sheet .item').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q)||(m>=0&&+b.dataset.m!==m));
+  const q=$('#search').value.toLowerCase(),m=+$('#sheet .chips .on').dataset.v,box=document.getElementById('recs'),show=m>=0&&m<6&&!q;
+  if(box){const k=show?m:-1;if(box.dataset.m!==String(k)){box.dataset.m=k;box.innerHTML=show?recHtml(m):''}}
+  const rs=new Set([...document.querySelectorAll('#recs .rec')].map(b=>b.dataset.v));
+  document.querySelectorAll('#sheet .item:not(.rec)').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q)||(m>=0&&+b.dataset.m!==m)||(show&&rs.has(b.dataset.v)));
+  const mid=document.getElementById('recmore');if(mid)mid.hidden=!(show&&rs.size)
 }
 const moveIn=(a,i,j)=>{if(j<0||j>=a.length||i===j)return;const [x]=a.splice(i,1);a.splice(j,0,x)};
 let drag=null,noClick=0;
