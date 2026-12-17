@@ -553,3 +553,13 @@ body.sheet,body{overflow-x:hidden}
 #toast{display:flex;align-items:center;gap:12px}#toast .tundo{background:rgba(0,0,0,.18);color:inherit;border:0;padding:5px 12px;min-height:0;border-radius:20px;font-weight:800;font-size:13px;clip-path:none}
 .hq{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;min-height:0;padding:0;margin-left:6px;border-radius:50%;border:1.5px solid var(--mute);background:transparent;color:var(--mute);font-size:12px;font-weight:800;line-height:1;vertical-align:middle;clip-path:none;text-transform:none}
 .odots{display:flex;gap:8px;justify-content:center}.odots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.odots i.on{background:var(--acc);width:22px;border-radius:8px}.hello input[type=number]{text-align:center;font-size:22px}.hello .tiles button{text-align:center}
+
+/* ritocco estetico generale */
+.view>h2{text-align:left;font-size:13px;letter-spacing:.14em;color:var(--mute);margin:28px 2px 10px;display:flex;align-items:center;gap:10px}
+.view>h2::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--acc)}
+input::placeholder,textarea::placeholder{font-weight:500;color:var(--mute);opacity:.8}
+.tiles button{border-left:3px solid color-mix(in srgb,var(--acc) 70%,transparent);transition:transform .12s,background .12s}
+.tiles button:active{transform:scale(.97)}
+.card>p:first-child:not(.sub){color:var(--mute);font-size:14px;line-height:1.5;text-align:left}
+.card{transition:transform .12s}[data-a].card:active{transform:scale(.985)}
+.ghost{letter-spacing:.02em}
