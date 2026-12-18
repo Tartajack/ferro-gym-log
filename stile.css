@@ -576,3 +576,8 @@ body.sheet #sheet{bottom:var(--kb,0px)!important;max-height:min(86%,calc(var(--v
 .vh>div{display:flex;flex-direction:column;align-items:center;min-width:0}
 .vh .vcr{display:flex;justify-content:center;width:100%}
 .vh .vcr svg,.vh .vcr>*{margin:0 auto}
+
+/* risparmio batteria */
+html.eco *,html.eco *::before,html.eco *::after{animation:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.eco::before,html.eco::after{animation:none!important}
+html.bg *,html.bg *::before,html.bg *::after{animation-play-state:paused!important}

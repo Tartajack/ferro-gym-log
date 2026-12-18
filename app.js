@@ -455,6 +455,14 @@ function suggest(){
   const p=rated[0],stale=p.ms.map(m=>last[m]==null?`${MUS[m]} mai allenato`:`${MUS[m]} ${when(last[m])}`).join(', ');
   return {...p,why:`${p.done?'Non fai '+p.name+' da '+ago(p.done.date)+(ago(p.done.date)===1?' giorno':' giorni'):'Non l’hai ancora fatto'}. Ultima volta: ${stale}.`};
 }
+// risparmio batteria: niente animazioni infinite né sfocature; automatico con batteria scarica o "riduci movimento"
+let ecoLow=false;
+const ecoOn=()=>{const e=goals().eco;return e===true||(e!==false&&(ecoLow||matchMedia('(prefers-reduced-motion: reduce)').matches))};
+const applyEco=()=>document.documentElement.classList.toggle('eco',ecoOn());
+try{navigator.getBattery?.().then(b=>{const f=()=>{ecoLow=!b.charging&&b.level<=.2;applyEco()};b.addEventListener('levelchange',f);b.addEventListener('chargingchange',f);f()})}catch(x){}
+document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('bg',document.hidden));
+let lastAct=Date.now(),syTick=0;
+['touchstart','pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{lastAct=Date.now()},{passive:true}));
 let onbStep=0;
 const onbDue=()=>!goals().onb&&!all('workout').length&&!all('plan').length&&!draft;
 function wSummary(w,prev,ups){
@@ -796,6 +804,7 @@ function themes(){
 <button class="switch" data-a="skinPage"><span>Tema<br><span class="sub">${SKINS[goals().skin??'custom']?.[0]||'Come il telefono'}</span></span><b>›</b></button>
 <button class="switch" role="switch" aria-checked="${goals().tint!==false}" data-a="tint"><span>Colori del rank<br><span class="sub">${overall()?'Ora: '+overall().name:'Si attivano col primo rank'}</span></span><i></i></button>
 <button class="switch" data-a="homeCfg"><span>Schermata Home<br><span class="sub">Scegli quali card mostrare</span></span><b>›</b></button>
+<button class="switch" role="switch" aria-checked="${ecoOn()}" data-a="eco"><span>Risparmio batteria<br><span class="sub">Meno animazioni e sfocature. Si attiva da solo con batteria sotto il 20%</span></span><i></i></button>
 <button class="switch" role="switch" aria-checked="${goals().greet!==false}" data-a="greet"><span>Pagina iniziale<br><span class="sub">Saluto e consiglio all’apertura</span></span><i></i></button>
 <button class="switch" role="switch" aria-checked="${goals().fx!==false}" data-a="fx"><span>Effetti di rank<br><span class="sub">Animazione a schermo quando sali di rank</span></span><i></i></button>
 <button class="switch" data-a="fxTest"><span>Prova gli effetti<br><span class="sub">Un rank più alto a ogni tocco</span></span><b>›</b></button>
@@ -2833,6 +2842,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   onbWk:d=>{write('settings',{...goals(),weekly:+d.v});onbStep=2;onb();return false},
   onbSkip:()=>{write('settings',{...goals(),onb:1});onbStep=0;closeSheet();render();return false},
   onbGo:d=>{write('settings',{...goals(),onb:1});onbStep=0;A.begin(d);return false},
+  eco:()=>{write('settings',{...goals(),eco:!ecoOn()});applyEco()},
   homeCfg:()=>{homeCfg();return false},
   hh:d=>{const cur=goals().hh||[],on=cur.includes(d.v),nx=on?cur.filter(x=>x!==d.v):[...cur,d.v];write('settings',{...goals(),hh:nx});const sw=$('#sheet [data-a=hh][data-v='+d.v+']');if(sw)sw.setAttribute('aria-checked',on);render();return false},
   help:d=>{const h=HELP[d.v];if(!h)return false;sheet(`<div class="row sp"><h3>${esc(h[0])}</h3><button class="ghost" data-a="close">Chiudi</button></div><p style="margin-top:12px;text-align:left">${esc(h[1])}</p>`,'help');return false},
@@ -2985,11 +2995,12 @@ function touchEnd(e){
   }else if(!document.body.classList.contains('sheet'))swipeTab(dir);
 }
 addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchEnd);
-render();if(onbDue())onb();else if(goals().greet!==false)welcome();connect();
+applyEco();render();if(onbDue())onb();else if(goals().greet!==false)welcome();connect();
 syKick(1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-syTry>20000){syTry=Date.now();syKick(300);frFdQuiet()}});
 addEventListener('online',()=>syKick(500));
-setInterval(()=>{if(document.visibilityState==='visible'){syKick(0);frFdQuiet()}},90000);
+// sincronizza ogni 90 s se stai usando l'app, ogni 6 min se è ferma
+setInterval(()=>{if(document.visibilityState!=='visible')return;syTick++;if(Date.now()-lastAct<3e5||syTick%4===0){syKick(0);frFdQuiet()}},90000);
 setTimeout(frFdQuiet,3000);
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const up=()=>reg.update().catch(()=>{});
@@ -2997,8 +3008,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname
   let had=!!navigator.serviceWorker.controller;
   // nuova versione: la pagina si ricarica solo quando non stai facendo niente (nessun allenamento, scheda o finestra aperta)
   let wantReload=false;const idle=()=>!draft&&!document.body.classList.contains('sheet')&&!document.activeElement?.matches('input,textarea,select');
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}wantReload=true});
-  setInterval(()=>{if(wantReload&&idle())location.reload()},4000);
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}wantReload=true;clearTimeout(rt);tryRel()});
+  let rt=0;const tryRel=()=>{if(wantReload&&idle())location.reload();else rt=setTimeout(tryRel,4000)};
 }).catch(()=>{});
 
 /* Effetto 3D e parallasse: inclinazione col dito/mouse o col giroscopio */
