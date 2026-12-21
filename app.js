@@ -1128,7 +1128,7 @@ function b3Load(){
     const pos=(ax,f)=>{let a=0;for(let i=0;i<nv;i++){const z=u[o+i]|u[o+nv+i]<<8;a=a+((z>>>1)^-(z&1))&65535;P[i*3+ax]=f(a*h.s)}o+=nv*2},by=f=>{let a=0;for(let i=0;i<nv;i++){a=a+u[o+i]&255;f(i,a)}o+=nv};
     pos(0,v=>(v+h.min[0])/1000);pos(2,v=>-(v+h.min[1]+100)/1000);pos(1,v=>(v+h.min[2])/1000-.84);
     let v0=0,t0=0;h.m.forEach(([g,nm,v,t,gv,pr])=>{let mx=-1;for(let k=t0*3;k<(t0+t)*3;k++){const x=mx+1-(u[o+k]|u[o+nt*3+k]<<8);if(x>mx)mx=x;X[k]=x+v0}
-      if(g>=0&&g<6)Q.fill(B3P(g,nm),v0,v0+v);G.fill(gv+pr/255*.9,v0,v0+v);v0+=v;t0+=t});o+=nt*6;
+      const pg=gv%10;if(pg<6)Q.fill(B3P(pg,nm),v0,v0+v);G.fill(gv+pr/255*.9,v0,v0+v);v0+=v;t0+=t});o+=nt*6;
     by((i,a)=>AO[i]=a/255);const E=new Int8Array(nv);by((i,a)=>E[i]=a);
     by((i,a)=>{let x=E[i]/127,y=(a<<24>>24)/127;const z=1-Math.abs(x)-Math.abs(y);if(z<0){const q=x;x=(1-Math.abs(y))*(q>=0?1:-1);y=(1-Math.abs(q))*(y>=0?1:-1)}N[i*3]=x;N[i*3+1]=z;N[i*3+2]=-y});
     const gs=new Float64Array(9),gn=new Float64Array(9);for(let i=0;i<nv;i++){const g=G[i]|0;if(g<9){gs[g]+=P[i*3+1];gn[g]++}}B3.gc=[...gs].map((v,i)=>gn[i]?v/gn[i]:0);
@@ -1146,7 +1146,7 @@ function b3Init(){
   const FS=`precision highp float;varying vec3 vn,vp;varying float vg,va,vq;uniform vec3 C[33];uniform float S,U,D;
   void main(){vec3 n=normalize(vn),e=normalize(vec3(0.,.2,3.5)-vp);vec3 base=C[0];int gi=int(floor(vg+.001));bool under=gi>=10;if(under)gi-=10;
   for(int i=0;i<9;i++){if(i==gi)base=C[i];}
-  if(!under&&gi<6&&vq>.5){int kq=9+gi*4+int(vq+.5)-1;for(int i=9;i<33;i++){if(i==kq)base=C[i];}}
+  if(gi<6&&vq>.5){int kq=9+gi*4+int(vq+.5)-1;for(int i=9;i<33;i++){if(i==kq)base=C[i];}}
   bool bone=gi==7,skin=gi==8;float ao=clamp(va,0.,1.),nv=clamp(dot(n,e),0.,1.);
   vec3 L1=normalize(vec3(-.55,.75,.85)),L2=normalize(vec3(.85,.25,.45)),L3=normalize(vec3(.5,.35,-.8)),h=normalize(L1+e);
   float k=dot(n,L1),k1=smoothstep(-.25,1.,k)*mix(.55,1.,ao),k2=max(dot(n,L2)*.6+.4,0.)*ao,hm=n.y*.5+.5;
@@ -1905,8 +1905,8 @@ function todayCard(){
   if(draft){const n=draft.ex.reduce((a,e)=>a+e.sets.filter(x=>x.done).length,0);return card('Oggi · in corso',esc(draft.name),`<div class="sub" style="margin-top:4px">${n} ${n===1?'serie fatta':'serie fatte'} finora</div><button class="pri wide" data-a="tab" data-v="1">Continua</button>`)}
   if(t.length)return card(rest?'Oggi · extra nel giorno di riposo':'Oggi',t.map(x=>esc(x.name)).join(' + ')+' ✓','');
   if(rest)return card('Oggi · giorno di riposo','Si recupera ☾',`<div class="sub" style="margin-top:4px">Si riparte ${nextTrainDay()}.</div>`);
-  const p=suggest(),L=planEx(p.key),last=all('workout').at(-1),ld=e=>{const s=e.sets[0]||{},n=e.sets.length;return muscle(e)===6?(s.kg?fmt(+s.kg)+' km':'–'):nk(e)?`${n} × ${s.reps||'–'}${timed(e)?' s':''}`:s.kg?`${n} × ${s.reps||'–'} · ${fmt(+s.kg)} kg`:`${n} serie`};
-  return card(last?'Prossimo allenamento':'Il tuo primo allenamento',esc(p.name),`<p class="sub" style="margin-top:4px">${esc(p.why)}</p>${L.length?`<div class="tlist">${L.slice(0,4).map(e=>`<div class="row sp"><span>${esc(e.name)}</span><b class="num">${ld(e)}</b></div>`).join('')}${L.length>4?`<div class="sub">${L.length===5?'e un altro esercizio':`e altri ${L.length-4} esercizi`}</div>`:''}</div>`:''}<button class="pri wide" data-a="begin" data-v="${esc(p.key)}">Inizia ${esc(p.name)}</button><div class="row tmore">${last&&last.name!==p.name?`<button class="ghost" data-a="again">Ripeti ${esc(last.name)}</button>`:''}<button class="ghost" data-a="tab" data-v="1">Altre schede</button></div>`)}
+  const p=suggest(),last=all('workout').at(-1);
+  return card(last?'Prossimo allenamento':'Il tuo primo allenamento',esc(p.name),`<button class="pri wide" data-a="begin" data-v="${esc(p.key)}">Inizia</button><div class="row tmore">${last&&last.name!==p.name?`<button class="ghost" data-a="again">Ripeti ${esc(last.name)}</button>`:''}<button class="ghost" data-a="tab" data-v="1">Altre schede</button></div>`)}
 const hDate=d=>{const t=dfmt({weekday:'long',day:'numeric',month:'long'})(d);return t[0].toUpperCase()+t.slice(1)};
 // esercizi di una scheda con i carichi dell'ultima volta
 const planEx=k=>{const p=items[k];return PLANS[k]?fromLast(PN(k),()=>PLANS[k].map(n=>exercise(n))):p?fromLast(p.name,()=>p.ex.map(e=>exercise(e.name,e.m,e.n))):[]};

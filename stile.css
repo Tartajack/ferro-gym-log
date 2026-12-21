@@ -518,7 +518,7 @@ button[data-a=mvPlan],button[data-a=weSetDel],button[data-a=drop]{position:relat
 nav .dsk{display:none}nav>button:not(.go){font-size:12px;min-height:52px;align-content:center}nav>button:not(.go) svg{width:24px;height:24px}
 .psec{margin:10px 0 12px}.psec+.card{margin-top:0}.psec button{min-height:44px}
 /* Prossimo allenamento */
-.tcard .pri{margin-top:12px}.tlist{margin-top:10px;display:grid;gap:7px;font-size:14px}.tlist .row{gap:12px}.tlist b{white-space:nowrap}.tmore{margin-top:4px;justify-content:space-between;flex-wrap:wrap}.tmore .ghost{padding-left:4px;padding-right:4px}
+.tcard .pri{margin-top:12px}.tmore{margin-top:4px;justify-content:space-between;flex-wrap:wrap}.tmore .ghost{padding-left:4px;padding-right:4px}
 /* Storico */
 #stq{margin-top:10px}.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:22px 2px 0}.mhead+.card{margin-top:8px}
 details.wk{margin-top:8px}details.wk>summary{text-transform:none;padding:13px 16px;gap:10px;text-align:left}details.wk>summary>span:first-child{flex:1;min-width:0}details.wk>summary b{display:block;font-size:16px}details.wk>summary .sub{font-weight:500;font-size:13px}.pbn{flex:none;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--ink)}
