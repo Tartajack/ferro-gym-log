@@ -1123,7 +1123,8 @@ function b3Load(){
     for(let i=0;i<nv;i++){const x=Q[i*3]*h.s+mn[0],y=Q[i*3+1]*h.s+mn[1],z=Q[i*3+2]*h.s+mn[2];P[i*3]=x/1000;P[i*3+1]=z/1000-.84;P[i*3+2]=-(y+100)/1000}
     let vo=0,to=0;
     h.m.forEach(([g,nm,v,t])=>{if(g>=0&&g<6)Qp.fill(B3P(g,String(nm)),vo,vo+v);if(GV)for(let i=vo;i<vo+v;i++)G[i]=GV[i]+(PRv?PRv[i]/255*.9:0);else G.fill(g,vo,vo+v);for(let k=0;k<t*3;k++)X[to*3+k]=I[to*3+k]+vo;vo+=v;to+=t});
-    for(let t=0;t<nt;t++){const a=X[t*3]*3,b=X[t*3+1]*3,c=X[t*3+2]*3;
+    if(h.no){const o=4+hl+nv*6+nt*6+nv*3,E=new Int8Array(buf,o,nv*2);for(let i=0;i<nv;i++){let x=E[i*2]/127,y=E[i*2+1]/127,z=1-Math.abs(x)-Math.abs(y);if(z<0){const a=x;x=(1-Math.abs(y))*(a>=0?1:-1);y=(1-Math.abs(a))*(y>=0?1:-1)}N[i*3]=x;N[i*3+1]=z;N[i*3+2]=-y}B3.no=1}
+    else for(let t=0;t<nt;t++){const a=X[t*3]*3,b=X[t*3+1]*3,c=X[t*3+2]*3;
       const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
       const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const o of[a,b,c]){N[o]+=nx;N[o+1]+=ny;N[o+2]+=nz}}
     const gs=new Float64Array(9),gn=new Float64Array(9);for(let i=0;i<nv;i++){const gg=G[i]|0;if(gg<9){gs[gg]+=P[i*3+1];gn[gg]++}}B3.gc=[...gs].map((v,i)=>gn[i]?v/gn[i]:0);
@@ -1137,28 +1138,36 @@ function b3Init(){
   const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
   const prog=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'n');gl.bindAttribLocation(p,2,'g');gl.bindAttribLocation(p,3,'a');gl.bindAttribLocation(p,4,'q');gl.linkProgram(p);return p};
   const VS=`attribute vec3 p,n;attribute float g,a,q;uniform mat4 M,V;varying vec3 vn,vp;varying float vg,va,vq;void main(){vec4 w=M*vec4(p,1.);vp=w.xyz;vn=mat3(M)*n;vg=g;va=a;vq=q;gl_Position=V*w;gl_Position.z-=fract(g)*.00007*gl_Position.w;}`;
-  const FS=`precision mediump float;varying vec3 vn,vp;varying float vg,va,vq;uniform vec3 C[33];uniform float S,U;
-  void main(){vec3 n=normalize(vn);vec3 e0=normalize(vec3(0.,.2,3.2)-vp);if(dot(n,e0)<0.)n=-n;vec3 base=C[0];int gi=int(floor(vg+.001));bool under=gi>=10;if(under)gi-=10;
+  const FS=`precision highp float;varying vec3 vn,vp;varying float vg,va,vq;uniform vec3 C[33];uniform float S,U,H,D;
+  void main(){vec3 n=normalize(vn),e=normalize(vec3(0.,.2,3.5)-vp);if(H<.5&&dot(n,e)<0.)n=-n;vec3 base=C[0];int gi=int(floor(vg+.001));bool under=gi>=10;if(under)gi-=10;
   for(int i=0;i<9;i++){if(i==gi)base=C[i];}
   if(!under&&gi<6&&vq>.5){int kq=9+gi*4+int(vq+.5)-1;for(int i=9;i<33;i++){if(i==kq)base=C[i];}}
-  bool bone=gi==7,skin=gi==8;vec3 e=normalize(vec3(0.,.2,3.2)-vp);vec3 L1=normalize(vec3(.6,.8,.9)),L2=normalize(vec3(-.8,.3,-.6));
-  float ao=mix(.52,1.,va),w1=dot(n,L1),fl=max(dot(n,e),0.);float d=skin?((w1*.5+.5)*.72+max(dot(n,L2),0.)*.26+(n.y*.5+.5)*.26+fl*.26+.2)*ao:(max(w1*.8+.2,0.)/1.2*.82+max(dot(n,L2),0.)*.32+(n.y*.5+.5)*.36+fl*.34+.2)*ao;
-  float sp=pow(max(dot(n,normalize(L1+e)),0.),skin?12.:bone?18.:22.)*(skin?.07:bone?.22:.24)*ao*ao;
-  float rim=pow(1.-fl,2.6)*(skin?.24:.36)*ao;
-  float fib=1.;
-  float sss=skin||bone?0.:pow(max(-w1,0.)*.5+.5*(1.-abs(w1)),2.)*.12*ao;vec3 c=base*d*fib+base*sss+vec3(sp)+rim*vec3(.7,.76,.95);if(under)c=base*d*.78;float lu=dot(c,vec3(.3,.59,.11));c=mix(vec3(lu),c,skin||bone?1.:1.2);
-  if(S>-.5&&float(gi)==S)c=mix(c,vec3(1.),.12+.22*U);
-  gl_FragColor=vec4(pow(clamp(c*1.1,0.,1.),vec3(.86)),1.);}`;
+  bool bone=gi==7,skin=gi==8;float ao=clamp(va,0.,1.),nv=clamp(dot(n,e),0.,1.);
+  vec3 L1=normalize(vec3(-.55,.75,.85)),L2=normalize(vec3(.85,.25,.45)),L3=normalize(vec3(.5,.35,-.8)),h=normalize(L1+e);
+  float k=dot(n,L1),k1=smoothstep(-.25,1.,k)*mix(.55,1.,ao),k2=max(dot(n,L2)*.6+.4,0.)*ao,hm=n.y*.5+.5;
+  vec3 occ=mix(pow(base,vec3(.55))*vec3(.3),vec3(1.),ao);
+  vec3 lt=vec3(1.,.975,.94)*k1*.86+vec3(.82,.9,1.)*k2*.2+mix(vec3(.13,.12,.13),vec3(.3,.32,.36),hm)*ao;
+  vec3 c=base*lt*mix(occ,vec3(1.),.35);
+  float t=max(0.,1.-abs(k)*2.4);c+=base*base*t*.1*ao*(skin||bone?0.:1.);
+  float nh=max(dot(n,h),0.),fr=pow(1.-nv,4.);
+  c+=vec3(1.,.98,.95)*(pow(nh,skin?14.:26.)*(skin?.035:bone?.05:.1)+pow(nh,90.)*(skin||bone?0.:.07))*ao*step(0.,k);
+  c+=mix(base,vec3(.75,.85,1.),.55)*(pow(1.-nv,3.)*(.12+.5*max(dot(n,L3),0.)))*ao*D;
+  c+=base*fr*.08*ao;
+  if(under)c*=bone?.9:.6;
+  if(S>-.5){if(float(gi)==S)c=mix(c,c*1.35+vec3(.05),.45+.55*U);else c*=.62;}
+  c=c/(1.+max(max(c.r,max(c.g,c.b))-.75,0.)*.8);
+  gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);}`;
+  const SVS=`attribute vec3 p;uniform mat4 V,M;varying vec2 u;void main(){u=p.xz;gl_Position=V*(M*vec4(p.x*.3,-.852,p.z*.24+.02,1.));}`,SFS=`precision mediump float;varying vec2 u;uniform float A;void main(){float r=length(u);gl_FragColor=vec4(0.,0.,0.,A*pow(max(1.-r,0.),1.7));}`;
   const PFS=`precision mediump float;varying float vg;void main(){gl_FragColor=vec4((floor(vg+.001)+1.)/255.,0.,0.,1.);}`;
-  B3.p=prog(VS,FS);B3.pp=prog(VS,PFS);
+  B3.p=prog(VS,FS);B3.pp=prog(VS,PFS);B3.sp=prog(SVS,SFS);
   const buf=(a,t)=>{const b=gl.createBuffer();gl.bindBuffer(t||gl.ARRAY_BUFFER,b);gl.bufferData(t||gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);return b};
-  const d=B3.d;B3.bp=buf(d.P);B3.bn=buf(d.N);B3.bg=buf(d.G);B3.ba=buf(d.AO);B3.bq=buf(d.Q);B3.bi=buf(d.X,gl.ELEMENT_ARRAY_BUFFER);
+  const d=B3.d;B3.bp=buf(d.P);B3.bn=buf(d.N);B3.bg=buf(d.G);B3.ba=buf(d.AO);B3.bq=buf(d.Q);B3.bi=buf(d.X,gl.ELEMENT_ARRAY_BUFFER);B3.bs=buf(new Float32Array([-1,0,-1,1,0,-1,-1,0,1,1,0,1]));
   B3.cv=cv;B3.gl=gl;b3Input(cv);return true;
 }
 function b3Mat(){
   const cy=Math.cos(B3.yaw),sy=Math.sin(B3.yaw),cp=Math.cos(B3.pitch),spp=Math.sin(B3.pitch);
   const M=[cy,spp*sy,-cp*sy,0, 0,cp,spp,0, sy,-spp*cy,cp*cy,0, 0,0,0,1];
-  const a=B3.cv.width/B3.cv.height,f=1/Math.tan(.26),zn=.1,zf=20,dist=3.35/B3.zoom,ty=-B3.ty||0;
+  const a=B3.cv.width/B3.cv.height,f=1/Math.tan(.26),zn=.1,zf=20,dist=3.5/B3.zoom,ty=-B3.ty||0;
   const V=[f/a,0,0,0, 0,f,0,0, 0,0,(zf+zn)/(zn-zf),-1, 0,ty*f,(2*zf*zn)/(zn-zf)-dist*(zf+zn)/(zn-zf),dist];
   return [M,V];
 }
@@ -1168,9 +1177,11 @@ function b3Draw(pick){
   gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
   gl.useProgram(pr);
   gl.uniformMatrix4fv(gl.getUniformLocation(pr,'M'),false,M);gl.uniformMatrix4fv(gl.getUniformLocation(pr,'V'),false,V);
-  if(!pick){gl.uniform3fv(gl.getUniformLocation(pr,'C'),new Float32Array(B3.cur||B3.rgb));gl.uniform1f(gl.getUniformLocation(pr,'S'),B3.sel);gl.uniform1f(gl.getUniformLocation(pr,'U'),B3.pu||0)}
+  if(!pick){gl.uniform3fv(gl.getUniformLocation(pr,'C'),new Float32Array(B3.cur||B3.rgb));gl.uniform1f(gl.getUniformLocation(pr,'S'),B3.sel);gl.uniform1f(gl.getUniformLocation(pr,'U'),B3.pu||0);gl.uniform1f(gl.getUniformLocation(pr,'H'),B3.no?1:0);gl.uniform1f(gl.getUniformLocation(pr,'D'),B3.dk?1:.35)}
   [[B3.bp,3],[B3.bn,3],[B3.bg,1],[B3.ba,1],[B3.bq,1]].forEach(([b,n],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)});
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,B3.bi);gl.drawElements(gl.TRIANGLES,B3.d.nt*3,gl.UNSIGNED_INT,0);
+  if(!pick){const q=B3.sp;gl.useProgram(q);gl.uniformMatrix4fv(gl.getUniformLocation(q,'M'),false,M);gl.uniformMatrix4fv(gl.getUniformLocation(q,'V'),false,V);gl.uniform1f(gl.getUniformLocation(q,'A'),B3.dk?.5:.22);
+    for(let i=1;i<5;i++)gl.disableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,B3.bs);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);gl.disable(gl.BLEND)}
 }
 let b3Raf=0;const b3Req=()=>{if(!b3Raf)b3Raf=requestAnimationFrame(()=>{b3Raf=0;b3Draw()})};
 function b3Pick(x,y){
@@ -1198,7 +1209,7 @@ function b3Mount(){
   const host=document.getElementById('b3');if(!host||B3.off)return;
   if(B3.st===0)b3Load();if(B3.st!==2)return;
   if(!B3.gl&&!b3Init())return;
-  const dk=b3Dark(),BS=dk?[.93,.93,.96]:[.06,.06,.08],BN=dk?[.78,.71,.58]:[.46,.41,.33],cols=B3.cols;
+  const dk=B3.dk=b3Dark(),BS=dk?[.93,.93,.96]:[.06,.06,.08],BN=dk?[.78,.71,.58]:[.46,.41,.33],cols=B3.cols;
   const SKN=dk?[.4,.42,.48]:[.3,.31,.35],old=B3.rgb;
   B3.rgb=[];for(let g=0;g<9;g++){let c;
     if(g===8)c=SKN;else if(g===7)c=BN;else if(g===6)c=BS;else{const r=cols[g]&&!/--line/.test(cols[g])?b3Rgb(cols[g]):null;c=r||BS}
