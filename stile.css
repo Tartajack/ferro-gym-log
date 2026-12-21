@@ -540,3 +540,9 @@ input[type=search],input[type=text],input[type=password],input[type=email],input
 .mtiles .card{margin-top:0;display:grid;gap:2px;text-align:center}.mtiles b{font-size:22px}.mup{padding:8px 0;border-top:1px solid var(--line)}.mup .row{gap:10px}.mup .crest{width:40px;height:44px}
 .mhead h3{text-align:left}:root[data-skin="minimaldark"] :is(.count.full,.set.done button){color:#111}
 .exact{flex-wrap:wrap}.extools button,.wrow{border-radius:14px!important;clip-path:none!important}
+/* Corsa, stallo, andamento del peso */
+.set.run{grid-template-columns:22px 1.25fr 1fr 1fr 52px}.runp{margin-top:10px}.psec button{padding-left:4px;padding-right:4px}
+.stbox{margin-top:10px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--hot) 60%,transparent);text-align:left;font-size:14px}.stb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.stb button{padding:8px 12px;font-size:13px}.stl{padding:12px 0;border-top:1px solid var(--line)}.stl:first-of-type{border-top:0}
+.wgo{margin-top:12px;padding:10px 12px;border-radius:14px;text-align:left;font-size:14px;background:color-mix(in srgb,var(--ink) 6%,transparent);border-left:3px solid var(--mute)}.wgo.ok{border-color:#1fb574}.wgo.hot{border-color:var(--hot)}.wgo .sub{margin-top:3px}
+.set.run input{padding-left:2px;padding-right:2px;text-align:center;appearance:textfield;-moz-appearance:textfield}.set.run input::-webkit-inner-spin-button{appearance:none;margin:0}.stb button{margin:0;min-height:40px}
+@media(max-width:350px){.set.run{gap:6px;grid-template-columns:16px 1.2fr 1fr 1fr 46px}.stb button{padding:8px 9px}}
