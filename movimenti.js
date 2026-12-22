@@ -474,7 +474,7 @@ function size(c){const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio
 function paint(c,now){const m=c._mv,e=MV.def(m.n);if(!e||!(m.k++%20)&&(size(c),0))return;if(!m.w||!m.h)return;let t=now/1000,o={pal};if(m.big){t=exC.t;o.yaw=exC.yaw;o.pit=exC.pit}else if(rm)t=e.tl==='l'?.3:hold[e.tl]||1;
   const g=MV.draw(e,t,m.w,m.h,o);if(!g)return;const x=c.getContext('2d');x.clearRect(0,0,m.w,m.h);x.drawImage(g,0,0,m.w,m.h,0,0,m.w,m.h);m.at=now;m.done=1}
 function tick(now){raf=0;if(document.hidden||ld!==2)return;colors(now);let live=0;const dt=Math.min(.1,(now-last)/1000);last=now;const slow=ecoOn()?66:30,L=[];
-  for(const c of seen){if(!c.isConnected){seen.delete(c);if(io)io.unobserve(c);continue}const m=c._mv;if(!m.vis)continue;if(m.big){exC.step(dt);live=1;if(now-m.at>=(ecoOn()?30:14))L.unshift(c);continue}if(rm&&m.done&&m.p===pal)continue;live=1;if(now-m.at>=slow)L.push(c);m.p=pal}
+  for(const c of seen){if(!c.isConnected){seen.delete(c);if(io)io.unobserve(c);continue}const m=c._mv;if(!m.vis||exC.solo&&!m.big)continue;if(m.big){exC.step(dt);live=1;if(now-m.at>=(ecoOn()?30:14))L.unshift(c);continue}if(rm&&m.done&&m.p===pal)continue;live=1;if(now-m.at>=slow)L.push(c);m.p=pal}
   // al massimo qualche figura per fotogramma: prima quelle ferme da piu' tempo
   L.sort((a,b)=>a._mv.at-b._mv.at);const t0=performance.now();for(const c of L){paint(c,now);if(performance.now()-t0>9)break}
   if(live)go()}
