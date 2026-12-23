@@ -141,11 +141,11 @@ addEventListener('online',()=>{col?flush():connect()});
 
 const HELP={
 rm:['1RM stimato','Il peso massimo che solleveresti per una sola ripetizione. Lo calcolo dalle tue serie con una formula, quindi non devi fare davvero il massimale. Serve a confrontare esercizi e rank.'],
-rank:['Rank e divisioni','Ogni muscolo ha un rank da Recluta a Predatore, in base al tuo 1RM stimato rispetto al peso corporeo. Le divisioni (da IV a I) mostrano quanto manca al rank successivo. Il rank generale è la media dei muscoli valutati.'],
+rank:['Rank e divisioni','Ogni muscolo ha un rank da Recluta a Predatore, in base al tuo 1RM stimato rispetto al peso corporeo. Conta la media dei tuoi 3 esercizi migliori: 50%, 30% e 20%. Con un esercizio solo il rank è più basso, finché non lo confermi con altri. Cavi e macchinari hanno soglie più alte dei pesi liberi, perché carrucole e leve aiutano. Le divisioni vanno da IV a I. Il rank generale è la media dei muscoli valutati.'],
 vol:['Volume','Kg × ripetizioni di tutte le serie della settimana. Se negli ultimi mesi sale, stai progredendo.'],
 scarico:['Settimana di scarico','Una settimana più leggera, con circa il 60% dei carichi, per recuperare dopo settimane di volume in crescita. Poi riparti con più energia.'],
 xp:['XP e livello','Ogni allenamento, record e obiettivo ti dà punti esperienza. Con i punti sali di livello: non influisce sul rank dei muscoli.'],
-mt:['Tipo di macchinario','Pacco pesi: inserisci il peso indicato. Dischi: dischi su un solo carrello, inserisci il totale. Dischi separati: un braccio per lato, inserisci un solo lato e lo conto ×2. La scelta vale per la singola seduta: carichi, obiettivo e record restano separati per ogni tipo, e per il rank conta quello che usi di più.']
+mt:['Tipo di macchinario','Pacco pesi: inserisci il peso indicato. Dischi: dischi su un solo carrello, inserisci il totale. Dischi separati: un braccio per lato, inserisci un solo lato; nel volume lo conto ×2, nel rank un po’ meno perché le leve aiutano. La scelta vale per la singola seduta: carichi, obiettivo e record restano separati per ogni tipo, e per il rank conta quello che usi di più.']
 };
 const hq=k=>`<button class="hq" data-a="help" data-v="${k}" aria-label="Spiegazione: ${esc(HELP[k][0])}">?</button>`;
 let undoFn=null;
@@ -376,7 +376,9 @@ const LIFTS=[['Panca piana','Panca inclinata bilanciere','Panca inclinata manubr
 const bodyKg=()=>all('weight').at(-1)?.kg||goals().bw||70;
 const GBW=[[0.489,0.58,0.667,0.755,0.831,0.916,1.0,1.072,1.154,1.221,1.297,1.365,1.438,1.506,1.578,1.643,1.703,1.772,1.835],[0.558,0.639,0.714,0.788,0.855,0.934,1.0,1.066,1.125,1.186,1.251,1.309,1.368,1.423,1.48,1.535,1.585,1.638,1.688],[0.613,0.684,0.753,0.82,0.88,0.943,1.0,1.06,1.112,1.167,1.217,1.265,1.321,1.363,1.411,1.456,1.502,1.545,1.587],[0.652,0.718,0.778,0.837,0.894,0.948,1.0,1.046,1.096,1.144,1.187,1.231,1.273,1.315,1.354,1.391,1.43,1.467,1.504],[0.688,0.746,0.801,0.856,0.907,0.955,1.0,1.047,1.09,1.129,1.17,1.211,1.246,1.284,1.319,1.354,1.387,1.419,1.45]];
 const gBw=(l,w)=>{w=Math.min(200,Math.max(40,w));const x=(w-50)/5,i=Math.min(17,Math.max(0,Math.floor(x))),t=x-i,r=GBW[l];return r[i]+(r[i+1]-r[i])*t};
-const cuts=n=>{const bw=bodyKg(),fl=n==='Trazioni'||n==='Trazioni assistite'||REPS.has(n)||SPD.has(n)||DUR.has(n),[b,v,i,a,e]=STD[n].map((x,l)=>fl?x:x*gBw(l,bw)*80/bw);const g=e-a;return [0,b,v,(v+i)/2,i,(i+a)/2,a+.3*g,e+.6*g]};
+// a corpo libero chi pesa di piu' fa meno ripetizioni (Strength Level): le soglie seguono il peso
+const RBW={'Trazioni':.45,'Chin-up':.45,'Trazioni assistite':.45,'Dip':.2},rBw=(n,bw)=>RBW[n]?Math.pow(80/Math.min(140,Math.max(45,bw)),RBW[n]):1;
+const cuts=n=>{const bw=bodyKg(),fl=n==='Trazioni'||n==='Trazioni assistite'||REPS.has(n)||SPD.has(n)||DUR.has(n),[b,v,i,a,e]=STD[n].map((x,l)=>fl?x*rBw(n,bw):x*gBw(l,bw)*80/bw);const g=e-a;return [0,b,v,(v+i)/2,i,(i+a)/2,a+.3*g,e+.6*g]};
 function setValue(name,s,bw,k=1){
   if(!(s.reps>0))return 0;
   if(SPD.has(name))return s.reps>=5&&s.kg>0?s.kg/(s.reps/60):0;
@@ -384,7 +386,7 @@ function setValue(name,s,bw,k=1){
   if(name==='Trazioni assistite')return Math.max(0,s.reps*Math.max(0,bw-s.kg)/bw);
   if(REPS.has(name))return s.reps;
   if(name==='Trazioni')return Math.max(0,((bw+s.kg)*(1+(s.reps-1)/30)/bw-1)*30+1);
-  return s.reps<=12?e1rm(s)*k/bw:0;
+  return e1rm({kg:s.kg,reps:Math.min(12,s.reps)})*k/bw; // oltre 12 ripetizioni la stima non e' affidabile: vale come 12
 }
 function value(name){
   const bw=bodyKg(),L=exLog(name);if(exIx.ver!==itemsVer){exIx.ver=itemsVer;exIx.v=new Map()}let v=exIx.v.get(name);
@@ -392,16 +394,44 @@ function value(name){
   if(draft)for(const e of draft.ex)if(e.name===name&&(!T||mtOf(e)===T))for(const s of e.sets)if(s.done)v=Math.max(v,setValue(name,{kg:+s.kg||0,reps:+s.reps},bw,armK(e)));
   return v;
 }
-function grade(name){const v=value(name);return v?gradeAt(name,v):null}
+// valore per il rank: ogni seduta e' rapportata al peso che avevi quel giorno, cosi' pesarsi non cambia il rank
+const bwAt=d=>{const L=all('weight');if(!L.length)return bodyKg();let v=L[0].kg;for(const x of L){if(x.date>d+432e5)break;v=x.kg}return +v||bodyKg()};
+const kgRef=w=>gBw(2,w)*80/w,rkEq=(n,w,bw)=>w===bw?1:RBW[n]?rBw(n,bw)/rBw(n,w):n==='Trazioni assistite'||REPS.has(n)||SPD.has(n)||DUR.has(n)?1:kgRef(bw)/kgRef(w);
+// dischi separati: nel rank i due lati contano un po' meno del doppio, perche' le leve aiutano (Hammer Strength: circa +45% sulla panca, tesi WKU 2006)
+const rkArm=e=>mtOf(e)!=='d'?1:/press|row|rematore|lat machine|pulley|pulldown|leg|squat|curl|calf/i.test(e.name)?1.6:2;
+const rkSet=(e,s,d,bw)=>{const w=d?bwAt(d):bw;return setValue(e.name,{kg:+s.kg||0,reps:+s.reps},w,rkArm(e))*rkEq(e.name,w,bw)};
+let rkC={};
+function rkVal(name){
+  const bw=bodyKg();if(rkC.v!==itemsVer||rkC.l!==all('workout')){const m=new Map();for(const w of all('workout'))for(const e of w.ex)if(STD[e.name]&&mtOf(e)===mtR(e.name))for(const s of e.sets){const v=rkSet(e,s,w.date,bw);if(v>(m.get(e.name)||0))m.set(e.name,v)}rkC={v:itemsVer,l:all('workout'),m}}
+  let v=rkC.m.get(name)||0;if(draft){const T=mtL(name).length?mtR(name):'';for(const e of draft.ex)if(e.name===name&&(!T||mtOf(e)===T))for(const s of e.sets)if(s.done)v=Math.max(v,rkSet(e,s,0,bw))}
+  return v}
+function grade(name){const v=rkVal(name);return v?gradeAt(name,v):null}
+// ===== Rank di un muscolo =====
+// Media dei tre esercizi migliori: 50%, 30% e 20%. Uno solo non basta: finche' mancano gli altri li stimo piu' bassi
+// (di poco se il migliore e' un esercizio base con i pesi liberi, di piu' se e' un macchinario). Fare un esercizio in piu' non fa mai scendere.
+const RKW=[.5,.3,.2],gStep=g=>Math.min(25,g.step+(g.step<25?Math.min(.999,Math.max(0,g.pct/100)):0));
+function rkMix(L){
+  if(!L.length)return 0;const s=L.slice().sort((a,b)=>b.s-a.s),D=RKL.has(s[0].n)?2:6,f=s[0].s-D,b=s.find(x=>RKL.has(x.n));
+  return Math.max(0,RKW[0]*s[0].s+RKW[1]*Math.max(f,s[1]?.s??-9)+RKW[2]*Math.max(f,s[2]?.s??-9),b?b.s-1:0)}
+const valAt=(n,st)=>{const c=cuts(n);if(st>=24)return c[6]+(c[7]-c[6])*Math.min(1,st-24);const i=Math.floor(st/4);return c[i]+(c[i+1]-c[i])*(st-i*4)/4};
+function mRank(G,m){
+  if(!G.length)return null;
+  if(m===6)return G.slice().sort((a,b)=>b.step-a.step)[0];
+  const L=G.map(g=>({n:g.name,g,s:Math.max(0,gStep(g)-(RKM.has(g.name)?6:0))})).sort((a,b)=>b.s-a.s),S=rkMix(L),step=Math.min(25,Math.floor(S+1e-6)),t=tierOfStep(step),B=L.slice(0,3).find(x=>!RKM.has(x.n))||L[0],[nm,color]=RANKS[t.i];
+  return {i:t.i,div:t.i>5?'':DIV[t.d],color,name:B.n,full:nm+(t.i>5?'':' '+DIV[t.d]),step,pct:step===25?100:Math.max(0,Math.min(100,(S-step)*100)),v:B.g.v,top:L.slice(0,3),few:Math.max(0,3-L.length),
+    // quanto serve nell'esercizio migliore per far salire di una divisione il muscolo
+    get next(){if(step===25)return 'Grado massimo';const pen=RKM.has(B.n)?6:0,up=x=>rkMix([{n:B.n,s:x},...L.filter(x=>x!==B)]);let lo=B.s,hi=25-pen;if(up(hi)<step+1-1e-6)return 'per salire serve anche un altro esercizio';for(let k=0;k<22;k++){const q=(lo+hi)/2;up(q)>=step+1?hi=q:lo=q}return kgNext(B.n,valAt(B.n,hi+pen))}}}
+// soglia in parole; con i dischi separati i kg sono di un solo lato
+const kgNext=(name,t)=>{const f=rkArm({name,mt:mtR(name)});return SPD.has(name)?`prossimo a ${(Math.ceil(t*10)/10).toFixed(1)} km/h`:DUR.has(name)?`prossimo a ${Math.ceil(t)} minuti`:name==='Trazioni'||name==='Trazioni assistite'||REPS.has(name)?`prossimo a ${Math.ceil(t-1e-6)} ${/secondi/.test(name)?'secondi':'ripetizioni'}`:`prossimo a ${fmt(Math.ceil(t*bodyKg()/f*2-1e-6)/2)} kg${f>1?' per lato':''} di 1RM`};
 function gradeAt(name,v,k=1){
   const c=cuts(name);let i=0;while(i<7&&v>=c[i+1])i++;
-  const [rname,color]=RANKS[i],kgTo=t0=>{const t=t0/k;return SPD.has(name)?`prossimo a ${(Math.ceil(t*10)/10).toFixed(1)} km/h`:DUR.has(name)?`prossimo a ${Math.ceil(t)} minuti`:name==='Trazioni'||name==='Trazioni assistite'||REPS.has(name)?`prossimo a ${Math.ceil(t)} ${/secondi/.test(name)?'secondi':'ripetizioni'}`:`prossimo a ${fmt(Math.ceil(t*bodyKg()*2)/2)} kg di 1RM`};
+  const [rname,color]=RANKS[i],kgTo=t0=>kgNext(name,t0/k);
   if(i===7)return {i,v,name,color,div:'',full:rname,pct:100,next:'Grado massimo',step:25};
   if(i===6)return {i,v,name,color,div:'',full:rname,pct:(v-c[6])/(c[7]-c[6])*100,next:kgTo(c[7]),step:24};
   const size=(c[i+1]-c[i])/4,d=Math.min(3,Math.floor((v-c[i])/size));
   return {i,v,name,color,div:DIV[d],full:rname+' '+DIV[d],pct:(v-c[i]-size*d)/size*100,next:kgTo(c[i]+size*(d+1)),step:i*4+d};
 }
-const rankOf=m=>LIFTS[m].map(grade).filter(Boolean).sort((a,b)=>b.step-a.step)[0]||null;
+const rankOf=m=>mRank(LIFTS[m].map(grade).filter(Boolean),m);
 const steps=()=>MUS.map((_,m)=>rankOf(m)?.step??-1);
 // Effetti a schermo quando sali di rank (visibili in qualunque schermata)
 let RK=LS.get('ferro.rk',null),rkT=0,rkQ=[],rkBusy=false,fxTestN=0;
@@ -446,7 +476,7 @@ function rkBurst(cv,col,n){
     requestAnimationFrame(f)})(t0)}
 function fxTest(){fxTestN=fxTestN%7+1;const i=fxTestN,r={i,color:RANKS[i][1],div:i>5?'':'I'},to=i*4+(i>5?0:3);rkPlay([{k:'Prova',r,from:to-4,to}])}
 function ranks(){
-  return `<div class="card"><h3>Forza per muscolo ${hq('rank')}</h3><p class="sub">1RM stimato rispetto a ${fmt(bodyKg())} kg di peso, standard maschili ricavati dai dati di Strength Level, corretti per il peso corporeo (chi pesa meno ha rapporti più alti). Contano le serie fino a 12 ripetizioni.</p>${[0,1,2,3,4,5,6].map(m=>{const r=rankOf(m);return `<div class="rk" data-a="muscle" data-v="${m}" role="button" tabindex="0">${crest(r)}<div><div class="row sp"><b>${MUS[m]}</b><b style="font-size:13px">${r?r.full:'Ancora non valutato'}</b></div>${r?`<div class="bar"><i style="width:${r.pct}%;background:${r.color}"></i></div><div class="sub">${r.name}, ${r.next}</div>`:''}</div></div>`}).join('')}<p class="sub" style="margin-top:14px">Il cardio conta la velocità media (km/h) o i minuti; core e corpo libero contano ripetizioni o secondi.</p></div>
+  return `<div class="card"><h3>Forza per muscolo ${hq('rank')}</h3><p class="sub">1RM stimato rispetto a ${fmt(bodyKg())} kg di peso, standard maschili ricavati dai dati di Strength Level, corretti per il peso corporeo. Per ogni muscolo conta la media dei tuoi 3 esercizi migliori. Le serie oltre 12 ripetizioni valgono come 12.</p>${[0,1,2,3,4,5,6].map(m=>{const r=rankOf(m);return `<div class="rk" data-a="muscle" data-v="${m}" role="button" tabindex="0">${crest(r)}<div><div class="row sp"><b>${MUS[m]}</b><b style="font-size:13px">${r?r.full:'Ancora non valutato'}</b></div>${r?`<div class="bar"><i style="width:${r.pct}%;background:${r.color}"></i></div><div class="sub">${r.name}, ${r.next}</div>`:''}</div></div>`}).join('')}<p class="sub" style="margin-top:14px">Il cardio conta la velocità media (km/h) o i minuti; core e corpo libero contano ripetizioni o secondi.</p></div>
   <div class="card"><h3>Soglie per te (1RM) ${hq('rm')}</h3><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px;white-space:nowrap;margin-top:8px"><tr><th style="position:sticky;left:0;background:var(--card)"></th>${RANKS.slice(1).map(r=>`<th style="--c:${r[1]};color:${rkInk(r[1])};padding:4px 6px">${r[0]}</th>`).join('')}</tr>${['Panca piana','Squat','Stacco da terra','Military press','Rematore bilanciere','Curl bilanciere','Trazioni'].map(n=>`<tr><td style="padding:5px 8px 5px 0;position:sticky;left:0;background:var(--card)">${n}</td>${cuts(n).slice(1).map(v=>`<td style="text-align:center">${n==='Trazioni'?Math.ceil(v)+' rip':Math.round(v*bodyKg())+' kg'}</td>`).join('')}</tr>`).join('')}</table></div><div class="sub" style="font-size:12px;margin-top:6px">Scorri di lato per vedere tutti i rank</div></div>`;
 }
 const ago=d=>{const a=new Date(d),b=new Date();a.setHours(12,0,0,0);b.setHours(12,0,0,0);return Math.round((b-a)/864e5)};
@@ -540,6 +570,19 @@ Object.assign(STD,{'Glute ham raise':[1,7,20,36,53]});
 Object.assign(STD,{'Farmer walk':[.113,.25,.45,.713,1.013]});
 // rapporti a 80 kg di peso corporeo, Strength Level (Sled Press Calf Raise e Reverse Grip Tricep Pushdown)
 Object.assign(STD,{'Calf raise alla leg press':[1.05,1.7,2.55,3.575,4.713],'Pushdown presa inversa':[.181,.357,.602,.912,1.267]});
+// ===== Ricalibrazione (dicembre 2026) =====
+// affondi e split squat: kg di UN manubrio, come li chiede l'app (Strength Level, 80 kg: 10/18/30/45/62 e 13/22/33/47/63; camminata: meta' del totale)
+Object.assign(STD,{'Affondi':[.125,.225,.375,.563,.775],'Bulgarian split squat':[.163,.275,.413,.588,.788],'Affondi camminati':[.088,.194,.338,.531,.75],'Step-up':[.1,.18,.3,.45,.62],
+// Cable Overhead Tricep Extension: 14/26/43/64/87 kg a 80 kg
+'Estensioni sopra la testa':[.175,.325,.538,.8,1.088],'Estensioni sopra la testa a braccio singolo':[.088,.163,.269,.4,.544]});
+// A parita' di persona cavi e macchinari danno numeri piu' alti di bilanciere, manubri e corpo libero (carrucole, leve, niente equilibrio).
+// Le loro soglie salgono di questo tanto, misurato sulle stesse persone e dimezzato per prudenza. Vale da solo anche per gli esercizi nuovi, in base al nome.
+const MCX={'Pulley':1.1,'Rematore petto appoggiato macchina':1,'Lateral raise machine':1,'Triceps machine':1.3,'Dip alla macchina':1.3,'Curl alla macchina':1.3,'Pec deck':1.3,'Reverse pec deck':1.3,'Abductor machine':1.3,'Adductor machine':1.3,'Bayesian curl':1.3,'Kickback glutei':1,'Curl inverso':1.3,'Calf raise alla leg press':1.1,'Belt squat':1,'Squat al multipower':1,'Panca al multipower':1,'Lento avanti al multipower':1,'Rematore al multipower':1};
+const mCal=n=>EX[n]===4||EX[n]===6||REPS.has(n)?1:MCX[n]??(/^estensioni sopra/i.test(n)?1.2:/pushdown|croci ai cavi|cavi (alti|bassi)|face pull/i.test(n)||(/ai cavi/i.test(n)&&[0,2,3].includes(EX[n]))?1.3:/lat machine|pulldown|pulley|row machine|rematore ai cavi/i.test(n)?1.2:/machine|macchina|chest press|shoulder press|leg press|leg extension|leg curl|hack|pendulum|calf/i.test(n)?1.1:1);
+Object.keys(STD).forEach(n=>{const f=mCal(n);if(f!==1&&n!=='Trazioni assistite')STD[n]=STD[n].map(x=>+(x*f).toFixed(3))});
+// esercizi che da soli bastano a dire quanto e' forte un muscolo, e quelli che ne toccano solo un pezzo
+const RKL=new Set(['Panca piana','Panca inclinata bilanciere','Panca inclinata manubri','Panca piana manubri','Panca declinata','Dip','Trazioni','Chin-up','Rematore bilanciere','Rematore manubrio','Pendlay row','T-bar row','Military press','Lento avanti manubri','Curl bilanciere','Curl manubri','Squat','Front squat','Stacco da terra','Stacco sumo','Stacco con trap bar','Stacco rumeno','Plank (secondi)','Leg raise alla sbarra','Ab wheel']),
+RKM=new Set(['Abductor machine','Adductor machine','Calf raise','Calf raise monolaterale','Calf seduto','Calf raise alla leg press','Kickback glutei','Glute bridge','Wall sit (secondi)','Wrist curl','Curl inverso','Farmer walk','Dead hang (secondi)','Pull-apart con elastico','Scrollate bilanciere','Scrollate manubri','Iperestensioni','Rack pull','Mountain climber','Dead bug','Kickback tricipiti','Kickback ai cavi a braccio singolo']);
 Object.keys(EX).forEach(n=>{if(STD[n]&&LIFTS[EX[n]]&&!LIFTS[EX[n]].includes(n))LIFTS[EX[n]].push(n)});
 // parti anatomiche: [nome, vista, disegni, punto del numero, esercizi di riferimento]
 const PW={
@@ -604,7 +647,7 @@ function anatomy(m){
   return R;
 }
 const fascOn=()=>goals().fasc!==false;
-const partRank=(p,m)=>{const w=p[5]||Object.fromEntries(p[4].map(n=>[n,1]));return Object.entries(w).filter(([n])=>STD[n]&&(m==null||LIFTS[m].includes(n))).map(([n,k])=>{const v=value(n);if(!v)return null;const r=gradeAt(n,v*k,k);r.k=k;return r}).filter(Boolean).sort((a,b)=>b.step-a.step)[0]||null};
+const partRank=(p,m)=>{const w=p[5]||Object.fromEntries(p[4].map(n=>[n,1]));return Object.entries(w).filter(([n])=>STD[n]&&(m==null||LIFTS[m].includes(n))).map(([n,k])=>{const v=rkVal(n);if(!v)return null;const r=gradeAt(n,v*k,k);r.k=k;return r}).filter(Boolean).sort((a,b)=>b.step-a.step)[0]||null};
 function partCols(m){const a=anatomy(m),low=a.parts.filter(q=>q[4].length).map(q=>partRank(q,m)).filter(Boolean).sort((x,y)=>x.step-y.step)[0];return a.parts.map(p=>{const g=partRank(p,m)||(p[4].length||!low?null:low);return g?g.color:null})}
 const B3P=(g,n)=>{n=n.toLowerCase();
   if(g===0)return /clavicular/.test(n)?1:/sternocostal/.test(n)?2:/abdominal/.test(n)?3:0;
@@ -712,18 +755,19 @@ function musclePage(m){
   };
   const rec=records(m);
   sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div>
-  <div class="row sp"><div><h1>${MUS[m]}</h1><p class="sub">${r?r.full+', '+r.next:'Ancora non valutato'}</p></div>${crest(r)}</div>
+  <div class="row sp"><div><h1>${MUS[m]}</h1><p class="sub">${r?`${r.full}<br>${esc(r.name)}, ${r.next}`:'Ancora non valutato'}</p></div>${crest(r)}</div>
   <div class="zoom">${Object.keys(a.box).map(view).join('')}</div>
+  ${r&&r.top?`<h2>Come nasce il rank</h2><div class="card rkt">${[0,1,2].map(k=>{const x=r.top[k];return `<div class="row sp"${x?` data-hold="${esc(x.n)}"`:''}><span style="min-width:0"><b>${x?esc(x.n):'Da fare'}</b><br><span class="sub">${x?esc(x.g.full)+(RKM.has(x.n)?' · tocca solo una parte, conta meno':''):'Un altro esercizio conferma il rank'}</span></span><b class="num">${RKW[k]*100}%</b></div>`}).join('')}<p class="sub">Media dei tuoi 3 esercizi migliori.${r.few?` ${r.few===1?'Ne manca uno':'Ne mancano '+r.few}: finché non ${r.few===1?'lo':'li'} fai, il rank resta un po’ più basso.`:''}</p></div>`:''}
   <h2>Le parti del muscolo</h2>${a.parts.map((p,i)=>{const g=pr(p);return `<div class="part" data-a="part" data-v="${m}:${i}" role="button" tabindex="0" style="cursor:pointer"><span class="dot" style="background:${g?g.color:'var(--mute)'}">${i+1}</span><div><b>${p[0]}</b><div class="sub">${g?(g.inh?'Senza standard affidabile: rank pari al più basso attivo del gruppo':`${g.name}${g.k<1?' (conta il '+Math.round(g.k*100)+'%)':''}, ${g.next}`):p[4].length?'Registra: '+p[4].slice(0,3).join(', '):'Nessuno standard affidabile'}</div>${g?`<div class="bar"><i style="width:${g.pct}%;background:${g.color}"></i></div>`:''}</div>${g?`<div style="flex:none;text-align:center">${crest(g)}</div>`:''}</div>`}).join('')}
   <h2>I tuoi massimali</h2><div class="card">${rec.map(([n,o])=>`<div class="max"><div style="min-width:0"><b>${esc(n)}</b><div class="sub">${o.unit==='kg'?`Migliore: ${fmt(o.x.kg)} kg × ${o.x.reps}, `:''}${day(o.date)}</div></div><div style="text-align:right;white-space:nowrap"><b class="num" style="font-size:20px;color:var(--acc)">${fmt(o.v)} ${o.unit}</b><div class="sub">${o.unit==='kg'?'1RM stimato':'massimo'}</div></div></div>`).join('')||'<p class="sub">Ancora nessun esercizio registrato per questo muscolo.</p>'}</div>
-  <p class="sub" style="margin-top:14px">Ogni parte prende il rank dal suo esercizio migliore. Gli esercizi che la coinvolgono solo in parte contano con un peso ridotto (per esempio la panca piana vale l'85% per il petto alto). È un'indicazione, non una misura del singolo fascio.</p>`,'muscle');
+  <p class="sub" style="margin-top:14px">Ogni parte prende il rank dal suo esercizio migliore, il muscolo dalla media dei migliori tre: per questo può essere più basso. Gli esercizi che la coinvolgono solo in parte contano con un peso ridotto (per esempio la panca piana vale l'85% per il petto alto). È un'indicazione, non una misura del singolo fascio.</p>`,'muscle');
   $('#sheet').scrollTop=0;
 }
 function partSheet(m,i){
   const a=anatomy(m),p=a.parts[i];if(!p)return;
   const w=p[5]||Object.fromEntries(p[4].map(n=>[n,1])),g=partRank(p,m),
   L=Object.entries(w).filter(([n])=>STD[n]&&LIFTS[m].includes(n)).sort((x,y)=>y[1]-x[1]);
-  const rows=L.map(([n,k])=>{const v=value(n),r=v?gradeAt(n,v*k,k):null,o=lastOf(n),
+  const rows=L.map(([n,k])=>{const v=rkVal(n),r=v?gradeAt(n,v*k,k):null,o=lastOf(n),
     info=r?`${r.full}, ${r.next}`:'Non l’hai ancora fatto',
     last=o?`Ultimo: ${nk(o.e)||!(+o.s.kg>0)?(+o.s.reps+(timed(o.e)?' s':' rip')):(fmt(+o.s.kg)+' kg × '+o.s.reps)} · ${when(ago(o.date))}`:'';
     return `<button class="item rec" data-a="partGo" data-v="${esc(n)}" data-m="${m}" style="text-align:left"><span class="recth">${exIcon(n,false)||IC[['chest','back','shoulder','arm','core','leg'][m]]||''}</span><span class="recx"><b>${esc(n)}</b><span class="sub">${esc(info)}${k<1?' · conta il '+Math.round(k*100)+'%':''}</span>${last?`<span class="sub">${last}</span>`:''}</span><span class="rtag">Aggiungi</span></button>`}).join('');
@@ -892,16 +936,15 @@ function calcOut0(){
   const ok=reps<=12;
   let rank='';
   if(STD[calc.n]&&calc.n!=='Trazioni'&&!REPS.has(calc.n)){
-    if(!ok)rank=`<p class="sub" style="margin-top:12px">Oltre 12 ripetizioni la stima è meno affidabile e non conta per il rank.</p>`;
-    else{
-      const g=gradeAt(calc.n,est/bw),cur=grade(calc.n);
+    {
+      const g=gradeAt(calc.n,e1rm({kg,reps:Math.min(12,reps)})*rkArm({name:calc.n,mt:mtR(calc.n)})/bw),cur=grade(calc.n);
       rank=`<div class="row" style="gap:14px;margin-top:14px;align-items:center">${crest({i:g.i,div:g.div},'crest')}<div style="min-width:0"><div class="sub">Con questa serie saresti</div><b style="font-size:20px;color:${rkInk(g.color)}">${esc(g.full)}</b><div class="sub">${esc(g.next)}</div></div></div><div class="bar" style="margin-top:10px"><i style="width:${Math.max(4,Math.min(100,g.pct))}%"></i></div>${cur?`<p class="sub" style="margin-top:8px">Adesso sei ${esc(cur.full)}.${g.step>cur.step?' Questa serie sarebbe un salto di grado.':''}</p>`:''}`;
     }
   }
   const best=Math.max(0,...all('workout').flatMap(w=>w.ex.filter(e=>e.name===calc.n&&mtOf(e)===mtR(calc.n)).flatMap(e=>e.sets.filter(s=>s.reps>0&&s.reps<=12).map(e1rm))));
   const cmp=best?`<p class="sub" style="margin-top:8px">Il tuo migliore finora: ${fmt(best)} kg. ${est>best?'Differenza <b>+'+fmt(est-best)+' kg</b>.':est<best?'Mancano '+fmt(best-est)+' kg.':'Uguale.'}</p>`:'';
   const rows=[1,.95,.9,.85,.8,.75,.7,.65,.6].map(p=>`<tr><td style="padding:5px 8px">${Math.round(p*100)}%</td><td style="padding:5px 8px"><b>${fmt(Math.round(est*p*2)/2)} kg</b></td><td style="padding:5px 8px;color:var(--mute)">~${Math.max(1,Math.round((1/p-1)*30+1))} rip.</td></tr>`).join('');
-  return `<div class="card" style="margin-top:16px;text-align:center"><div class="sub">1RM stimato</div><h1 style="font-size:46px;margin:2px 0">${fmt(est)} <span style="font-size:20px">kg</span></h1><div class="sub">${alt}</div>${ok?'':'<div class="sub" style="margin-top:6px">Stima poco affidabile sopra le 12 ripetizioni</div>'}</div><div class="card">${rank||'<p class="sub">Per questo esercizio non c’è un rank, ma la stima vale per i carichi.</p>'}${cmp}</div><div class="card"><h3>Carichi in percentuale</h3><table style="border-collapse:collapse;font-size:14px;width:100%;margin-top:6px">${rows}</table></div>`;
+  return `<div class="card" style="margin-top:16px;text-align:center"><div class="sub">1RM stimato</div><h1 style="font-size:46px;margin:2px 0">${fmt(est)} <span style="font-size:20px">kg</span></h1><div class="sub">${alt}</div>${ok?'':'<div class="sub" style="margin-top:6px">Stima poco affidabile sopra le 12 ripetizioni: per il rank vale come 12</div>'}</div><div class="card">${rank||'<p class="sub">Per questo esercizio non c’è un rank, ma la stima vale per i carichi.</p>'}${cmp}</div><div class="card"><h3>Carichi in percentuale</h3><table style="border-collapse:collapse;font-size:14px;width:100%;margin-top:6px">${rows}</table></div>`;
 }
 const TBX=['Squat','Panca piana','Rematore bilanciere','Military press','Stacco da terra'];
 function tbRows(){
@@ -987,15 +1030,16 @@ trash:w('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>')}})();
 const ARM=/^(chest press|chest press inclinata|shoulder press machine|row machine|low row machine|lateral raise machine)$/i,MACH=/machine|macchina|leg press|hack|smith|pendulum|belt squat|hammer|pec deck|leg extension|leg curl|chest press|pulley|lat machine|calf press|calf raise/i,
 isM=n=>MACH.test(n)&&!/hammer curl/i.test(n),MTN={p:'pacco pesi',c:'dischi',d:'dischi separati'},
 // tipo usato in una seduta: scritto nell'esercizio; le sedute vecchie seguono la scelta unica di prima
-mtLeg=n=>goals().mt?.[n]||'p',mtOf=e=>isM(e.name)?/^[pcd]$/.test(e.mt)?e.mt:mtLeg(e.name):'p',armK=e=>mtOf(e)==='d'?2:1,
+mtLeg=n=>goals().mt?.[n]||'p',mtOf=e=>{if(!isM(e.name))return 'p';const t=/^[pcd]$/.test(e.mt)?e.mt:mtLeg(e.name);return t==='d'&&SIDE.test(e.name)?'c':t}, // un lato alla volta: quel lato e' gia' tutto il carico
+armK=e=>mtOf(e)==='d'?2:1,
 mtC={},mtL=n=>{const L=all('workout');if(mtC.l!==L||mtC.v!==itemsVer){mtC.l=L;mtC.v=itemsVer;mtC.m=new Map()}let a=mtC.m.get(n);if(!a)mtC.m.set(n,a=exLog(n).map(mtOf));return a},
 mtMode=(a,k='')=>{const c={};a.forEach(t=>c[t]=(c[t]||0)+1);return Object.keys(c).reduce((x,y)=>!c[x]||c[y]>c[x]?y:x,c[k]?k:'')},
 // mtU: quello che usi di solito (ultime 5 sedute), da cui riparte la prossima; mtR: quello che conta per il rank (il piu' usato di sempre)
-mtU=n=>isM(n)?mtMode(mtL(n).slice(-5))||mtLeg(n):'p',mtR=n=>isM(n)?mtMode(mtL(n),'p')||mtLeg(n):'p',
+mtU=n=>isM(n)?mtMode(mtL(n).slice(-5))||mtOf({name:n}):'p',mtR=n=>isM(n)?mtMode(mtL(n),'p')||mtOf({name:n}):'p',
 multi=n=>isM(n)&&new Set(mtL(n)).size>1,exLab=e=>multi(e.name)?`${e.name} · ${MTN[mtOf(e)]}`:e.name,
-MTO=[['p','pack','Pacco pesi','Inserisci il peso totale indicato sul pacco'],['c','plate','Dischi','Dischi su un solo carrello: inserisci il peso totale dei dischi'],['d','plates2','Dischi separati','Un braccio per lato: inserisci il peso di un solo lato, nei conteggi lo conto ×2']],
+MTO=[['p','pack','Pacco pesi','Inserisci il peso totale indicato sul pacco'],['c','plate','Dischi','Dischi su un solo carrello: inserisci il peso totale dei dischi'],['d','plates2','Dischi separati','Un braccio per lato: inserisci il peso di un solo lato, nel volume lo conto ×2']],
 mtTxt=v=>(MTO.find(x=>x[0]===v)||MTO[0])[3],
-mtBox=(e,i,act='mt')=>{const n=e.name;if(!isM(n))return '';const c=mtOf(e),L=mtL(n),nw=act==='mt'&&L.length&&!L.includes(c);return `<div class="goalhint" style="flex-direction:column;align-items:stretch"><b>Tipo di macchinario ${hq('mt')}</b><div class="seg mtseg" data-mt="${i}">${MTO.map(o=>`<button class="${c===o[0]?'on':''}" data-a="${act}" data-i="${i}" data-v="${o[0]}" aria-pressed="${c===o[0]}"><span class="mti">${IC[o[1]]}</span><span>${o[2]}</span></button>`).join('')}</div><div class="sub mtn">${mtTxt(c)}</div><div class="sub mtn" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">${act==='mtw'?'Vale solo per questo allenamento':nw?`Prima volta con ${c==='p'?'il pacco pesi':'i '+MTN[c]}: trova un carico da 8-12 ripetizioni, dalla prossima ti do un obiettivo`:'Vale solo per la seduta di oggi: lo storico non cambia'}</div>${act==='mtw'&&L.length>1?`<button class="ghost wide" data-a="mtAll" data-i="${i}">Segna così tutte le sedute</button>`:''}</div>`},
+mtBox=(e,i,act='mt')=>{const n=e.name;if(!isM(n))return '';const c=mtOf(e),L=mtL(n),nw=act==='mt'&&L.length&&!L.includes(c);return `<div class="goalhint" style="flex-direction:column;align-items:stretch"><b>Tipo di macchinario ${hq('mt')}</b><div class="seg mtseg" data-mt="${i}">${MTO.filter(o=>o[0]!=='d'||!SIDE.test(n)).map(o=>`<button class="${c===o[0]?'on':''}" data-a="${act}" data-i="${i}" data-v="${o[0]}" aria-pressed="${c===o[0]}"><span class="mti">${IC[o[1]]}</span><span>${o[2]}</span></button>`).join('')}</div><div class="sub mtn">${mtTxt(c)}</div><div class="sub mtn" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">${act==='mtw'?'Vale solo per questo allenamento':nw?`Prima volta con ${c==='p'?'il pacco pesi':'i '+MTN[c]}: trova un carico da 8-12 ripetizioni, dalla prossima ti do un obiettivo`:'Vale solo per la seduta di oggi: lo storico non cambia'}</div>${act==='mtw'&&exLog(n).some(x=>!x.mt&&mtOf(x)!==c)?`<button class="ghost wide" data-a="mtAll" data-i="${i}">Segna così le sedute vecchie</button>`:''}</div>`},
 // esercizio creato a mano per la stessa macchina con un altro carico ("Lat machine a dischi"): si puo' unire a quello normale
 mgOf=n=>{if(EX[n]!==undefined)return null;const t=stN(n),to=Object.keys(EX).filter(k=>isM(k)&&t.includes(stN(k))).sort((a,b)=>b.length-a.length)[0];if(!to)return null;const r=t.replace(stN(to),' ');return /separat|indipend/.test(r)?{to,t:'d'}:/\bdisc|plate|carrell/.test(r)?{to,t:'c'}:/pacc|piastr/.test(r)?{to,t:'p'}:null},
 mgBox=n=>{const g=mgOf(n);return g?`<div class="goalhint" style="flex-direction:column;align-items:stretch"><b>È la stessa macchina di ${esc(g.to)}?</b><div class="sub">Unisco le sedute a ${esc(g.to)}: restano tutte, segnate come ${MTN[g.t]}, con carichi e obiettivo a parte.</div><button class="wide" data-a="mgDo" data-v="${esc(n)}">Unisci a ${esc(g.to)}</button></div>`:''};
@@ -1650,7 +1694,7 @@ function monthData(key){
   const [y,m]=key.split('-').map(Number),a=+new Date(y,m-1,1),b=+new Date(y,m,1),pa=+new Date(y,m-2,1),W=all('workout'),L=W.filter(w=>w.date>=a&&w.date<b),P=W.filter(w=>w.date>=pa&&w.date<a);
   const sum=l=>({n:l.length,v:l.reduce((t,w)=>t+vol(w),0),s:l.reduce((t,w)=>t+w.ex.reduce((k,e)=>k+e.sets.length,0),0),t:l.reduce((t,w)=>t+(+w.min||0),0),p:l.reduce((t,w)=>t+(+w.prs||0),0)});
   // rank con i soli allenamenti fino a una data
-  const bw=bodyKg(),at=t=>{const V={};for(const w of W){if(w.date>=t)break;for(const e of w.ex)if(STD[e.name]&&mtOf(e)===mtR(e.name))for(const s of e.sets)V[e.name]=Math.max(V[e.name]||0,setValue(e.name,s,bw,armK(e)))}return MUS.map((_,k)=>(LIFTS[k]||[]).map(n=>V[n]?gradeAt(n,V[n]):null).filter(Boolean).sort((x,z)=>z.step-x.step)[0]||null)};
+  const bw=bodyKg(),at=t=>{const V={};for(const w of W){if(w.date>=t)break;for(const e of w.ex)if(STD[e.name]&&mtOf(e)===mtR(e.name))for(const s of e.sets)V[e.name]=Math.max(V[e.name]||0,rkSet(e,s,w.date,bw))}return MUS.map((_,k)=>mRank((LIFTS[k]||[]).map(n=>V[n]?gradeAt(n,V[n]):null).filter(Boolean),k))};
   const r0=at(a),r1=at(b),up=MUS.map((n,k)=>r1[k]&&r1[k].step>(r0[k]?.step??-1)?{n,r:r1[k],nw:!r0[k]}:null).filter(Boolean);
   const cnt=MUS.map((n,k)=>[n,L.reduce((t,w)=>t+w.ex.reduce((q,e)=>q+(muscle(e)===k?e.sets.length:0),0),0)]).sort((x,z)=>z[1]-x[1]),rec=new Map();
   prList().filter(r=>r.date>=a&&r.date<b).forEach(r=>{if(!rec.has(r.lab)||r.v>rec.get(r.lab).v)rec.set(r.lab,r)});
@@ -2719,10 +2763,10 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   rest:d=>{restEnd+=d.v*1000;pushRest((restEnd-Date.now())/1000);restTotal=Math.max(restTotal,(restEnd-Date.now())/1000);tick();return false},
   restStop:()=>{stopRest();return false},
   mtw:d=>{const e=wed&&wed.ex[d.i];if(!e)return false;e.mt=d.v;const y=$('#sheet').scrollTop;workoutEditor();$('#sheet').scrollTop=y;return false},
-  mtAll:d=>{const e=wed&&wed.ex[d.i];if(!e)return false;const v=mtOf(e),old=all('workout').filter(w=>w.id!==wed.id&&w.ex.some(x=>x.name===e.name&&mtOf(x)!==v));e.mt=v;
+  mtAll:d=>{const e=wed&&wed.ex[d.i];if(!e)return false;const v=mtOf(e),old=all('workout').filter(w=>w.id!==wed.id&&w.ex.some(x=>x.name===e.name&&!x.mt&&mtOf(x)!==v));e.mt=v;
     if(!old.length){toast('Le altre sedute sono già così');return false}
     const again=()=>{rkSoon();if(sbS)setTimeout(()=>frSync().catch(()=>{}),600)};
-    old.forEach(w=>write(w.id,{...w,ex:w.ex.map(x=>x.name===e.name?{...x,mt:v}:x)}));again();toastU(`${old.length===1?'1 altra seduta segnata':old.length+' altre sedute segnate'}: ${MTN[v]}`,()=>{old.forEach(w=>write(w.id,w));again();render()});return false},
+    old.forEach(w=>write(w.id,{...w,ex:w.ex.map(x=>x.name===e.name&&!x.mt?{...x,mt:v}:x)}));again();toastU(`${old.length===1?'1 altra seduta segnata':old.length+' altre sedute segnate'}: ${MTN[v]}`,()=>{old.forEach(w=>write(w.id,w));again();render()});return false},
   // cambia solo l'esercizio di oggi; le serie da fare prendono i carichi di quel tipo, tranne quelle che hai gia' scritto tu
   mt:d=>{const e=draft.ex[d.i],o=e&&mtOf(e);if(!e||o===d.v)return false;const n=e.sets.length,L=exLog(e.name).length,A0=exercise(e.name,e.m,n,o).sets,B0=(e.mk&&e.mk[d.v])||exercise(e.name,e.m,n,d.v).sets;
     e.mk={...e.mk,[o]:e.sets.map(s=>({kg:s.kg,reps:s.reps}))};e.mt=d.v;
@@ -2863,6 +2907,10 @@ function touchEnd(e){
   }else if(!document.body.classList.contains('sheet'))swipeTab(dir);
 }
 addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchEnd);
+// prima dell'aggiornamento il tipo era uno solo per esercizio: se "dischi separati" e' stato scelto per la seduta nuova, le vecchie (con carichi piu' alti di un lato solo) erano a pacco pesi
+function mtHeal(){const mt=goals().mt;if(!mt||demoIds().length)return;const bad=Object.keys(mt).filter(n=>{if(mt[n]!=='d'||!isM(n)||SIDE.test(n))return false;const mx=l=>Math.max(0,...l.flatMap(e=>e.sets.map(s=>+s.kg||0))),L=exLog(n),v=mx(L.filter(e=>!e.mt)),d=mx(L.filter(e=>e.mt==='d'));return d>0&&v>d*1.1});
+  if(bad.length)write('settings',{...goals(),mt:{...mt,...Object.fromEntries(bad.map(n=>[n,'p']))}})}
+mtHeal();if(LS.get('ferro.rkv',0)<2){if(all('workout').length&&!demoIds().length)ntLog('Rank ricalibrati: ora conta la media dei tuoi 3 esercizi migliori, e cavi e macchinari hanno soglie più giuste. Il rank può essere sceso, i tuoi carichi no.','▲');LS.set('ferro.rkv',2)}
 applyEco();wake();render();if(onbDue())onb();else if(goals().greet!==false)welcome();connect();
 syKick(1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-syTry>20000){syTry=Date.now();syKick(300);frFdQuiet()}});
