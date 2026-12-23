@@ -16,7 +16,7 @@ if(LS.get('ferro.syv',0)<1){for(const k in SY.m)if(/^ms\d/.test(k)&&!SY.d[k])del
 const syS=()=>LS.set('ferro.sy',SY);
 let open=0,mapMode='rank',fwin=30,builder=null,pickFor='draft';
 
-let itemsVer=0;const _ac={};
+let itemsVer=0,ndT=0,ndBusy=false,ndDr=!!draft;const _ac={};
 const all=t=>{const c=_ac[t];if(c&&c.v===itemsVer&&c.i===items)return c.l;const l=Object.values(items).filter(x=>x.type===t).sort((a,b)=>a.date-b.date);_ac[t]={v:itemsVer,i:items,l};return l};
 const goals=()=>items.settings||{type:'settings',goal:75,weekly:4};
 const PN=n=>(goals().planNames||{})[n]||n;
@@ -89,7 +89,7 @@ const saveOutbox=()=>LS.set('ferro.outbox',outbox);
 async function write(id,val){
   const prev=items[id];
   if(val)items[id]=val;else delete items[id];
-  itemsVer++;LS.set('ferro.items',items);syMark(id,prev,val);if(/^w\d/.test(id))rkSoon();
+  itemsVer++;LS.set('ferro.items',items);syMark(id,prev,val);if(/^w\d/.test(id))rkSoon();ndSoon();
   outbox[id]=val||null;saveOutbox();
   flush();
 }
@@ -178,6 +178,7 @@ const PUSH_OK='PushManager' in window&&'Notification' in window&&'serviceWorker'
 const u8=b=>Uint8Array.from(atob(b.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((b.length+3)%4)),c=>c.charCodeAt(0));
 async function pushEnable(){
   if(demoIds().length)throw 'Esci dai dati di prova prima di attivarle';
+  if(!sbS)throw 'Serve un profilo: crealo nella scheda Amici';
   if(Notification.permission==='denied')throw 'Notifiche bloccate: abilitale nelle impostazioni del telefono';
   if(await Notification.requestPermission()!=='granted')throw 'Permesso notifiche negato';
   const {pub}=await (await fetch(SB_URL+'/functions/v1/push-send?init=1',{method:'POST'})).json();
@@ -186,12 +187,127 @@ async function pushEnable(){
   let sub=await reg.pushManager.getSubscription();
   if(sub&&sub.options?.applicationServerKey&&btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')!==pub){await sub.unsubscribe();sub=null}
   sub=sub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(pub)});
-  await sbRpc('push_save',{p_sub:sub.toJSON()})}
+  await sbRpc('push_save',{p_sub:sub.toJSON()});LS.set('ferro.pse',sub.endpoint)}
 function pushLocal(){if(!PUSH_OK||!goals().push||Notification.permission!=='granted')return;navigator.serviceWorker.ready.then(r=>r.showNotification('Recupero finito',{body:'Tocca per la prossima serie',icon:'manubrio-192.png',badge:'badge-96.png',tag:'rest',renotify:true,requireInteraction:true,vibrate:[250,100,250]})).catch(()=>{})}
 const pushOn=()=>PUSH_OK&&goals().push&&Notification.permission==='granted'&&!demoIds().length;
 const pushRest=sec=>{if(pushOn())sbRpc('push_rest',{p_sec:Math.ceil(sec)}).catch(()=>{})};
 const pushCancel=()=>{if(pushOn())sbRpc('push_cancel',{}).catch(()=>{})};
-async function pushOff(){try{await sbRpc('push_off',{});const reg=await navigator.serviceWorker.ready;(await reg.pushManager.getSubscription())?.unsubscribe()}catch{}}
+// spegne tutto solo se nessuna delle due notifiche e' attiva
+async function pushOff(){try{if(ndG().on||goals().push)return await sbRpc('push_cancel',{});await sbRpc('push_off',{});LS.set('ferro.ndh','');LS.set('ferro.pse','');const reg=await navigator.serviceWorker.ready;(await reg.pushManager.getSubscription())?.unsubscribe()}catch{}}
+// ===== Notifiche della giornata =====
+// Quattro momenti al giorno. I testi si preparano qui, con i tuoi dati, per i prossimi 7 giorni; il server li spedisce all'ora giusta anche ad app chiusa.
+// Un momento senza niente di utile da dire resta muto. Se non apri l'app si diradano, e dopo una settimana smettono.
+const NDK=[['m','Mattina','La scheda di oggi e a che punto sei','08:00'],['s','Prima di allenarti','Un obiettivo concreto, un’ora prima del tuo orario solito',''],['a','Amici e sfide','Se qualcuno ti supera o una sfida sta per finire','18:30'],['e','Sera','Com’è andata e la tua serie di settimane','21:00']],
+NDM=[['il petto','sale'],['la schiena','sale'],['le spalle','salgono'],['le braccia','salgono'],['il core','sale'],['le gambe','salgono']];
+const ndG=()=>goals().ntf||{},ndOn=k=>!!ndG().on&&ndG()[k]!==0,ndMin=s=>{const [h,m]=s.split(':');return +h*60+ +m},ndHM=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const ndTime=k=>ndMin(ndG()['t'+k]||NDK.find(x=>x[0]===k)[3]),ndS=(n,a,b)=>n+' '+(n===1?a:b);
+// ora d'inizio abituale: mediana degli ultimi allenamenti, dello stesso giorno della settimana se bastano
+function ndHour(wd){
+  const L=all('workout').filter(w=>(+w.min||0)>=15).slice(-24),hm=w=>{const d=new Date(w.date);return d.getHours()*60+d.getMinutes()},S=L.filter(w=>new Date(w.date).getDay()===wd).slice(-6),A=(S.length>=3?S:L.slice(-12)).map(hm).sort((a,b)=>a-b);
+  return A.length>=3?Math.round(A[A.length>>1]/15)*15:1080}
+// oggi ci si allena? Prima i riposi che hai segnato, poi le tue abitudini delle ultime 6 settimane, infine l'obiettivo settimanale
+function ndTrain(d,n){
+  const g=goals().weekly||4,m0=+monday(d),dow=(d.getDay()+6)%7;if(isRest(d)||n>=g)return false;
+  if(wkDays(m0).some(isRest)||g-n>=7-dow)return true;
+  const L=all('workout').filter(w=>w.date>Date.now()-42*864e5);
+  if(L.length<4)return ([[],[0],[0,3],[0,2,4],[0,1,3,4],[0,1,2,3,4],[0,1,2,3,4,5]][g]||[0,1,2,3,4,5,6]).includes(dow);
+  const wks=Math.min(6,Math.max(1,Math.ceil((Date.now()-L[0].date)/(7*864e5))));
+  return new Set(L.filter(w=>(new Date(w.date).getDay()+6)%7===dow).map(w=>+monday(w.date))).size/wks>=.34}
+// l'aumento di rank piu' vicino fra gli esercizi di oggi, detto in chili e ripetizioni
+function ndRank(names){
+  let b=null;
+  for(let m=0;m<6;m++){
+    const r=rankOf(m);if(!r||r.step>=25||!(r.v>0)||!names.includes(r.name)||isM(r.name)&&mtU(r.name)!==mtR(r.name))continue;
+    const k=/^prossimo a ([\d.]+(?:,\d+)?) (kg|ripetizioni|secondi)( per lato)?/.exec(r.next);if(!k)continue;
+    const T=+k[1].replace(/\./g,'').replace(',','.'),q=T/(k[2]==='kg'?r.v*bodyKg()/rkArm({name:r.name,mt:mtR(r.name)}):r.v);
+    if(!(q<=1.1)||b&&q>=b.q)continue;
+    const R=Math.min(10,Math.max(4,+lastOf(r.name)?.s.reps||8)),n=r.name.replace(' (secondi)','');
+    b={q,h:`A un passo da ${stepName(r.step+1)}`,b:(k[2]==='kg'?`${n}: fai ${fmt(Math.ceil(T/(1+(R-1)/30)*2-1e-6)/2)} kg${k[3]||''} × ${R}`:`${n}: arriva a ${fmt(T)} ${k[2]}`)+` e ${NDM[m][0]} ${NDM[m][1]} di rank.`}}
+  return b}
+// messaggi del giorno i (0 = oggi), come se da adesso non ti allenassi piu': [momento, minuti, titolo, testo, dove porta]
+function ndDay(i){
+  const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+i);
+  const W=all('workout'),g=goals().weekly||4,m0=+monday(d),m1=new Date(m0);m1.setDate(m1.getDate()+7);
+  const wk=W.filter(w=>w.date>=m0&&w.date<+m1),n=wk.length,S=streakInfo(),now=i===0,same=m0===+monday(Date.now()),dow=(d.getDay()+6)%7;
+  const T0=onDay(Date.now()),done=now&&T0.length>0,p=suggest(),nm=p.name.replace(/\s*\(copia\)\s*$/i,''),last=W.at(-1),gap=last?ago(last.date)+i:0,rest=isRest(d),tr=!done&&ndTrain(d,n),cur=same||S.n>=S.g?S.cur:0,need=g-n,out=[];
+  const alt=Math.round(+d/864e5),off=[];for(let j=dow+1;j<7;j++){const e=new Date(d);e.setDate(e.getDate()+j-dow);if(!isRest(e))off.push(e)}
+  const nx=()=>{for(let j=1;j<8;j++){const e=new Date(d);e.setDate(e.getDate()+j);if(ndTrain(e,+monday(e)===m0?n:0))return j===1?'domani':RDN[(e.getDay()+6)%7].toLowerCase()}return 'domani'};
+  // mattina
+  if(!done&&(i<3||dow===0)){
+    const lw=all('weight').at(-1),wa=lw?ago(lw.date)+i:0,pz=wa>=7&&wa<=60&&wa%7===0?`Ultima pesata ${wa} giorni fa: aggiorna il peso.`:'',pv=p.done?vol(p.done):0,to=pz?'pr':'al';
+    if(tr)out.push(['m',ndTime('m'),dow===0?`Nuova settimana, si parte con ${nm}`:`Oggi tocca a ${nm}`,[cur&&dow===0?`Sei a ${ndS(cur,'settimana','settimane')} di fila 🔥 Obiettivo: ${g}.`:alt%2&&pv>0?`L’ultima volta ${fmt(Math.round(pv))} kg sollevati: prova a superarli.`:n?`Sei a ${n} su ${g} questa settimana.`:`Obiettivo della settimana: ${ndS(g,'allenamento','allenamenti')}.`,pz].filter(Boolean).join(' '),to]);
+    else if(rest&&W.length)out.push(['m',ndTime('m'),'Oggi riposo ☾',[n>=g?`Obiettivo raggiunto: ${n} su ${g}.`:`Sei a ${n} su ${g}. Si riparte ${nx()} con ${nm}.`,pz].filter(Boolean).join(' '),to]);
+    else if(pz)out.push(['m',ndTime('m'),'È ora di pesarsi',`Ultima pesata ${wa} giorni fa: ${fmt(lw.kg)} kg.`,'pr']);
+    else if(n<g&&W.length)out.push(['m',ndTime('m'),'Giornata libera',`Sei a ${n} su ${g}. Se ti va, ci sta bene ${nm}.`,'al'])}
+  // un'ora prima di allenarti
+  const hr=ndHour(d.getDay());
+  if(tr&&!(now&&draft)&&(i<3||W.length)){
+    let x=null;const left=off.length+1,X=planEx(p.key),names=X.map(e=>e.name);
+    if(cur&&same&&need===left)x=['Serve oggi per tenere la serie 🔥',`${ndS(cur,'settimana','settimane')} di fila: ${need===1?'manca un allenamento e oggi è l’ultimo giorno utile':`mancano ${need} allenamenti e i giorni utili sono ${left}`}.`];
+    else if(gap>=4&&(i>2||gap%3===1))x=[`${gap} giorni senza allenarti`,`${nm} ti aspetta. Anche una seduta corta conta.`];
+    else{
+      const L=[],r=ndRank(names);if(r)L.push([r.h,r.b]);
+      for(const e of X){const t=nextTarget(e);if(t){L.push([`Tra poco ${nm}`,`${e.name}: oggi prova ${t.kg?fmt(t.kg)+' kg × '+t.reps:t.reps+' ripetizioni'}.`]);break}}
+      const lm={};W.forEach(w=>w.ex.forEach(e=>lm[muscle(e)]=ago(w.date)+i));const z=[0,1,2,3,4,5].filter(m=>lm[m]>=9&&lm[m]<=45).sort((a,b)=>lm[b]-lm[a])[0];
+      if(z!=null)L.push([`Non alleni ${NDM[z][0]} da ${lm[z]} giorni`,p.ms?.includes(z)?`Oggi con ${nm} recuperi.`:`Aggiungi un esercizio a ${nm}.`]);
+      x=L.length?L[alt%L.length]:[`Tra poco ${nm}`,'Prepara la borsa: oggi è giorno di allenamento.']}
+    out.push(['s',ndG().ts?ndMin(ndG().ts):hr-60,...x,'al'])}
+  // amici e sfide: il testo vero lo decide il server guardando le novita'; qui solo i premi da riscattare. Mai mentre di solito ti alleni
+  if(i<7){
+    let at=ndTime('a');if(tr&&at>hr-30&&at<hr+100)at=hr+110<=1230?hr+110:hr-120;
+    const c=now?[...dchal(),...chal()].filter(c=>c.ok&&!c.got):[];
+    out.push(['a',at,...(c.length?[`Hai ${ndS(c.length,'sfida','sfide')} da riscattare`,`+${c.reduce((a,x)=>a+x.xp,0)} XP ti aspettano.${c.some(x=>x.sc==='d')?' Quelle di oggi scadono a mezzanotte.':''}`,'sf']:['','','am'])])}
+  // sera
+  if(i<7){
+    const at=ndTime('e'),end=Math.max(0,...T0.map(w=>w.date+(+w.min||0)*6e4)),t1=new Date();t1.setHours(0,at,0,0);
+    const sum=l=>[l.reduce((a,w)=>a+vol(w),0),l.reduce((a,w)=>a+(w.prs||0),0),l.reduce((a,w)=>a+setsOf(w),0),l.reduce((a,w)=>a+(+w.min||0),0)],rec=k=>k?` ${ndS(k,'record battuto','record battuti')}.`:'';
+    if(dow===6&&n){const [v,k]=sum(wk);out.push(['e',at,`La tua settimana: ${n} su ${g}`,(v?`${fmt(Math.round(v))} kg sollevati.`:`${ndS(n,'allenamento fatto','allenamenti fatti')}.`)+rec(k)+(n>=g&&S.cur?` Sei a ${ndS(S.cur,'settimana','settimane')} di fila 🔥`:''),'pr'])}
+    else if(done){if(+t1-end>=12e5){const [v,k,s,m]=sum(T0);out.push(['e',at,v?`Oggi ${fmt(Math.round(v))} kg sollevati`:`Oggi ${ndS(m,'minuto','minuti')} di allenamento`,(s?`${ndS(s,'serie','serie')} in ${m} minuti.`:'')+rec(k)+(n>=g?' Obiettivo della settimana raggiunto.':` Sei a ${n} su ${g}.`),'h'])}}
+    else if(cur&&same&&need>0&&dow<6){
+      if(need===off.length)out.push(['e',at,`A rischio: ${ndS(cur,'settimana','settimane')} di fila 🔥`,`${need===1?'Manca un allenamento e hai un solo giorno utile':`Mancano ${need} allenamenti e hai ${need} giorni utili`}: riparti ${nx()} con ${nm}.`,'al']);
+      else if(need>off.length&&need===6-dow)out.push(['e',at,`A rischio: ${ndS(cur,'settimana','settimane')} di fila 🔥`,`Con i riposi segnati non arrivi a ${g}: libera un giorno per tenerla.`,'al'])}}
+  return out}
+// programma dei prossimi giorni: fra le 8 e le 22, almeno mezz'ora fra una e l'altra, niente mentre ti alleni
+function ndPlan(){
+  if(!ndG().on||demoIds().length)return [];
+  let far=0;const out=[],now=Date.now(),cut=(s,k)=>[...String(s).trim()].slice(0,k).join('');
+  for(let i=0;i<8;i++){
+    let L=ndDay(i).filter(x=>ndOn(x[0])).sort((a,b)=>a[1]-b[1]),prev=-60;const mt=L.find(x=>x[0]==='m')?.[1];
+    if(mt!=null)L=L.filter(x=>x[0]!=='s'||x[1]-mt>=45);
+    for(const [k,m,h,b,u] of L){
+      if(k==='s'&&i>2&&far++)continue; // dal quarto giorno senza aprire l'app, una sola spinta
+      let q=k==='s'&&m<450?-1:Math.max(480,m);if(q<0)continue;if(q<prev+30)q=prev+30;if(q>1320)continue;prev=q;
+      const t=new Date();t.setDate(t.getDate()+i);t.setHours(0,q,0,0);
+      if(+t<=now+6e4||draft&&+t<now+9e6)continue;
+      out.push({s:NDK.findIndex(x=>x[0]===k),d:dkey(t),at:+t,h:cut(h,90),b:cut(b,240),u})}}
+  return out}
+// invio al server solo se e' cambiato qualcosa
+function ndSoon(ms){clearTimeout(ndT);ndT=setTimeout(ndSend,ms??4000)}
+async function ndSend(){
+  clearTimeout(ndT);ndT=0;if(!sbS)return;if(ndBusy)return ndSoon();
+  const on=!!ndG().on,old=LS.get('ferro.ndh','');if(!on&&!old)return;
+  let L=[];try{L=ndPlan()}catch(e){return}
+  const h=L.length?sbUid()+JSON.stringify(L):'';if(h===old)return;
+  ndBusy=true;try{await sbRpc('push_plan',{p_items:L});LS.set('ferro.ndh',h)}catch(e){}ndBusy=false}
+// il telefono puo' cambiare o perdere l'iscrizione: all'apertura la rimetto a posto
+async function ndSub(){
+  if(!PUSH_OK||!sbS||!(ndG().on||goals().push)||Notification.permission!=='granted'||demoIds().length)return;
+  try{const s=await (await navigator.serviceWorker.ready).pushManager.getSubscription(),e=LS.get('ferro.pse','');
+    if(!s)return await pushEnable();if(e&&e!==s.endpoint)await sbRpc('push_save',{p_sub:s.toJSON()});LS.set('ferro.pse',s.endpoint)}catch(e){}}
+function ndPage(){
+  const G=ndG(),on=!!G.on,here=PUSH_OK&&Notification.permission==='granted',au=ndHM(Math.max(480,ndHour(new Date().getDay())-60));
+  const tm=(k,v)=>`<label class="row sp ndt"><span class="sub">Orario</span><input type="time" min="08:00" max="22:00" value="${v}" data-nd="${k}"></label>`;
+  const dl=t=>{const a=-ago(t);return a===0?'Oggi':a===1?'Domani':RDN[(new Date(t).getDay()+6)%7]};
+  const L=on?ndPlan().filter(x=>x.h||x.s===2).slice(0,5):[];
+  sheet(`<div class="row sp"><h3>Notifiche della giornata</h3><button class="ghost" data-a="close">Chiudi</button></div>
+  <p class="sub" style="margin-top:6px">Al massimo quattro al giorno, e solo quando c’è qualcosa di utile. Mai tra le 22 e le 8 e mai mentre ti alleni.</p>
+  <button class="switch" role="switch" aria-checked="${on&&here}" data-a="ndAll"><span>Notifiche della giornata<br><span class="sub">${on&&!here?'Attive su un altro dispositivo: tocca per riceverle qui':'Arrivano anche ad app chiusa'}</span></span><i></i></button>
+  ${on?NDK.map(([k,n,s])=>`<button class="switch" role="switch" aria-checked="${ndOn(k)}" data-a="ndK" data-v="${k}"><span>${n}<br><span class="sub">${s}</span></span><i></i></button>${!ndOn(k)?'':k==='s'?`<div class="seg ndseg"><button class="${G.ts?'':'on'}" data-a="ndAuto" data-v="1" aria-pressed="${!G.ts}">Automatico</button><button class="${G.ts?'on':''}" data-a="ndAuto" data-v="0" aria-pressed="${!!G.ts}">Orario fisso</button></div>${G.ts?tm('s',G.ts):`<p class="sub ndp">Oggi sarebbe alle ${au}. L’orario lo impara dai tuoi allenamenti.</p>`}`:tm(k,ndHM(ndTime(k)))}`).join('')+`
+  <div class="card" style="margin-top:16px"><h3>In arrivo</h3>${L.map(x=>`<div class="ndr"><div class="sub">${dl(x.at)} ${ndHM(new Date(x.at).getHours()*60+new Date(x.at).getMinutes())} · ${NDK[x.s][1]}</div>${x.h?`<b>${esc(x.h)}</b><div class="sub">${esc(x.b)}</div>`:'<div class="sub">Parte solo se c’è una novità dai tuoi amici</div>'}</div>`).join('')||'<p class="sub">Niente in programma nei prossimi giorni.</p>'}</div>
+  ${here?'<button class="wide" data-a="ndTest" style="margin-top:12px">Manda una notifica di prova</button>':''}`:''}`,'ntf');
+  document.querySelectorAll('#sheet [data-nd]').forEach(e=>e.onchange=()=>{if(!e.value)return;const v=ndHM(Math.min(1320,Math.max(480,ndMin(e.value))));ndSet({['t'+e.dataset.nd]:v})})}
+function ndSet(o){write('settings',{...goals(),ntf:{...ndG(),...o}});const y=$('#sheet').scrollTop;ndPage();$('#sheet').scrollTop=y;ndSoon(1200)}
+function ndGo(u){closeSheet();if(u==='pr'){pSec='c';go(2);setTimeout(()=>$('#bw')?.scrollIntoView({block:'center'}),300)}else if(u==='sf'){go(0);chalPage()}else go(u==='al'?1:u==='am'?4:0)}
 function stopRest(){pushCancel();clearInterval(restInt);restAt=null;restEl.remove()}
 
 function chart(pts,unit,goal,o={}){const fv=o.f||fmt;
@@ -710,11 +826,11 @@ function wkCard(){
   <p style="margin-top:10px"><b>${prs.length?`${prs.length} ${prs.length===1?'record':'record'}`:'Nessun record'}</b>${pn.length?`<br><span class="sub">${esc(pn.slice(0,3).join(', '))}${pn.length>3?' e altri':''}</span>`:''}</p>
   ${miss.length?`<p style="margin-top:10px"><b>Da allenare</b><br><span class="sub">${esc(miss.join(', '))}: ancora nessuna serie</span></p>`:'<p class="sub" style="margin-top:10px">Hai allenato tutti i muscoli questa settimana.</p>'}</div>`}
 const NT_BELL='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
-const ntLog=(x,ic)=>{const l=LS.get('ferro.nt',[]).filter(n=>n.x!==x);l.unshift({t:Date.now(),x,ic});LS.set('ferro.nt',l.slice(0,20))};
+const ntLog=(x,ic,a)=>{const l=LS.get('ferro.nt',[]).filter(n=>n.x!==x);l.unshift({t:Date.now(),x,ic,a});LS.set('ferro.nt',l.slice(0,20))};
 function ntItems(){
   const D=864e5,now=Date.now(),w=all('workout'),out=[],demo=demoIds().length>0;
   if(demo)return out;
-  LS.get('ferro.nt',[]).forEach(n=>out.push({t:n.t,ic:n.ic||'▲',h:esc(n.x)}));
+  LS.get('ferro.nt',[]).forEach(n=>out.push({t:n.t,ic:n.ic||'▲',h:esc(n.x),a:n.a}));
   prList().filter(r=>now-r.date<14*D).slice(0,6).forEach(r=>out.push({t:r.date,ic:'★',h:`Nuovo record: <b>${esc(r.name)}</b> · ${fmt(r.v)} ${r.unit}`}));
   if(fr&&fr.fd)fr.fd.incoming.forEach(p=>out.push({t:now,ic:'+',h:`<b>${esc(p.nick)}</b> ti ha mandato una richiesta di amicizia`,a:'tab4'}));
   const last=Math.max(0,...w.map(x=>+x.date||0));
@@ -883,6 +999,7 @@ function themes(){
 <button class="switch" role="switch" aria-checked="${goals().restbar!==false}" data-a="restbar"><span>Timer di recupero<br><span class="sub">Barra con il tempo tra le serie</span></span><i></i></button>
 <button class="switch" role="switch" aria-checked="${goals().guide!==false}" data-a="guide"><span>Prossima serie<br><span class="sub">Card guidata durante l’allenamento</span></span><i></i></button>
 ${PUSH_OK?`<button class="switch" role="switch" aria-checked="${!!goals().push}" data-a="push"><span>Notifica a schermo bloccato<br><span class="sub">Avvisa quando finisce il recupero anche con l’app chiusa</span></span><i></i></button>
+<button class="switch" data-a="ndPage"><span>Notifiche della giornata<br><span class="sub">${ndG().on?'Attive: '+NDK.filter(x=>ndOn(x[0])).map(x=>x[1].toLowerCase()).join(', '):'Fino a quattro al giorno: scheda, rank, amici, serie'}</span></span><b>›</b></button>
 `:''}<button class="switch" role="switch" aria-checked="${goals().alert!==false}" data-a="alert"><span>Suono e vibrazione<br><span class="sub">Avviso quando finisce il recupero</span></span><i></i></button>
 ${navigator.wakeLock?`<button class="switch" role="switch" aria-checked="${goals().wake!==false}" data-a="wake"><span>Schermo sempre acceso<br><span class="sub">Mentre ti alleni. Si spegne con il risparmio batteria</span></span><i></i></button>
 `:''}<button class="switch" data-a="barPage" data-v="back"><span>Bilancieri<br><span class="sub">Peso del bilanciere per ogni esercizio</span></span><b>›</b></button>
@@ -2120,7 +2237,7 @@ function fromLast(name,fallback){
   // una seduta fatta per eccezione con un altro macchinario non si trascina: si riparte da quello che usi di solito
   return hyper(w.ex).map(e=>isM(e.name)&&mtOf(e)!==mtU(e.name)?{...exercise(e.name,e.m,e.sets.length),...(e.ss?{ss:e.ss}:{})}:({name:e.name,m:e.m,...(isM(e.name)?{mt:mtOf(e)}:{}),...(e.ss?{ss:e.ss}:{}),...(e.rt?{rt:e.rt}:{}),sets:e.sets.map(x=>({kg:nk(e)?0:barKg(e.name)&&x.kg!==''&&x.kg!=null&&+x.kg<barKg(e.name)?r3(+x.kg+barKg(e.name)):x.kg??'',reps:x.reps??'',done:false}))}));
 }
-const keep=()=>{LS.set('ferro.draft',draft);wake()};
+const keep=()=>{LS.set('ferro.draft',draft);wake();if(ndDr!==!!draft){ndDr=!!draft;ndSoon(1500)}};
 // ===== Amici e sfide (Supabase) =====
 const SB_URL='https://ciaauvlxhmsotawfvhui.supabase.co',SB_KEY='sb_publishable_98iy1uv_WSWdcdK2ZY5G6w_oJxg8XVs';
 let sbS=null,fr={look:null,lookVs:false,q:'',t:0,gs:{},gOf:null,last:'',loaded:false,anim:false,skel:false,vsNew:false,vs:null,gid:null,busy:false,err:'',form:false,arm:'',groups:[],g:null,fd:{friends:[],incoming:[],outgoing:[]},fdOk:false,open:{f:0,p:0,a:0}};
@@ -2227,7 +2344,7 @@ async function syRun(manual){
     if(SY.own&&syLocalData()){if(manual||!SY.ask){SY.ask=true;syS();syAsk()}syBar();return false}
     syAdopt()}
   syBusy=true;syErr='';syBar();
-  try{await syPull();await syPush();SY.last=Date.now();syS();if(manual)toast('Sincronizzato')}
+  try{await syPull();await syPush();SY.last=Date.now();syS();ndSoon();if(manual)toast('Sincronizzato')}
   catch(e){syErr=String((e&&e.message)||e);if(manual)toast(/Failed to fetch|NetworkError|Load failed|lenta/i.test(syErr)?'Sei offline: riprovo appena torna la rete':'Sincronizzazione non riuscita, riprova')}
   syBusy=false;syBar();return !syErr}
 function syLine(){
@@ -2493,7 +2610,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   lgDel:d=>{if(armed!=='lg'+d.v){armed='lg'+d.v;render();return false}armed=null;write('settings',{...goals(),lg:(goals().lg||[]).filter(o=>o.id!==d.v)});render();return false},
   ntOpen:()=>{ntPage();$('#sheet').scrollTop=0;return false},
   ntClr:()=>{if(armed!=='ntClr'){armed='ntClr';ntPage();return false}armed=null;const now=Date.now();LS.set('ferro.ntx',ntItems().filter(n=>n.t>=now-5e3).map(n=>n.h));LS.set('ferro.ntc',now);LS.set('ferro.nt',[]);ntPage();toast('Notifiche svuotate');return false},
-  ntGo:d=>{closeSheet();go(+d.v.slice(3));return false},
+  ntGo:d=>{if(d.v==='nd'){ndPage();$('#sheet').scrollTop=0;return false}closeSheet();go(+d.v.slice(3));return false},
   prAll:()=>{prPage();$('#sheet').scrollTop=0;return false},
   b3off:()=>{B3.off=!B3.off;localStorage.setItem('ferro.b3off',B3.off?'1':'0')},b3f:()=>{b3Turn(false);return false},b3lock:()=>{const el=document.querySelector('[data-a="b3lock"]');B3.lock=!B3.lock;localStorage.setItem('ferro.b3lock',B3.lock?'1':'0');if(B3.lock){B3.zoom=1}if(el)el.setAttribute('aria-checked',!B3.lock);if(B3.cv)B3.cv.style.touchAction='pan-y';b3Select(B3.sel);b3Draw();return false},b3b:()=>{b3Turn(true);return false},
   tint:()=>{write('settings',{...goals(),tint:goals().tint===false});render();themes();return false},
@@ -2513,6 +2630,15 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
     try{toast('Attivo le notifiche…');await pushEnable();write('settings',{...goals(),push:true});const s2=$('#sheet [data-a=push]');if(s2)s2.setAttribute('aria-checked','true');toast('Notifica attiva a schermo bloccato')}
     catch(e){toast(typeof e==='string'?e:'Non riesco ad attivare le notifiche')}
     return false},
+  ndPage:()=>{ndPage();$('#sheet').scrollTop=0;return false},
+  ndAll:async()=>{
+    if(ndG().on&&PUSH_OK&&Notification.permission==='granted'){ndSet({on:0});await ndSend();if(!goals().push)pushOff();return false}
+    try{toast('Attivo le notifiche…');await pushEnable();const G=ndG();ndSet({on:1,...(NDK.every(x=>G[x[0]]===0)?{m:1,s:1,a:1,e:1}:{})});toast('Notifiche della giornata attive')}
+    catch(e){toast(typeof e==='string'?e:'Non riesco ad attivare le notifiche')}
+    return false},
+  ndK:d=>{const k=d.v,l=NDK.filter(x=>x[0]!==k&&ndOn(x[0])).length;if(ndOn(k)&&!l)return A.ndAll();ndSet({[k]:ndOn(k)?0:1});return false},
+  ndAuto:d=>{ndSet({ts:d.v==='1'?'':ndHM(Math.min(1320,Math.max(480,ndHour(new Date().getDay())-60)))});return false},
+  ndTest:async()=>{try{toast(await sbRpc('push_test',{})?'Inviata: arriva tra pochi secondi':'Aspetta qualche secondo e riprova')}catch(e){toast('Non riesco a inviarla, riprova')}return false},
   alert:()=>{write('settings',{...goals(),alert:goals().alert===false});themes();return false},
   exportData:()=>{exportData();return false},
   claim:d=>{if(demoIds().length){toast('Con i dati di prova non puoi riscattare');return false}const c=[...chal(),...dchal()].find(x=>x.id===d.v);if(!c||!c.ok||c.got)return false;const k=c.k,g=goals();write('settings',{...g,bonus:(g.bonus||0)+c.xp,claims:{...(g.claims||{}),[k]:[...(g.claims?.[k]||[]),c.id]}});toast('+'+c.xp+' XP');if(sheetKind==='chal'){const y=$('#sheet').scrollTop;setTimeout(()=>{chalPage();$('#sheet').scrollTop=y},0)}return true},
@@ -2913,10 +3039,15 @@ addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchEnd);
 function mtHeal(){const mt=goals().mt;if(!mt||demoIds().length)return;const bad=Object.keys(mt).filter(n=>{if(mt[n]!=='d'||!isM(n)||SIDE.test(n))return false;const mx=l=>Math.max(0,...l.flatMap(e=>e.sets.map(s=>+s.kg||0))),L=exLog(n),v=mx(L.filter(e=>!e.mt)),d=mx(L.filter(e=>e.mt==='d'));return d>0&&v>d*1.1});
   if(bad.length)write('settings',{...goals(),mt:{...mt,...Object.fromEntries(bad.map(n=>[n,'p']))}})}
 mtHeal();if(LS.get('ferro.rkv',0)<2){if(all('workout').length&&!demoIds().length)ntLog('Rank ricalibrati: ora conta la media dei tuoi 3 esercizi migliori, e cavi e macchinari hanno soglie più giuste. Il rank può essere sceso, i tuoi carichi no.','▲');LS.set('ferro.rkv',2)}
-applyEco();wake();render();if(onbDue())onb();else if(goals().greet!==false)welcome();connect();
+if(PUSH_OK&&!ndG().on&&!LS.get('ferro.ndn',0)&&all('workout').length&&!demoIds().length){ntLog('Novità: fino a quattro notifiche al giorno, con la scheda di oggi, il rank più vicino e le novità degli amici. Tocca per attivarle.','✦','nd');LS.set('ferro.ndn',1)}
+const ndQ=new URLSearchParams(location.search).get('n');if(ndQ)history.replaceState(null,'',location.pathname+location.hash);
+applyEco();wake();render();if(onbDue())onb();else if(ndQ)ndGo(ndQ);else if(goals().greet!==false)welcome();connect();
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.nd)ndGo(e.data.nd)});
+setTimeout(ndSub,5000);ndSoon(8000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ndT)ndSend()}else ndSoon()});
 syKick(1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-syTry>20000){syTry=Date.now();syKick(300);frFdQuiet()}});
-addEventListener('online',()=>syKick(500));
+addEventListener('online',()=>{syKick(500);ndSoon()});
 // sincronizza ogni 90 s se stai usando l'app, ogni 6 min se è ferma
 setInterval(()=>{if(document.visibilityState!=='visible')return;syTick++;if(Date.now()-lastAct<3e5||syTick%4===0){syKick(0);frFdQuiet()}},90000);
 setTimeout(frFdQuiet,3000);
