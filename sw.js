@@ -1,5 +1,5 @@
 // Rete prima, copia salvata se sei offline
-const CACHE='ferro-v17';
+const CACHE='ferro-v18';
 const FILES=['./','index.html','stile.css','app.js','movimenti.js','atleta3.bin','manifest.webmanifest','manubrio-180.png','manubrio-192.png','manubrio-512.png','badge-96.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
 // Cancella le cache delle versioni precedenti

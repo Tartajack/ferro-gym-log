@@ -294,6 +294,8 @@ async function ndSub(){
   if(!PUSH_OK||!sbS||!(ndG().on||goals().push)||Notification.permission!=='granted'||demoIds().length)return;
   try{const s=await (await navigator.serviceWorker.ready).pushManager.getSubscription(),e=LS.get('ferro.pse','');
     if(!s)return await pushEnable();if(e&&e!==s.endpoint)await sbRpc('push_save',{p_sub:s.toJSON()});LS.set('ferro.pse',s.endpoint)}catch(e){}}
+// invito nella Home: solo a chi puo' riceverle e non ha ancora scelto
+const ndAsk=()=>PUSH_OK&&!!sbS&&!goals().ntf&&Notification.permission!=='denied'&&all('workout').length>0&&!demoIds().length&&Date.now()>LS.get('ferro.nds',0);
 function ndPage(){
   const G=ndG(),on=!!G.on,here=PUSH_OK&&Notification.permission==='granted',au=ndHM(Math.max(480,ndHour(new Date().getDay())-60));
   const tm=(k,v)=>`<label class="row sp ndt"><span class="sub">Orario</span><input type="time" min="08:00" max="22:00" value="${v}" data-nd="${k}"></label>`;
@@ -1715,6 +1717,7 @@ function home(){
   ${/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&window.top===window?'<div class="card" style="margin:0 0 8px"><b>Usala a tutto schermo</b><div class="sub">In Safari tocca Condividi, poi “Aggiungi alla schermata Home”.</div></div>':''}
   <div class="hbar"><span>${hDate(Date.now())}</span>${hh('not')?ntBell():''}${COG}</div>
   ${bkDue(w)?`<div class="card" style="margin:0 0 12px"><h3>Fai un backup</h3><p class="sub">I tuoi allenamenti stanno solo su questo dispositivo. Ultimo backup: ${LS.get('ferro.bk',0)?ago(LS.get('ferro.bk',0))+(ago(LS.get('ferro.bk',0))===1?' giorno fa':' giorni fa'):'mai'}.</p><div class="row" style="margin-top:10px"><button data-a="exportData">Esporta ora</button><button class="ghost" data-a="bkLater">Più tardi</button></div></div>`:''}
+  ${ndAsk()?`<div class="card" style="margin:0 0 12px"><h3>Attiva le notifiche</h3><p class="sub">Al massimo quattro al giorno: la scheda di oggi, il rank più vicino, gli amici che ti superano e la tua serie di settimane.</p><div class="row" style="margin-top:10px"><button data-a="ndAll">Attiva</button><button class="ghost" data-a="ndNo">Non ora</button></div></div>`:''}
   ${hh('str')?streakChip():''}
   ${hh('oggi')?todayCard():''}
   ${hh('rank')?`<div class="player" data-a="xp" role="button" tabindex="0" style="margin-top:18px">${crest(o,'emblem')}<h2 style="--c:${o?o.color:'var(--mute)'};color:${o?rkInk(o.color):'var(--mute)'}">${o?o.name+' '+o.div:'Senza rank'}</h2><div class="sub">${o?`${HERO_ON?HERO[o.i][0]+', rank':'Rank'} medio di ${o.count} ${o.count===1?'muscolo':'muscoli'}`:'Registra un esercizio di riferimento per entrare in classifica'}</div></div>
@@ -2633,9 +2636,10 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   ndPage:()=>{ndPage();$('#sheet').scrollTop=0;return false},
   ndAll:async()=>{
     if(ndG().on&&PUSH_OK&&Notification.permission==='granted'){ndSet({on:0});await ndSend();if(!goals().push)pushOff();return false}
-    try{toast('Attivo le notifiche…');await pushEnable();const G=ndG();ndSet({on:1,...(NDK.every(x=>G[x[0]]===0)?{m:1,s:1,a:1,e:1}:{})});toast('Notifiche della giornata attive')}
-    catch(e){toast(typeof e==='string'?e:'Non riesco ad attivare le notifiche')}
+    try{toast('Attivo le notifiche…');await pushEnable();const G=ndG();ndSet({on:1,...(NDK.every(x=>G[x[0]]===0)?{m:1,s:1,a:1,e:1}:{})});render();const t=await sbRpc('push_test',{}).catch(()=>false);toast(t?'Attivate: fra poco ne arriva una di prova':'Notifiche della giornata attive')}
+    catch(e){toast(typeof e==='string'?e:'Non riesco ad attivarle: '+String(e?.message||'riprova fra poco').slice(0,80))}
     return false},
+  ndNo:()=>{LS.set('ferro.nds',Date.now()+30*864e5);toast('Le trovi in Impostazioni, alla voce Allenamento')},
   ndK:d=>{const k=d.v,l=NDK.filter(x=>x[0]!==k&&ndOn(x[0])).length;if(ndOn(k)&&!l)return A.ndAll();ndSet({[k]:ndOn(k)?0:1});return false},
   ndAuto:d=>{ndSet({ts:d.v==='1'?'':ndHM(Math.min(1320,Math.max(480,ndHour(new Date().getDay())-60)))});return false},
   ndTest:async()=>{try{toast(await sbRpc('push_test',{})?'Inviata: arriva tra pochi secondi':'Aspetta qualche secondo e riprova')}catch(e){toast('Non riesco a inviarla, riprova')}return false},
