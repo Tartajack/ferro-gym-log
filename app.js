@@ -66,7 +66,27 @@ function openPMenu(el,key){
 const timed=e=>/\(secondi\)/i.test(e.name||'');
 const NOKG=new Set(['Nordic curl','Piegamenti','Piegamenti a diamante','Piegamenti declinati','Dip su panca','Rematore inverso','Pull-apart con elastico','Crunch inverso','Leg raise','Leg raise alla sbarra','Ab wheel','Mountain climber','Dead bug','Bicycle crunch','Glute bridge']);
 const nokg=e=>NOKG.has(e?.name),nk=e=>timed(e)||nokg(e);
-const muscle=e=>e.m??EX[e.name]??4;
+const muscle=e=>EX[e.name]??e.m??4;
+// ===== Muscoli coinvolti =====
+// Ogni esercizio conta per tutti i muscoli che usa, non solo per il principale. Fonte unica: l'attivazione della figura 3D (la stessa della scheda "Muscoli").
+// Livelli: 3 = lavora in pieno, 2 = aiuta, 1 = aiuta poco (presa, stabilita'). SXS = quante serie valgono, SXK = quanta parte del carico conta nel rank.
+const SXG={pec:[0,1],pecA:[0,0],trapA:[1,0],trap:[1,1],lat:[1,2],ere:[1,3],delA:[2,0],delL:[2,1],delP:[2,2],bic:[3,0],bra:[3,0],tri:[3,1],brr:[3,2],flx:[3,2],ext:[3,2],abs:[4,0],obl:[4,1],qua:[5,0],quR:[5,0],ham:[5,1],add:[5,1],glu:[5,2],glM:[5,2],gas:[5,3],sol:[5,3]},SXS=[0,.25,.5,1],SXK=[0,.45,.6,.85];
+let sxM=null;
+function SX(){
+  if(sxM)return sxM;const M={};
+  for(const n in EX){const g=EX[n],P={};if(g===6)continue;
+    const add=(k,l)=>{const q=SXG[k];if(!q)return;const id=q[0]+':'+q[1];P[id]=Math.max(P[id]||0,l)};
+    const m=MVU.def(n)?.m||{};for(const k in m){const q=SXG[k];if(q)add(k,q[0]!==g&&(g===4||g===3&&k==='delP')?1:m[k]>.8?3:2)}
+    // presa e addome non sono nella figura
+    if(/^(trazioni|chin-up|lat machine|pulley|low row|row machine|rematore|seal|meadows|pendlay|t-bar|landmine row|stacco|dead hang|leg raise alla|ginocchia alla|power clean|tirate)/i.test(n))add('flx',1);
+    if(/^(squat$|front squat|zercher|goblet|stacco|military|push press|thruster|power clean|trazioni$|chin-up|affondi|bulgarian|step-up|reverse lunge|piegamenti|farmer)/i.test(n))add('abs',1);
+    const G={};for(const id in P){const [a,b]=id.split(':').map(Number);if(a!==g)G[a]=Math.max(G[a]||0,P[id]);
+      const w=PW[a]?.[b];if(w&&w[n]===undefined)w[n]=a===g&&P[id]===3?.95:Math.sqrt(SXK[P[id]])}
+    M[n]=G}
+  return sxM=M}
+// [muscolo, quota di serie] di un esercizio: il principale vale 1
+const mShare=e=>{const g=muscle(e),G=SX()[e.name];return [[g,1],...(G?Object.entries(G).map(([m,l])=>[+m,SXS[l]]):[])]};
+const mHalf=x=>fmt(Math.round(x*2)/2);
 const e1rm=s=>s.kg>0?s.kg*(1+(s.reps-1)/30):0;
 const score=(e,s)=>muscle(e)===6?s.kg:(e1rm(s)||s.reps);
 // serie salvate raggruppate per esercizio, ricostruite solo quando cambiano i dati
@@ -248,7 +268,7 @@ function ndDay(i){
     else{
       const L=[],r=ndRank(names);if(r)L.push([r.h,r.b]);
       for(const e of X){const t=nextTarget(e);if(t){L.push([`Tra poco ${nm}`,`${e.name}: oggi prova ${t.kg?fmt(t.kg)+' kg × '+t.reps:t.reps+' ripetizioni'}.`]);break}}
-      const lm={};W.forEach(w=>w.ex.forEach(e=>lm[muscle(e)]=ago(w.date)+i));const z=[0,1,2,3,4,5].filter(m=>lm[m]>=9&&lm[m]<=45).sort((a,b)=>lm[b]-lm[a])[0];
+      const lm={};W.forEach(w=>w.ex.forEach(e=>mShare(e).forEach(([m,q])=>{if(q>=.5)lm[m]=ago(w.date)+i})));const z=[0,1,2,3,4,5].filter(m=>lm[m]>=9&&lm[m]<=45).sort((a,b)=>lm[b]-lm[a])[0];
       if(z!=null)L.push([`Non alleni ${NDM[z][0]} da ${lm[z]} giorni`,p.ms?.includes(z)?`Oggi con ${nm} recuperi.`:`Aggiungi un esercizio a ${nm}.`]);
       x=L.length?L[alt%L.length]:[`Tra poco ${nm}`,'Prepara la borsa: oggi è giorno di allenamento.']}
     out.push(['s',ndG().ts?ndMin(ndG().ts):hr-60,...x,'al'])}
@@ -471,9 +491,9 @@ function crest(r,cls='crest',style){
 }
 function trend(){
   const seen={},ch={};
-  all('workout').forEach(w=>w.ex.forEach(e=>{const v=Math.max(...e.sets.map(s=>score(e,s))),k=exLab(e),p=seen[k];seen[k]={v,m:muscle(e),p:p?.v}}));
-  Object.values(seen).forEach(x=>{if(x.p>0)(ch[x.m]??=[]).push((x.v-x.p)/x.p*100)});
-  return Object.fromEntries(Object.entries(ch).map(([m,a])=>[m,a.reduce((x,y)=>x+y,0)/a.length]));
+  all('workout').forEach(w=>w.ex.forEach(e=>{const v=Math.max(...e.sets.map(s=>score(e,s))),k=exLab(e),p=seen[k];seen[k]={v,e,p:p?.v}}));
+  Object.values(seen).forEach(x=>{if(x.p>0)mShare(x.e).forEach(([m,q])=>(ch[m]??=[]).push([(x.v-x.p)/x.p*100,q]))});
+  return Object.fromEntries(Object.entries(ch).map(([m,a])=>[m,a.reduce((x,y)=>x+y[0]*y[1],0)/a.reduce((x,y)=>x+y[1],0)]));
 }
 const rkInk=c=>/^light/.test(getComputedStyle(document.documentElement).colorScheme)?`color-mix(in srgb,${c} 62%,#000)`:`color-mix(in srgb,${c} 66%,#fff)`;
 const RANKS=[['Recluta','#8a6d4a'],['Bronzo','#c27a3a'],['Argento','#9ba8ba'],['Oro','#e3a51c'],['Platino','#2fa9b2'],['Diamante','#3d72e6'],['Master','#9b4de3'],['Predatore','#e24329']];
@@ -531,16 +551,24 @@ function grade(name){const v=rkVal(name);return v?gradeAt(name,v):null}
 // (di poco se il migliore e' un esercizio base con i pesi liberi, di piu' se e' un macchinario). Fare un esercizio in piu' non fa mai scendere.
 const RKW=[.5,.3,.2],gStep=g=>Math.min(25,g.step+(g.step<25?Math.min(.999,Math.max(0,g.pct/100)):0));
 function rkMix(L){
-  if(!L.length)return 0;const s=L.slice().sort((a,b)=>b.s-a.s),D=RKL.has(s[0].n)?2:6,f=s[0].s-D,b=s.find(x=>RKL.has(x.n));
+  if(!L.length)return 0;const s=L.slice().sort((a,b)=>b.s-a.s||!!a.sec-!!b.sec),base=x=>!x.sec&&RKL.has(x.n),D=base(s[0])?2:6,f=s[0].s-D,b=s.find(base);
   return Math.max(0,RKW[0]*s[0].s+RKW[1]*Math.max(f,s[1]?.s??-9)+RKW[2]*Math.max(f,s[2]?.s??-9),b?b.s-1:0)}
 const valAt=(n,st)=>{const c=cuts(n);if(st>=24)return c[6]+(c[7]-c[6])*Math.min(1,st-24);const i=Math.floor(st/4);return c[i]+(c[i+1]-c[i])*(st-i*4)/4};
+// gli esercizi che un muscolo lo usano solo in parte confermano il rank ma non superano mai il migliore fra quelli diretti
+const secCap=L=>{const d=Math.max(-1,...L.filter(x=>!x.sec).map(x=>x.s));return d<0?L:L.map(x=>x.sec&&x.s>d?{...x,s:d}:x)};
+// un primo esercizio diretto ancora debole non toglie quello che gli altri avevano gia' dimostrato
+const rkSum=L=>Math.max(rkMix(secCap(L)),rkMix(L.filter(x=>x.sec)));
+function gradesOf(m,val=rkVal){
+  const G=LIFTS[m].map(n=>{const v=val(n);return v?gradeAt(n,v):null}).filter(Boolean);if(m===6)return G;
+  const X=SX();for(const n in X){const l=X[n][m];if(!l||!STD[n]||LIFTS[m].includes(n))continue;const v=val(n);if(v){const g=gradeAt(n,v*SXK[l],SXK[l]);G.push({...g,sec:SXK[l],v0:v})}}
+  return G}
 function mRank(G,m){
   if(!G.length)return null;
   if(m===6)return G.slice().sort((a,b)=>b.step-a.step)[0];
-  const L=G.map(g=>({n:g.name,g,s:Math.max(0,gStep(g)-(RKM.has(g.name)?6:0))})).sort((a,b)=>b.s-a.s),S=rkMix(L),step=Math.min(25,Math.floor(S+1e-6)),t=tierOfStep(step),B=L.slice(0,3).find(x=>!RKM.has(x.n))||L[0],[nm,color]=RANKS[t.i];
-  return {i:t.i,div:t.i>5?'':DIV[t.d],color,name:B.n,full:nm+(t.i>5?'':' '+DIV[t.d]),step,pct:step===25?100:Math.max(0,Math.min(100,(S-step)*100)),v:B.g.v,top:L.slice(0,3),few:Math.max(0,3-L.length),
+  const L0=G.map(g=>({n:g.name,g,sec:g.sec,s:Math.max(0,gStep(g)-(RKM.has(g.name)?6:0))})),L=secCap(L0).sort((a,b)=>b.s-a.s||!!a.sec-!!b.sec),S=rkSum(L0),step=Math.min(25,Math.floor(S+1e-6)),t=tierOfStep(step),dir=L.filter(x=>!x.sec),B=(dir.length?dir:L).slice(0,3).find(x=>!RKM.has(x.n))||(dir[0]||L[0]),R0=L0.filter(x=>x.g!==B.g),[nm,color]=RANKS[t.i];
+  return {i:t.i,div:t.i>5?'':DIV[t.d],color,name:B.n,full:nm+(t.i>5?'':' '+DIV[t.d]),step,pct:step===25?100:Math.max(0,Math.min(100,(S-step)*100)),v:B.g.v0||B.g.v,ind:!dir.length,top:L.slice(0,3),few:Math.max(0,3-L.length),
     // quanto serve nell'esercizio migliore per far salire di una divisione il muscolo
-    get next(){if(step===25)return 'Grado massimo';const pen=RKM.has(B.n)?6:0,up=x=>rkMix([{n:B.n,s:x},...L.filter(x=>x!==B)]);let lo=B.s,hi=25-pen;if(up(hi)<step+1-1e-6)return 'per salire serve anche un altro esercizio';for(let k=0;k<22;k++){const q=(lo+hi)/2;up(q)>=step+1?hi=q:lo=q}return kgNext(B.n,valAt(B.n,hi+pen))}}}
+    get next(){if(step===25)return 'Grado massimo';const pen=RKM.has(B.n)?6:0,up=x=>rkSum([{n:B.n,sec:B.sec,s:x},...R0]);let lo=B.s,hi=25-pen;if(up(hi)<step+1-1e-6)return 'per salire serve anche un altro esercizio';for(let k=0;k<22;k++){const q=(lo+hi)/2;up(q)>=step+1?hi=q:lo=q}return kgNext(B.n,valAt(B.n,hi+pen)/(B.sec||1))}}}
 // soglia in parole; con i dischi separati i kg sono di un solo lato
 const kgNext=(name,t)=>{const f=rkArm({name,mt:mtR(name)});return SPD.has(name)?`prossimo a ${(Math.ceil(t*10)/10).toFixed(1)} km/h`:DUR.has(name)?`prossimo a ${Math.ceil(t)} minuti`:name==='Trazioni'||name==='Trazioni assistite'||REPS.has(name)?`prossimo a ${Math.ceil(t-1e-6)} ${/secondi/.test(name)?'secondi':'ripetizioni'}`:`prossimo a ${fmt(Math.ceil(t*bodyKg()/f*2-1e-6)/2)} kg${f>1?' per lato':''} di 1RM`};
 function gradeAt(name,v,k=1){
@@ -551,7 +579,9 @@ function gradeAt(name,v,k=1){
   const size=(c[i+1]-c[i])/4,d=Math.min(3,Math.floor((v-c[i])/size));
   return {i,v,name,color,div:DIV[d],full:rname+' '+DIV[d],pct:(v-c[i]-size*d)/size*100,next:kgTo(c[i]+size*(d+1)),step:i*4+d};
 }
-const rankOf=m=>mRank(LIFTS[m].map(grade).filter(Boolean),m);
+const rankOf=m=>mRank(gradesOf(m),m);
+// media generale: i muscoli mai allenati direttamente hanno un rank indicativo e non la abbassano
+const stepsD=()=>{const r=MUS.map((_,m)=>rankOf(m)),d=r.filter(x=>x&&!x.ind);return (d.length?d:r.filter(Boolean)).map(x=>x.step)};
 const steps=()=>MUS.map((_,m)=>rankOf(m)?.step??-1);
 // Effetti a schermo quando sali di rank (visibili in qualunque schermata)
 let RK=LS.get('ferro.rk',null),rkT=0,rkQ=[],rkBusy=false,fxTestN=0;
@@ -560,7 +590,7 @@ const rkSoon=()=>{if(!rkT)rkT=setTimeout(rkCheck,500)};
 function rkCheck(){
   rkT=0;
   if(demoIds().length)return;
-  const s=steps(),st=s.filter(v=>v>=0),os=st.length?Math.floor(st.reduce((a,b)=>a+b,0)/st.length):-1,cur={m:s,o:os};
+  const s=steps(),st=stepsD(),os=st.length?Math.floor(st.reduce((a,b)=>a+b,0)/st.length):-1,cur={m:s,o:os};
   if(!RK||!Array.isArray(RK.m)){RK=cur;LS.set('ferro.rk',RK);return}
   const lastW=Math.max(0,...all('workout').map(w=>+w.date||0)),fresh=!!draft||Date.now()-lastW<12*36e5,ev=[];
   if(fresh){
@@ -734,6 +764,7 @@ const PW={
  {'Hip thrust':1,'Power clean':.8,'Hip thrust monolaterale':1,'Glute bridge':1,'Kickback glutei':1,'Pull through ai cavi':1,'Stacco rumeno':.85,'Stacco rumeno con manubri':.85,'Stacco sumo':.85,'Bulgarian split squat':.85,'Affondi':.85,'Affondi camminati':.85,'Step-up':.85,'Reverse lunge col bilanciere':.85,'Zercher squat':.8,'Squat':.8,'Good morning':.8,'Stacco da terra':.8,'Abductor machine':.8,'Leg press':.7,'Front squat':.7,'Hack squat':.7,'Pendulum squat':.7},
  {'Calf raise':1,'Calf raise monolaterale':1,'Calf seduto':1,'Calf raise alla leg press':1}]};
 function anatomy(m){
+  SX();
   const F=FRONT,B=BACK,fp=m=>F.filter(x=>x[0]===m).map(x=>x[1]);
   const R={
   0:{box:{F:[24,25,52,40]},parts:[
@@ -769,7 +800,7 @@ function anatomy(m){
   return R;
 }
 const fascOn=()=>goals().fasc!==false;
-const partRank=(p,m)=>{const w=p[5]||Object.fromEntries(p[4].map(n=>[n,1]));return Object.entries(w).filter(([n])=>STD[n]&&(m==null||LIFTS[m].includes(n))).map(([n,k])=>{const v=rkVal(n);if(!v)return null;const r=gradeAt(n,v*k,k);r.k=k;return r}).filter(Boolean).sort((a,b)=>b.step-a.step)[0]||null};
+const partRank=(p,m)=>{const w=p[5]||Object.fromEntries(p[4].map(n=>[n,1]));return Object.entries(w).filter(([n])=>STD[n]).map(([n,k])=>{const v=rkVal(n);if(!v)return null;const r=gradeAt(n,v*k,k);r.k=k;return r}).filter(Boolean).sort((a,b)=>b.step-a.step)[0]||null};
 function partCols(m){const a=anatomy(m),low=a.parts.filter(q=>q[4].length).map(q=>partRank(q,m)).filter(Boolean).sort((x,y)=>x.step-y.step)[0];return a.parts.map(p=>{const g=partRank(p,m)||(p[4].length||!low?null:low);return g?g.color:null})}
 const B3P=(g,n)=>{n=n.toLowerCase();
   if(g===0)return /clavicular/.test(n)?1:/sternocostal/.test(n)?2:/abdominal/.test(n)?3:0;
@@ -821,7 +852,7 @@ function wkCard(){
   const c=sm(cur),p=sm(prev),goal=goals().weekly||4;
   if(!cur.length)return `<div class="card"><h3>Questa settimana</h3><p class="sub">Nessun allenamento ancora da lunedì. Obiettivo: ${goal} a settimana.</p></div>`;
   const dl=(a,b)=>b>0?(a>=b?'▲ +':'▼ −')+Math.abs(Math.round((a-b)/b*100))+'%':'';
-  const cnt=[0,0,0,0,0,0];cur.forEach(w=>w.ex.forEach(e=>{const m=muscle(e);if(m<6)cnt[m]+=e.sets.length}));
+  const cnt=[0,0,0,0,0,0];cur.forEach(w=>w.ex.forEach(e=>mShare(e).forEach(([m,q])=>{if(m<6)cnt[m]+=e.sets.length*q})));
   const miss=cnt.map((n,m)=>n?null:MUS[m]).filter(Boolean),prs=prList().filter(r=>r.date>=m0),pn=[...new Set(prs.map(r=>r.name))];
   const T=[[cur.length+'/'+goal,'allenamenti'],[c.s,'serie'],[fmt(Math.round(c.v)),'kg sollevati'],[c.t,'minuti']];
   const vd=dl(c.v,p.v);
@@ -879,7 +910,7 @@ function musclePage(m){
   sheet(`<div class="row sp"><button class="ghost" data-a="close">‹ Indietro</button></div>
   <div class="row sp"><div><h1>${MUS[m]}</h1><p class="sub">${r?`${r.full}<br>${esc(r.name)}, ${r.next}`:'Ancora non valutato'}</p></div>${crest(r)}</div>
   <div class="zoom">${Object.keys(a.box).map(view).join('')}</div>
-  ${r&&r.top?`<h2>Come nasce il rank</h2><div class="card rkt">${[0,1,2].map(k=>{const x=r.top[k];return `<div class="row sp"${x?` data-hold="${esc(x.n)}"`:''}><span style="min-width:0"><b>${x?esc(x.n):'Da fare'}</b><br><span class="sub">${x?esc(x.g.full)+(RKM.has(x.n)?' · tocca solo una parte, conta meno':''):'Un altro esercizio conferma il rank'}</span></span><b class="num">${RKW[k]*100}%</b></div>`}).join('')}<p class="sub">Media dei tuoi 3 esercizi migliori.${r.few?` ${r.few===1?'Ne manca uno':'Ne mancano '+r.few}: finché non ${r.few===1?'lo':'li'} fai, il rank resta un po’ più basso.`:''}</p></div>`:''}
+  ${r&&r.top?`<h2>Come nasce il rank</h2><div class="card rkt">${[0,1,2].map(k=>{const x=r.top[k];return `<div class="row sp"${x?` data-hold="${esc(x.n)}"`:''}><span style="min-width:0"><b>${x?esc(x.n):'Da fare'}</b><br><span class="sub">${x?esc(x.g.full)+(x.sec?` · qui aiuta: conta il ${Math.round(x.sec*100)}%`:RKM.has(x.n)?' · tocca solo una parte, conta meno':''):'Un altro esercizio conferma il rank'}</span></span><b class="num">${RKW[k]*100}%</b></div>`}).join('')}<p class="sub">${r.ind?'Rank indicativo: finora hai usato questo muscolo solo con esercizi per altri muscoli. Non entra nel rank medio.':'Media dei tuoi 3 esercizi migliori, compresi quelli per altri muscoli che usano anche questo.'}${r.few?` ${r.few===1?'Ne manca uno':'Ne mancano '+r.few}: finché non ${r.few===1?'lo':'li'} fai, il rank resta un po’ più basso.`:''}</p></div>`:''}
   <h2>Le parti del muscolo</h2>${a.parts.map((p,i)=>{const g=pr(p);return `<div class="part" data-a="part" data-v="${m}:${i}" role="button" tabindex="0" style="cursor:pointer"><span class="dot" style="background:${g?g.color:'var(--mute)'}">${i+1}</span><div><b>${p[0]}</b><div class="sub">${g?(g.inh?'Senza standard affidabile: rank pari al più basso attivo del gruppo':`${g.name}${g.k<1?' (conta il '+Math.round(g.k*100)+'%)':''}, ${g.next}`):p[4].length?'Registra: '+p[4].slice(0,3).join(', '):'Nessuno standard affidabile'}</div>${g?`<div class="bar"><i style="width:${g.pct}%;background:${g.color}"></i></div>`:''}</div>${g?`<div style="flex:none;text-align:center">${crest(g)}</div>`:''}</div>`}).join('')}
   <h2>I tuoi massimali</h2><div class="card">${rec.map(([n,o])=>`<div class="max"><div style="min-width:0"><b>${esc(n)}</b><div class="sub">${o.unit==='kg'?`Migliore: ${fmt(o.x.kg)} kg × ${o.x.reps}, `:''}${day(o.date)}</div></div><div style="text-align:right;white-space:nowrap"><b class="num" style="font-size:20px;color:var(--acc)">${fmt(o.v)} ${o.unit}</b><div class="sub">${o.unit==='kg'?'1RM stimato':'massimo'}</div></div></div>`).join('')||'<p class="sub">Ancora nessun esercizio registrato per questo muscolo.</p>'}</div>
   <p class="sub" style="margin-top:14px">Ogni parte prende il rank dal suo esercizio migliore, il muscolo dalla media dei migliori tre: per questo può essere più basso. Gli esercizi che la coinvolgono solo in parte contano con un peso ridotto (per esempio la panca piana vale l'85% per il petto alto). È un'indicazione, non una misura del singolo fascio.</p>`,'muscle');
@@ -888,7 +919,7 @@ function musclePage(m){
 function partSheet(m,i){
   const a=anatomy(m),p=a.parts[i];if(!p)return;
   const w=p[5]||Object.fromEntries(p[4].map(n=>[n,1])),g=partRank(p,m),
-  L=Object.entries(w).filter(([n])=>STD[n]&&LIFTS[m].includes(n)).sort((x,y)=>y[1]-x[1]);
+  L=Object.entries(w).filter(([n])=>STD[n]&&(LIFTS[m].includes(n)||rkVal(n))).sort((x,y)=>y[1]-x[1]);
   const rows=L.map(([n,k])=>{const v=rkVal(n),r=v?gradeAt(n,v*k,k):null,o=lastOf(n),
     info=r?`${r.full}, ${r.next}`:'Non l’hai ancora fatto',
     last=o?`Ultimo: ${nk(o.e)||!(+o.s.kg>0)?(+o.s.reps+(timed(o.e)?' s':' rip')):(fmt(+o.s.kg)+' kg × '+o.s.reps)} · ${when(ago(o.date))}`:'';
@@ -1265,7 +1296,7 @@ const exPl=()=>{const b=$(exH+' #exPlay');if(b){b.textContent=exC.paused?'▶':'
 const EXTIPS={"Calf raise alla leg press":["Appoggia solo la parte anteriore dei piedi sul bordo basso della pedana","Ginocchia quasi tese ma mai bloccate, muovi solo le caviglie","Scendi fino allo stretching, poi spingi e fai una pausa; tieni le sicure inserite se la macchina lo permette"],"Pendulum squat":["Schiena e spalle ben appoggiate, piedi a metà pedana","Scendi in profondità con le ginocchia in linea con le punte","Spingi con tutto il piede senza bloccare di colpo le ginocchia in alto"],"Pushdown presa inversa":["Palmi verso l’alto, polsi dritti","Gomiti fermi lungo i fianchi","Distendi del tutto e risali lentamente, con un carico più leggero del pushdown classico"],"Thruster":["Bilanciere sulle spalle davanti, gomiti alti, piedi larghi come le spalle","Scendi in accosciata tenendo il busto dritto","Risali con forza e usa la spinta per portare il bilanciere sopra la testa"],"Zercher squat":["Bilanciere nell’incavo dei gomiti, stretto al petto","Scendi tra le ginocchia tenendo schiena dritta e addome contratto","Spingi con tutto il piede e risali senza far cadere il busto in avanti"],"Reverse lunge col bilanciere":["Bilanciere sulla parte alta della schiena, busto dritto","Fai un passo indietro e scendi finché il ginocchio dietro sfiora terra","Spingi col piede davanti e torna in posizione"],"Curl alla macchina":["Regola il sedile: gomiti allineati al perno della macchina","Fletti le braccia senza staccare i gomiti dal cuscino","Scendi piano fino quasi a distenderle"],"Dip alla macchina":["Schiena allo schienale e spalle basse, gomiti vicini ai fianchi","Spingi le maniglie verso il basso fino a distendere le braccia","Risali piano senza sollevare le spalle"],"Lat machine presa neutra":["Impugna le maniglie con i palmi uno di fronte all’altro","Tira verso la parte alta del petto portando i gomiti ai fianchi","Risali piano fino a distendere le braccia"],"Lat machine presa inversa":["Palmi rivolti verso di te, mani larghe quanto le spalle","Porta la barra al petto tenendo i gomiti vicini ai fianchi","Risali piano fino a distendere le braccia, senza dondolare"],"Power clean":["Schiena dritta in partenza, bilanciere vicino alle tibie","Spingi con le gambe ed estendi le anche, poi ruota i gomiti sotto la barra","Ricevi il peso sulle spalle piegando le ginocchia; impara la tecnica con carichi leggeri"],"Ginocchia alla sbarra":["Appeso a braccia tese, spalle attive","Porta le ginocchia verso il petto arrotolando il bacino","Scendi controllando, senza oscillare"],"Spider curl":["Petto ben appoggiato alla panca inclinata, braccia a penzoloni","Gomiti fermi: si muovono solo gli avambracci","Scendi piano fino a distendere quasi del tutto"],"Landmine press":["Addome e glutei contratti, non inarcare la schiena","Spingi in avanti e in alto seguendo l’arco del bilanciere","Conta il peso dei dischi più il bilanciere"],"Affondi camminati":["Passo lungo, ginocchio posteriore quasi a terra","Busto dritto e ginocchio anteriore in linea col piede","Spingi col piede davanti per fare il passo successivo"],"Nordic curl":["Corpo dritto dalle ginocchia alla testa: non piegare le anche","Scendi piano, frenando con i femorali il più a lungo possibile","Caviglie ben bloccate e ginocchia su un cuscino"],"Panca piana":["Scapole indietro e in basso, schiena leggermente arcuata","Gomiti a circa 45° dal busto, non aperti a 90°","Bilanciere sul petto basso, piedi ben piantati"],"Squat":["Ginocchia in linea con le punte dei piedi, non verso l’interno","Schiena neutra e petto alto per tutta la discesa","Scendi almeno fino alla parallela, spingi con tutto il piede"],"Stacco da terra":["Barra a contatto con le gambe per tutta la salita","Schiena neutra: non arrotondarla mai","Spingi il pavimento con le gambe, poi estendi le anche"],"Curl bilanciere":["Gomiti fermi ai lati del corpo","Niente slancio con la schiena","Scendi lentamente fino a braccia quasi stese"],"Piegamenti":["Corpo in linea retta da testa a talloni","Mani sotto le spalle, gomiti a 45°","Scendi finché il petto sfiora il pavimento"],"Trazioni":["Parti da braccia stese e scapole attive","Porta il mento sopra la sbarra senza dondolare","Scendi in controllo, non lasciarti cadere"],"Military press":["Glutei e addome contratti, schiena non inarcata","Barra in linea sopra la testa a fine spinta","Gomiti leggermente avanti alla barra in partenza"],"Rematore bilanciere":["Schiena piatta e busto inclinato di circa 45°","Tira la barra verso l’ombelico, gomiti vicini","Evita di tirare su col busto"],"Lat machine":["Petto in fuori, scapole giù e indietro","Tira la barra verso la parte alta del petto","Evita di piegarti indietro per aiutarti"],"Leg press":["Non staccare il bacino dallo schienale","Ginocchia in linea con i piedi, mai bloccate in alto","Scendi fino a circa 90° senza arrotondare la schiena"],"Leg extension":["Schiena appoggiata, ginocchio in linea con l’asse della macchina","Estendi senza scatto e fai una pausa in alto","Scendi lentamente, senza far battere i pesi"],"Leg curl sdraiato":["Bacino appoggiato alla panca, non sollevarlo","Porta il tallone verso i glutei senza scatti","Rilascia lentamente fino quasi a gamba stesa"],"Hip thrust":["Mento verso il petto, sguardo in avanti","Spingi con i talloni e contrai i glutei in alto","Non inarcare la zona lombare a fine salita"],"Affondi":["Busto dritto, ginocchio davanti in linea con la punta del piede","Passo abbastanza lungo da avere stinco quasi verticale","Scendi in controllo, spingi col tallone davanti"],"Calf raise":["Sali sulle punte più in alto che puoi","Pausa di un secondo in alto","Scendi lentamente fino a sentire lo stretching"],"Crunch":["Solleva solo le spalle, la zona lombare resta a terra","Non tirare il collo con le mani","Espira mentre sali"],"Leg raise alla sbarra":["Evita di dondolare: parti da fermo","Porta il bacino in avanti e in alto, non solo le gambe","Scendi lentamente senza perdere la tensione"],"Plank (secondi)":["Gomiti sotto le spalle, corpo in linea retta","Contrai glutei e addome, niente bacino basso o alto","Respira regolarmente, non trattenere il fiato"],"Dip":["Spalle lontane dalle orecchie, petto leggermente avanti","Scendi finché i gomiti sono a circa 90°","Evita di scendere troppo se senti fastidio alle spalle"],"Pushdown tricipiti":["Gomiti fermi lungo i fianchi","Estendi completamente senza usare le spalle","Risali lentamente senza alzare i gomiti"],"Pulley":["Schiena dritta, non oscillare con il busto","Porta le impugnature verso l’addome con gomiti vicini","Stringi le scapole a fine movimento"],"Stacco rumeno":["Ginocchia appena flesse e ferme","Porta il bacino indietro, barra vicina alle gambe","Scendi fino a sentire il tirare dei femorali, schiena piatta"],"Estensioni sopra la testa":["Gomiti rivolti in avanti, non aperti","Muovi solo gli avambracci","Controlla la discesa dietro la testa"],"Leg curl":["Schiena appoggiata e bacino fermo","Piega fino in fondo senza scatti","Torna lentamente alla posizione di partenza"],"Alzate frontali":["Braccia quasi stese, senza slancio","Sali fino all’altezza delle spalle","Non inarcare la schiena"],"Pulldown a braccia tese":["Braccia quasi stese per tutto il movimento","Porta la barra o la corda alle cosce con la schiena","Evita di piegare i gomiti"],"Face pull":["Tira verso il viso con i gomiti alti","Ruota le mani verso l’esterno a fine movimento","Peso leggero e movimento lento"],"Curl panca Scott":["Ascelle appoggiate al cuscino","Non stendere del tutto i gomiti in basso","Evita di sollevare il petto"],"Calf seduto":["Ginocchia a 90° con il peso sulle cosce","Sali sulle punte e fai una pausa in alto","Scendi lentamente fino allo stretching"],"Iperestensioni":["Sali fino a corpo in linea, senza inarcare","Contrai glutei e lombari","Scendi in controllo"],"Good morning":["Ginocchia leggermente flesse e ferme","Porta il bacino indietro con schiena piatta","Torna su spingendo le anche in avanti"],"Kickback glutei":["Busto stabile, non inarcare la schiena","Spingi il tallone indietro e contrai il gluteo","Torna lentamente senza oscillare"],"Scrollate bilanciere":["Alza le spalle verso le orecchie, non ruotarle","Pausa in alto, scendi lentamente","Braccia stese e testa ferma"],"Ab wheel":["Schiena leggermente arrotondata, mai incavata","Scendi solo fin dove controlli la posizione","Contrai addome e glutei per tornare"],"French press":["Gomiti fermi e puntati verso il soffitto","Muovi solo gli avambracci","Scendi dietro la testa in controllo"],"Pullover manubrio":["Braccia quasi stese, gomiti leggermente flessi","Scendi fino a sentire l’allungamento dei dorsali","Non inarcare la schiena"],"Alzate laterali":["Gomiti leggermente flessi, mani non più alte dei gomiti","Sali fino all’altezza delle spalle","Niente slancio con il busto"],"Tirate al mento":["Presa non troppo stretta (almeno larghezza spalle)","Gomiti sempre più alti delle mani","Sali fino al petto alto, senza forzare le spalle"],"Croci con manubri":["Gomiti leggermente flessi e fermi","Scendi finché senti l’allungamento del petto","Chiudi come per abbracciare un albero"],"Pec deck":["Schiena aderente allo schienale","Chiudi stringendo il petto, non spingere con le spalle","Torna lentamente senza far battere i pesi"],"Croci ai cavi":["Gomiti leggermente flessi e fermi","Incrocia le mani davanti al petto e stringi","Non staccare le spalle dall’asse del busto"],"Kickback tricipiti":["Braccio alto fermo, lungo il busto","Muovi solo l’avambraccio","Estendi completamente e contrai il tricipite"],"Pallof press":["Anca e spalle ferme: non ruotare","Spingi le mani avanti e resisti al cavo","Respira regolarmente"],"Woodchopper ai cavi":["Ruota il busto, non solo le braccia","Braccia quasi stese durante il movimento","Piedi stabili e addome contratto"],"Russian twist":["Schiena dritta, busto inclinato indietro di circa 45°","Ruota il busto, non solo le braccia","Respira regolarmente e controlla il peso"],"Mountain climber":["Mani sotto le spalle, corpo in linea retta","Bacino basso e stabile","Ginocchia verso il petto con ritmo costante"],"Dead bug":["Zona lombare sempre a contatto con il pavimento","Muovi braccio e gamba opposti lentamente","Espira mentre allunghi"],"Hollow hold (secondi)":["Lombare incollata al pavimento","Braccia e gambe tese, spalle sollevate","Se perdi la posizione, piega leggermente le gambe"],"Wall sit (secondi)":["Schiena aderente al muro","Ginocchia a 90° sopra le caviglie","Peso sui talloni, respira"],"Dead hang (secondi)":["Spalle attive: non lasciarti “cadere” nelle spalle","Presa salda, corpo fermo","Scendi dalla sbarra con controllo"],"Corsa":["Appoggio sotto al corpo, passo breve e rapido","Busto leggermente inclinato in avanti","Respira in modo regolare"],"Cyclette":["Sella all’altezza dell’anca","Ginocchia in linea con i piedi","Pedala in modo fluido, senza dondolare"],"Vogatore":["Prima spingi con le gambe, poi tira con le braccia","Schiena dritta, non curvare a fine tirata","Torna: braccia, busto, poi gambe"],"Salto con la corda":["Salta poco: bastano pochi centimetri","Gomiti vicini ai fianchi, ruota i polsi","Atterra sulle punte con ginocchia morbide"],"Ellittica":["Postura eretta, non appoggiarti ai manubri","Spingi con tutto il piede, non solo la punta","Ritmo costante e respiro regolare"],"Nuoto":["Corpo allineato e testa in posizione neutra","Respira lateralmente, ruotando il busto","Bracciata lunga e gambe sciolte"],"Adductor machine":["Schiena appoggiata, non staccare il bacino","Chiudi lentamente e stringi i muscoli interni coscia","Torna in controllo, non lasciar andare i pesi"],"Abductor machine":["Schiena appoggiata, bacino fermo","Apri senza rimbalzi e stringi i glutei","Torna in controllo, non far battere i pesi"]};
 // figura grande con fasi e comandi: usata dalla guida e dal modellino che si apre tenendo premuto
 const exBody=n=>{const e=MVU.def(n),ph=e&&e.t.ph?e.t.ph.map(([l,a,b])=>[l,a*e.T/e.t.T,b*e.T/e.t.T]):0;return `<div class="exbig" id="exbig">${exIcon(n,true)}</div>${ph?`<div class="exph">${ph.map(([l,a,b])=>`<i data-p0="${a}" data-p1="${b}" style="flex:${(b-a).toFixed(2)}">${l}</i>`).join('')}</div>`:''}<div class="exctl"><button class="ghost" id="exPlay" data-a="exPlay" aria-label="Pausa">❚❚</button><input type="range" id="exScrub" min="0" max="${e?e.T:4}" step="0.02" value="0" aria-label="Posizione nel movimento"><div class="seg exrate">${[.25,.5,1].map(v=>`<button class="${v===1?'on':''}" data-a="exRate" data-v="${v}">${v}×</button>`).join('')}</div><button class="ghost" data-a="exFlip" aria-label="Gira la figura">⟲</button></div>`};
-const exMusc=n=>{const [mp,ms]=MVU.mus(n);return `<div class="chips exm">${mp.map(x=>`<span><i></i>${esc(x)}</span>`).join('')}${ms.map(x=>`<span><i class="b"></i>${esc(x)}</span>`).join('')}</div>`};
+const exMusc=n=>{const [mp,ms]=MVU.mus(n);return `<div class="chips exm">${mp.map(x=>`<span><i></i>${esc(x)}</span>`).join('')}${ms.map(x=>`<span><i class="b"></i>${esc(x)}</span>`).join('')}</div>${EX[n]<6?`<p class="sub" style="margin-top:10px">Ogni serie conta per: ${mShare({name:n}).sort((a,b)=>b[1]-a[1]).map(([m,q])=>`${MUS[m].toLowerCase()} ${q===1?'1':q===.5?'½':'¼'}`).join(', ')}.</p>`:''}`};
 const exTip=n=>EXTIPS[n]||EXTIPS[EXAL[n]||n],exTipL=t=>`<ul style="margin:8px 0 0;padding-left:20px;text-align:left">${t.map(x=>`<li style="margin:4px 0">${esc(x)}</li>`).join('')}</ul>`;
 function exView(n){
   const inv=Object.entries(EXAL).filter(([a,b])=>b===n&&!MVU.names().includes(a)).map(a=>a[0]),tip=exTip(n);
@@ -1475,7 +1506,7 @@ function muscles(count){
   const color=m=>rk?(rankOf(m)?.color||'var(--line)'):up?(t[m]==null?'var(--line)':t[m]>1?'#1fb574':t[m]<-1?'#ee4d5f':'#f2b01e'):(!count[m]?'var(--line)':count[m]<6?'#a9c4ff':count[m]<12?'#5b82f0':'#3438c9');
   const bs=B3.off?'var(--line)':b3Base(),key=rk?[...RANKS.map(r=>[r[1],r[0]]),[bs,'Ancora non valutato']]:up?[['#1fb574','Migliorato (oltre +1%)'],['#f2b01e','Stabile'],['#ee4d5f','In calo (oltre −1%)'],[bs,'Servono 2 allenamenti']]:[['#a9c4ff','1–5 serie'],['#5b82f0','6–11 serie'],['#3438c9','12 o più'],[bs,'Non allenato']];
   const list=up?Object.entries(t).filter(([m])=>m<6).map(([m,v])=>`${MUS[m]} ${v>0?'+':''}${fmt(v)}%`).join(', '):'';
-  return `<div class="card"><h3>I tuoi muscoli</h3><div class="seg icseg"><button class="${rk?'on':''}" data-a="map" data-v="rank"><span class="mti">${IC.trophy}</span><span>Rank</span></button><button class="${up?'on':''}" data-a="map" data-v="up"><span class="mti">${IC.trend}</span><span>Miglioramento</span></button><button class="${up||rk?'':'on'}" data-a="map" data-v="vol"><span class="mti">${IC.bars}</span><span>Serie</span></button></div><div class="sub mtn">${rk?'Il colore di ogni muscolo indica il suo rank':up?'Quanto è cresciuto ogni muscolo rispetto alle settimane prima':'Quante serie hai fatto questa settimana per ogni muscolo'}</div>${(B3.cols=[0,1,2,3,4,5].map(color),B3.pcols=rk&&fascOn()?[0,1,2,3,4,5].map(partCols):null,B3.labs=[0,1,2,3,4,5].map(m=>rk?(rankOf(m)?.full||'Ancora non valutato'):up?(t[m]==null?'Servono 2 allenamenti':`${t[m]>0?'+':''}${fmt(t[m])}%`):`${count[m]||0} serie questa settimana`),'')}<div id="b3" class="b3">${B3.gl&&!B3.off?'':body(color,B3.pcols)}</div><div class="b3ctl"><div id="b3info" class="b3info"></div><div class="seg"><button data-a="b3f">Fronte</button><button data-a="b3b">Retro</button></div><button class="switch" role="switch" aria-checked="${!B3.lock}" data-a="b3lock" style="width:100%"><span>Gesture sul modello<br><span class="sub">Ruota e ingrandisci col dito</span></span><i></i></button><div class="b3credit">Modello 3D: BodyParts3D © DBCLS, CC BY-SA 2.1 JP</div></div><div id="b2info" class="b3info b2">${b2Html(B3.sel)}</div><button class="switch" role="switch" aria-checked="${!B3.off}" data-a="b3off" style="width:100%;margin-top:8px"><span>Vista 3D<br><span class="sub">${B3.off?'Ora: sagoma 2D':'Spegni per la sagoma 2D'}</span></span><i></i></button><div class="legend">${key.map(([c,l])=>`<span><i style="background:${c};${c===bs?'box-shadow:inset 0 0 0 1px var(--line)':''}"></i>${l}</span>`).join('')}</div><p class="sub" style="text-align:center;margin-top:8px">${rk?'Dal più basso (Recluta) al più alto (Predatore)':up?(list||'Confronta le ultime due volte di ogni esercizio'):'Conta le serie da lunedì a oggi'}</p></div>${rk?ranks():''}`;
+  return `<div class="card"><h3>I tuoi muscoli</h3><div class="seg icseg"><button class="${rk?'on':''}" data-a="map" data-v="rank"><span class="mti">${IC.trophy}</span><span>Rank</span></button><button class="${up?'on':''}" data-a="map" data-v="up"><span class="mti">${IC.trend}</span><span>Miglioramento</span></button><button class="${up||rk?'':'on'}" data-a="map" data-v="vol"><span class="mti">${IC.bars}</span><span>Serie</span></button></div><div class="sub mtn">${rk?'Il colore di ogni muscolo indica il suo rank':up?'Quanto è cresciuto ogni muscolo rispetto alle settimane prima':'Quante serie hai fatto questa settimana per ogni muscolo'}</div>${(B3.cols=[0,1,2,3,4,5].map(color),B3.pcols=rk&&fascOn()?[0,1,2,3,4,5].map(partCols):null,B3.labs=[0,1,2,3,4,5].map(m=>rk?(rankOf(m)?.full||'Ancora non valutato'):up?(t[m]==null?'Servono 2 allenamenti':`${t[m]>0?'+':''}${fmt(t[m])}%`):`${mHalf(count[m]||0)} serie questa settimana`),'')}<div id="b3" class="b3">${B3.gl&&!B3.off?'':body(color,B3.pcols)}</div><div class="b3ctl"><div id="b3info" class="b3info"></div><div class="seg"><button data-a="b3f">Fronte</button><button data-a="b3b">Retro</button></div><button class="switch" role="switch" aria-checked="${!B3.lock}" data-a="b3lock" style="width:100%"><span>Gesture sul modello<br><span class="sub">Ruota e ingrandisci col dito</span></span><i></i></button><div class="b3credit">Modello 3D: BodyParts3D © DBCLS, CC BY-SA 2.1 JP</div></div><div id="b2info" class="b3info b2">${b2Html(B3.sel)}</div><button class="switch" role="switch" aria-checked="${!B3.off}" data-a="b3off" style="width:100%;margin-top:8px"><span>Vista 3D<br><span class="sub">${B3.off?'Ora: sagoma 2D':'Spegni per la sagoma 2D'}</span></span><i></i></button><div class="legend">${key.map(([c,l])=>`<span><i style="background:${c};${c===bs?'box-shadow:inset 0 0 0 1px var(--line)':''}"></i>${l}</span>`).join('')}</div><p class="sub" style="text-align:center;margin-top:8px">${rk?'Dal più basso (Recluta) al più alto (Predatore)':up?(list||'Confronta le ultime due volte di ogni esercizio'):'Conta le serie da lunedì a oggi'}</p></div>${rk?ranks():''}`;
 }
 function level(){
   const w=all('workout'),xp=w.reduce((a,x)=>a+50+x.ex.reduce((b,e)=>b+e.sets.length*10,0)+(x.prs||0)*50,0)+(goals().bonus||0);
@@ -1688,9 +1719,9 @@ function xpPage(){
   <p class="sub" style="margin-top:16px">Guadagni 50 XP per ogni allenamento, 10 per ogni serie e 50 per ogni record battuto. Il rank medio dell'emblema dipende invece dalla tua forza nei muscoli.</p>`,'xp');
   $('#sheet').scrollTop=0;
 }
-const weekSets=()=>{const c={};all('workout').filter(x=>x.date>=+monday(Date.now())).forEach(x=>x.ex.forEach(e=>c[muscle(e)]=(c[muscle(e)]||0)+e.sets.length));return c};
+const weekSets=()=>{const c={};all('workout').filter(x=>x.date>=+monday(Date.now())).forEach(x=>x.ex.forEach(e=>mShare(e).forEach(([m,q])=>c[m]=(c[m]||0)+e.sets.length*q)));return c};
 function overall(){
-  const st=steps().filter(v=>v>=0);if(!st.length)return null;
+  const st=stepsD();if(!st.length)return null;
   const {i,d}=tierOfStep(Math.floor(st.reduce((a,b)=>a+b,0)/st.length));
   return {i,color:RANKS[i][1],div:i>5?'':DIV[d],name:RANKS[i][0],count:st.length};
 }
@@ -1818,9 +1849,9 @@ function monthData(key){
   const [y,m]=key.split('-').map(Number),a=+new Date(y,m-1,1),b=+new Date(y,m,1),pa=+new Date(y,m-2,1),W=all('workout'),L=W.filter(w=>w.date>=a&&w.date<b),P=W.filter(w=>w.date>=pa&&w.date<a);
   const sum=l=>({n:l.length,v:l.reduce((t,w)=>t+vol(w),0),s:l.reduce((t,w)=>t+w.ex.reduce((k,e)=>k+e.sets.length,0),0),t:l.reduce((t,w)=>t+(+w.min||0),0),p:l.reduce((t,w)=>t+(+w.prs||0),0)});
   // rank con i soli allenamenti fino a una data
-  const bw=bodyKg(),at=t=>{const V={};for(const w of W){if(w.date>=t)break;for(const e of w.ex)if(STD[e.name]&&mtOf(e)===mtR(e.name))for(const s of e.sets)V[e.name]=Math.max(V[e.name]||0,rkSet(e,s,w.date,bw))}return MUS.map((_,k)=>mRank((LIFTS[k]||[]).map(n=>V[n]?gradeAt(n,V[n]):null).filter(Boolean),k))};
+  const bw=bodyKg(),at=t=>{const V={};for(const w of W){if(w.date>=t)break;for(const e of w.ex)if(STD[e.name]&&mtOf(e)===mtR(e.name))for(const s of e.sets)V[e.name]=Math.max(V[e.name]||0,rkSet(e,s,w.date,bw))}return MUS.map((_,k)=>mRank(gradesOf(k,n=>V[n]||0),k))};
   const r0=at(a),r1=at(b),up=MUS.map((n,k)=>r1[k]&&r1[k].step>(r0[k]?.step??-1)?{n,r:r1[k],nw:!r0[k]}:null).filter(Boolean);
-  const cnt=MUS.map((n,k)=>[n,L.reduce((t,w)=>t+w.ex.reduce((q,e)=>q+(muscle(e)===k?e.sets.length:0),0),0)]).sort((x,z)=>z[1]-x[1]),rec=new Map();
+  const cnt=MUS.map((n,k)=>[n,L.reduce((t,w)=>t+w.ex.reduce((q,e)=>q+e.sets.length*(mShare(e).find(x=>x[0]===k)?.[1]||0),0),0)]).sort((x,z)=>z[1]-x[1]),rec=new Map();
   prList().filter(r=>r.date>=a&&r.date<b).forEach(r=>{if(!rec.has(r.lab)||r.v>rec.get(r.lab).v)rec.set(r.lab,r)});
   return {key,t:wMonth(a),c:sum(L),p:sum(key===mKey(Date.now())?[]:P),up,top:cnt[0]&&cnt[0][1]?cnt[0]:null,rec:[...rec.values()].sort((x,z)=>z.date-x.date)}}
 const mDiff=(a,b)=>b?` · ${a>=b?'+':'−'}${Math.abs(Math.round((a-b)/b*100))}%`:'';
@@ -1830,7 +1861,7 @@ function monthSheet(key){
   ${d.p.n?'<p class="sub" style="text-align:center;margin-top:8px">Percentuale rispetto al mese prima</p>':''}
   ${d.up.length?`<div class="card"><h3>Rank saliti</h3>${d.up.map(u=>`<div class="row sp mup"><span class="row">${crest(u.r)}<b>${u.n}</b></span><b style="color:${rkInk(u.r.color)}">${u.r.full}</b></div>`).join('')}</div>`:''}
   ${d.rec.length?`<div class="card"><h3>Record</h3>${d.rec.slice(0,5).map(prRow).join('')}</div>`:''}
-  ${d.top?`<div class="card"><h3>Muscolo più allenato</h3><p class="sub">${d.top[0]}, ${d.top[1]} serie</p></div>`:''}
+  ${d.top?`<div class="card"><h3>Muscolo più allenato</h3><p class="sub">${d.top[0]}, ${mHalf(d.top[1])} serie</p></div>`:''}
   <button class="pri wide" data-a="mShare" data-v="${key}" style="margin-top:14px">Condividi l’immagine</button>`,'month');$('#sheet').scrollTop=0}
 function monthSvg(key){
   const d=monthData(key),cs=getComputedStyle(document.documentElement),V=n=>cs.getPropertyValue(n).trim(),o=overall(),bg=V('--bg')||'#0b0e1a',ink=V('--ink')||'#fff',mute=V('--mute')||'#999',card=V('--card')||'#222',line=V('--line')||'#333',col=o?o.color:'#7a84a6',F="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif",FD="Georgia,'Times New Roman',serif";
@@ -2124,9 +2155,9 @@ function proStats(){
   const prH=`<div class="card">${head('Record personali')}${prs.length?prs.map(([n,r])=>`<div class="row sp" style="padding:9px 0;border-top:1px solid var(--line);gap:10px"><span style="min-width:0;text-align:left"><b>${esc(n)}</b><br><span class="sub">${r.st.kg>0?fmt(r.st.kg)+' × '+r.st.reps+' · ':''}${dstr(r.date)}</span></span><b class="num">${r.st.kg>0?fmt(r.v)+' kg':Math.round(r.v)+' rip'}</b></div>`).join(''):'<p class="sub" style="margin-top:8px">Nessun record ancora.</p>'}<p class="sub" style="margin-top:8px">Il massimale è la stima del 1RM. Qui vedi gli ultimi 8 record battuti.</p></div>`;
   // 2) serie per muscolo, media delle ultime 4 settimane
   const m0=+monday(now),from=m0-21*DAY,cnt=MUS.slice(0,6).map(()=>0),cur=cnt.slice();
-  w.forEach(x=>{if(x.date<from)return;x.ex.forEach(e=>{const m=muscle(e);if(m>5)return;cnt[m]+=e.sets.length;if(x.date>=m0)cur[m]+=e.sets.length})});
+  w.forEach(x=>{if(x.date<from)return;x.ex.forEach(e=>mShare(e).forEach(([m,q])=>{if(m>5)return;cnt[m]+=e.sets.length*q;if(x.date>=m0)cur[m]+=e.sets.length*q}))});
   const mx=Math.max(1,...cnt);
-  const mH=`<div class="card">${head('Serie per muscolo')}<p class="sub" style="margin-top:4px">Media a settimana nelle ultime 4 settimane, tra parentesi questa settimana.</p>${cnt.map((c,m)=>`<div style="display:grid;grid-template-columns:70px 1fr 78px;align-items:center;gap:10px;margin-top:10px"><span>${MUS[m]}</span><span style="height:10px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(c/mx*100)}%;background:var(--acc)"></i></span><span class="num" style="text-align:right">${fmt(c/4)} <span class="sub">(${cur[m]})</span></span></div>`).join('')}</div>`;
+  const mH=`<div class="card">${head('Serie per muscolo')}<p class="sub" style="margin-top:4px">Media a settimana nelle ultime 4 settimane, tra parentesi questa settimana. Se un esercizio usa il muscolo solo in parte, la serie vale mezza o un quarto.</p>${cnt.map((c,m)=>`<div style="display:grid;grid-template-columns:70px 1fr 78px;align-items:center;gap:10px;margin-top:10px"><span>${MUS[m]}</span><span style="height:10px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(c/mx*100)}%;background:var(--acc)"></i></span><span class="num" style="text-align:right">${mHalf(c/4)} <span class="sub">(${mHalf(cur[m])})</span></span></div>`).join('')}</div>`;
   // 3) ultimi 30 giorni contro i 30 precedenti
   const agg=(a,b)=>{const l=w.filter(x=>x.date>=a&&x.date<b);return {n:l.length,s:l.reduce((t,x)=>t+sets(x),0),v:l.reduce((t,x)=>t+vol(x),0),m:l.reduce((t,x)=>t+(+x.min||0),0)}};
   const P=agg(now-60*DAY,now-30*DAY),C=agg(now-30*DAY,now+1);
@@ -2423,7 +2454,7 @@ const frMsg=e=>/duplicate key|profiles_nick_lower/i.test((e.code||'')+' '+e.mess
 const ymd=d=>new Date(d).toLocaleDateString('sv'),dayMs=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getTime()};
 const wXp=w=>50+w.ex.reduce((b,e)=>b+e.sets.length*10,0)+(w.prs||0)*50;
 function frMine(){
-  const o=overall(),l=level(),cs=charStats(PSTAT()),st=steps().filter(v=>v>=0);
+  const o=overall(),l=level(),cs=charStats(PSTAT()),st=stepsD();
   const card={i:o?o.i:null,div:o?o.div:'',cls:cs.cls,st:st.length?Math.floor(st.reduce((a,b)=>a+b,0)/st.length):-1,att:cs.ATT.map(x=>x[1]),rk:cs.rk.map(r=>r?r.step:-1),lf:cs.lifts.map(x=>x.kg)};
   return {level:l.lv,xp:Math.round(l.xp),rank:o?o.name+(o.div?' '+o.div:''):null,vol:Math.round(all('workout').reduce((a,x)=>a+vol(x),0)),card}}
 function frScore(c){
@@ -2603,7 +2634,7 @@ exanim:()=>{const on=goals().exanim===false;write('settings',{...goals(),exanim:
   pbadge:d=>{if(pSlot===null){badgeDetail(d.v);return false}const b=BADGES.find(x=>x.id===d.v),x=bstate(b,PSTAT());if(!x.t){toast('Ancora bloccato');return false}const cur=[0,1,2].map(i=>goals().slots?.[i]!==undefined?goals().slots[i]:null);const auto=BADGES.map(y=>({y,...bstate(y,PSTAT())})).filter(z=>z.t>0).sort((a,c)=>c.t-a.t).slice(0,3).map(z=>z.y.id);const sl=[0,1,2].map(i=>cur[i]!==null?cur[i]:(goals().slots?null:auto[i]||null));sl[pSlot]=d.v;write('settings',{...goals(),slots:sl});pSlot=null;profile();return false},
   muscle:d=>{musclePage(+d.v);return false},
   part:d=>{const[m,i]=d.v.split(':');partSheet(+m,+i);return false},
-  partGo:d=>{if(!draft){draft={name:'Libero',start:Date.now(),ex:[]};}pickFor='draft';addExercise(d.v,+d.m);keep();go(1);return false},
+  partGo:d=>{if(!draft){draft={name:'Libero',start:Date.now(),ex:[]};}pickFor='draft';addExercise(d.v,EX[d.v]??+d.m);keep();go(1);return false},
   lgAdd:()=>{lgF={ex:'',t:'',by:''};lgPage();$('#sheet').scrollTop=0;return false},
   lgSave:()=>{const ex=$('#lgEx').value,t=+$('#lgT').value,by=$('#lgBy').value;
     if(!ex){toast('Scegli un esercizio');return false}
@@ -3044,7 +3075,7 @@ addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchEnd);
 // prima dell'aggiornamento il tipo era uno solo per esercizio: se "dischi separati" e' stato scelto per la seduta nuova, le vecchie (con carichi piu' alti di un lato solo) erano a pacco pesi
 function mtHeal(){const mt=goals().mt;if(!mt||demoIds().length)return;const bad=Object.keys(mt).filter(n=>{if(mt[n]!=='d'||!isM(n)||SIDE.test(n))return false;const mx=l=>Math.max(0,...l.flatMap(e=>e.sets.map(s=>+s.kg||0))),L=exLog(n),v=mx(L.filter(e=>!e.mt)),d=mx(L.filter(e=>e.mt==='d'));return d>0&&v>d*1.1});
   if(bad.length)write('settings',{...goals(),mt:{...mt,...Object.fromEntries(bad.map(n=>[n,'p']))}})}
-mtHeal();if(LS.get('ferro.rkv',0)<2){if(all('workout').length&&!demoIds().length)ntLog('Rank ricalibrati: ora conta la media dei tuoi 3 esercizi migliori, e cavi e macchinari hanno soglie più giuste. Il rank può essere sceso, i tuoi carichi no.','▲');LS.set('ferro.rkv',2)}
+mtHeal();if(LS.get('ferro.rkv',0)<3){RK=null;if(all('workout').length&&!demoIds().length)ntLog('Ogni esercizio ora conta per tutti i muscoli che usa: la panca aiuta anche tricipiti e spalle, le trazioni anche i bicipiti. Vale per rank e serie.','▲');LS.set('ferro.rkv',3)}
 if(PUSH_OK&&!ndG().on&&!LS.get('ferro.ndn',0)&&all('workout').length&&!demoIds().length){ntLog('Novità: fino a quattro notifiche al giorno, con la scheda di oggi, il rank più vicino e le novità degli amici. Tocca per attivarle.','✦','nd');LS.set('ferro.ndn',1)}
 const ndQ=new URLSearchParams(location.search).get('n');if(ndQ)history.replaceState(null,'',location.pathname+location.hash);
 applyEco();wake();render();if(onbDue())onb();else if(ndQ)ndGo(ndQ);else if(goals().greet!==false)welcome();connect();
